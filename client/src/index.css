@@ -1,0 +1,14 @@
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: #fffdf9;
+  color: #1f1a17;
+  -webkit-font-smoothing: antialiased;
+}

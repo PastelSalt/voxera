@@ -1,0 +1,14 @@
+{
+  "name": "voxera",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Voxera — Privacy-focused assessment, evaluation, and surveying platform (React + MUI + Laravel + Neon PostgreSQL)",
+  "scripts": {
+    "install:client": "npm install --prefix client",
+    "dev:client": "npm run dev --prefix client",
+    "build:client": "npm run build --prefix client",
+    "lint:client": "npm run lint --prefix client",
+    "preview:client": "npm run preview --prefix client"
+  },
+  "license": "MIT"
+}

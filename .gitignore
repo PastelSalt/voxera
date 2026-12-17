@@ -1,0 +1,45 @@
+# Node / Frontend
+node_modules/
+client/node_modules/
+client/dist/
+dist/
+build/
+*.local
+
+# Laravel / Backend
+server/vendor/
+server/bootstrap/cache/*.php
+!server/bootstrap/cache/.gitignore
+server/storage/*.key
+server/storage/app/public/*
+!server/storage/app/public/.gitignore
+server/storage/framework/cache/data/*
+server/storage/framework/sessions/*
+server/storage/framework/testing/*
+server/storage/framework/views/*
+server/storage/logs/*.log
+server/database/*.sqlite
+server/database/*.sqlite-journal
+server/public/hot
+server/public/storage
+server/.phpunit.result.cache
+
+# Environment files
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.sw?
+*.log
+npm-debug.log*

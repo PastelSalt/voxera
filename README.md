@@ -1,0 +1,79 @@
+# Voxera
+
+**Every voice matters.**
+
+Voxera is a privacy-focused, modular assessment, evaluation, and surveying platform designed so creators can build and manage questionnaires while participants respond without creating accounts—and anonymous responses remain architecturally separated from participant eligibility records.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19 + Vite + Material UI (`client/`, hosted on **Vercel**)
+- **Backend:** Laravel PHP Modular Monolith + Sanctum (`server/`)
+- **Database:** **Neon PostgreSQL** (`pgsql` with `sslmode=require`; SQLite fallback available for quick local bootstrap)
+- **Visual Theme:** Red–Yellow–White palette with rounded corners (`client/src/theme.js`)
+
+---
+
+## Repository Structure
+
+```text
+voxera/
+├── client/                     # React + Material UI frontend (Vite)
+│   ├── public/                 # Static assets (favicon.svg)
+│   └── src/
+│       ├── components/         # BrandLogo, PublicNavbar, CreatorShell
+│       ├── pages/              # LandingPage, ParticipatePage, LoginPage, RegisterPage, DashboardPage
+│       ├── services/           # API client wrapper (api.js)
+│       └── theme.js            # Red-yellow-white rounded MUI theme
+├── server/                     # Laravel API modular monolith
+│   ├── app/
+│   │   ├── Enums/              # ParticipationMode, AssessmentStatus
+│   │   ├── Http/Controllers/Api/V1/ # Versioned API controllers (HealthController)
+│   │   └── Modules/            # Modular domain folders (Auth, Assessments, Participation, etc.)
+│   ├── config/                 # Laravel config (database.php, cors.php)
+│   └── routes/api.php          # /api/health & /api/v1/* routes
+├── docs/
+│   └── plan/
+│       ├── frontend/PLAN-F-00.md # Frontend Master Plan
+│       └── backend/PLAN-B-00.md  # Backend Master Plan
+├── PROJECT-SPECS.md            # Original project specification & blueprint
+├── CODEMAP.md                  # Maintained repository index
+├── GUIDE.md                    # Local setup, Neon DB, and Vercel deployment guide
+├── INSTRUCTIONS.md             # Repository conventions and privacy-by-design rules
+├── LOG.md                      # Chronological development changelog
+├── vercel.json                 # Vercel frontend build & SPA rewrite config
+└── package.json                # Root frontend convenience scripts
+```
+
+---
+
+## Quick Start
+
+See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShell & Laravel Herd notes).
+
+1. **Frontend:**
+   ```bash
+   npm run install:client
+   npm run dev:client
+   ```
+2. **Backend:**
+   ```bash
+   cd server
+   php artisan serve
+   ```
+3. **Verify:**
+   - Frontend: `http://localhost:5173`
+   - API Health: `http://127.0.0.1:8000/api/v1/health`
+
+---
+
+## Documentation Index
+
+- [Project Specification](PROJECT-SPECS.md)
+- [Frontend Master Plan (PLAN-F-00)](docs/plan/frontend/PLAN-F-00.md)
+- [Backend Master Plan (PLAN-B-00)](docs/plan/backend/PLAN-B-00.md)
+- [Developer Guide](GUIDE.md)
+- [Codebase Map](CODEMAP.md)
+- [Development Log](LOG.md)
+- [Repository Instructions](INSTRUCTIONS.md)
