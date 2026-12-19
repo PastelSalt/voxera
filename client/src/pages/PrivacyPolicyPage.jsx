@@ -1,3 +1,15 @@
 import { Typography } from '@mui/material'
 import PublicContentPage from '../components/PublicContentPage'
-export default function PrivacyPolicyPage() { return <PublicContentPage eyebrow="Legal" title="Privacy notice"><Typography paragraph>This prototype explains the intended privacy approach, not a substitute for a deployment-specific legal notice. The information collected depends on the assessment mode and the services enabled by its creator.</Typography><Typography variant="h5">Information and purpose</Typography><Typography paragraph>Account information supports creator access. Assessment responses support feedback and reporting. Eligibility or membership data may be stored separately from anonymous responses to prevent direct association.</Typography><Typography variant="h5">Retention and access</Typography><Typography paragraph>Creators configure assessment lifecycle and access. Production retention periods, deletion controls, subprocessors, and contact details must be published by the service operator before launch.</Typography><Typography variant="h5">Cookies and receipts</Typography><Typography paragraph>Authentication may require first-party cookies. An optional receipt email, where offered, is kept separate from anonymous response content.</Typography><Typography variant="h5">Limits of anonymity</Typography><Typography paragraph>Voxera does not promise absolute anonymity. Network metadata, compromised devices, small groups, and identifiable free-text responses can reveal identity. Small-group results should be suppressed below the configured minimum, defaulting to five.</Typography></PublicContentPage> }
+export default function PrivacyPolicyPage() {
+  return <PublicContentPage eyebrow="Privacy" title="Privacy notice">
+    <Typography paragraph>Information collected depends on the assessment mode and the services its creator enables.</Typography>
+    <Typography variant="h5">Information and purpose</Typography>
+    <Typography paragraph>Account information supports creator access. Responses support feedback and reporting. Eligibility records may be stored separately from anonymous responses.</Typography>
+    <Typography variant="h5">Retention and access</Typography>
+    <Typography paragraph>Creators configure assessment lifecycle and access. The service operator must publish deployment-specific retention periods, deletion controls and contact details before launch.</Typography>
+    <Typography variant="h5">Sessions and receipts</Typography>
+    <Typography paragraph>Creator sessions use a bearer token stored in browser session storage. Optional receipt addresses are processed separately from anonymous response content.</Typography>
+    <Typography variant="h5">Limits of anonymity</Typography>
+    <Typography paragraph>Network metadata, compromised devices, small groups and identifiable free text can reveal identity. Results below the configured minimum group size are suppressed for anonymous assessments.</Typography>
+  </PublicContentPage>
+}

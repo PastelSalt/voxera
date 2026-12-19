@@ -98,7 +98,7 @@ All API routes return standardized JSON errors (`400`/`401`/`403`/`404`/`409`/`4
 
 ---
 
-## 6. Modular E2E Plan Index (`PLAN-B-01` – `PLAN-B-10`)
+## 6. Modular E2E Plan Index (`PLAN-B-01` – `PLAN-B-11`)
 
 Every backend module has its own compartmentalized E2E specification covering Neon PostgreSQL schemas, privacy invariants, REST API v1 contracts, transactional state machines, defensive concurrency/security guards, Laravel file maps, and PHPUnit verification tests:
 
@@ -114,6 +114,7 @@ Every backend module has its own compartmentalized E2E specification covering Ne
 | [`PLAN-B-08`](PLAN-B-08.md) | Scoring Engine, Analytics, Small-Group Suppression & Exports | Phase 2–3 | [`PLAN-F-08`](../frontend/PLAN-F-08.md) | Weighted scoring, paginated E2EE bundle fetch, server-side small-group suppression (`423`), historical compare, CSV-safe async exports |
 | [`PLAN-B-09`](PLAN-B-09.md) | Live Assessment Sessions, Event Mode & Broadcasting | Phase 4 | [`PLAN-F-09`](../frontend/PLAN-F-09.md) | `events` & `live_sessions`, 6-char code generator, coalesced/throttled Reverb broadcasts, `ETag` polling fallback, live small-group guard |
 | [`PLAN-B-10`](PLAN-B-10.md) | Organizations, Frameworks, Platform Admin & Audit Logs | Phase 5 | [`PLAN-F-10`](../frontend/PLAN-F-10.md) | Organization RBAC with last-admin guard (`409`), evaluation frameworks, Platform Admin moderation, append-only `audit_logs` |
+| [`PLAN-B-11`](PLAN-B-11.md) | Production Database Migration & Backend Release Readiness | Release gate | [`PLAN-F-11`](../frontend/PLAN-F-11.md) | PostgreSQL/Neon rehearsal, privacy and storage hardening, operations and recovery |
 
 ### 6.1 Global Defensive Backend Standards
 

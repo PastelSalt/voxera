@@ -1,6 +1,45 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import ResourceState from '../components/ResourceState'
+import PageControls from '../components/PageControls'
+import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
-export default function AssessmentParticipantsPage() { const { id } = useParams(); const item = assessmentService.get(id); const input = useRef(null); const [rows, setRows] = useState([]); const [open, setOpen] = useState(false); if (!item) return <CreatorShell title="Assessment unavailable"><Alert severity="warning">Assessment not found or deleted.</Alert></CreatorShell>; const parse = async (file) => { if (!file) return; if (file.size > 2 * 1024 * 1024) { setRows([{ error: 'File exceeds 2 MB' }]); setOpen(true); return } const text = await file.text(); const list = text.split(/\r?\n/).filter(Boolean).slice(1, 5001).map((line) => line.split(',').map((v) => v.trim())); const seen = new Set(); setRows(list.map((cols, i) => { const label = cols[0] || ''; const email = cols[1] || ''; const key = (email || label).toLowerCase(); const error = !label ? 'Missing participant identifier' : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Invalid email' : seen.has(key) ? 'Duplicate row' : ''; seen.add(key); return { row: i + 2, label, email, error } })); setOpen(true) }; return <CreatorShell title="Eligible participants"><Stack spacing={2}><Typography color="text.secondary">Roster status only. Anonymous response contents are not linked from membership rows.</Typography><Button variant="contained" onClick={() => input.current?.click()}>Import roster CSV</Button><input hidden ref={input} type="file" accept=".csv,text/csv" onChange={(e) => parse(e.target.files?.[0])} /><Card><CardContent><Table size="small"><TableHead><TableRow><TableCell>Participant</TableCell><TableCell>Status</TableCell><TableCell>Invited</TableCell></TableRow></TableHead><TableBody>{(item.memberships || []).map((member, index) => <TableRow key={`${member.label}-${index}`}><TableCell>{member.label}</TableCell><TableCell>{member.status}</TableCell><TableCell>{member.invited_at}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card></Stack><Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md"><DialogTitle>CSV import preview</DialogTitle><DialogContent><Typography variant="caption">Local preview; up to 5,000 rows and 2 MB. Columns: participant identifier, optional email.</Typography>{rows.some((r) => r.error) && <Alert severity="warning" sx={{ my: 1 }}>Some rows need correction before import.</Alert>}<Table size="small"><TableHead><TableRow><TableCell>Row</TableCell><TableCell>Identifier</TableCell><TableCell>Email</TableCell><TableCell>Validation</TableCell></TableRow></TableHead><TableBody>{rows.slice(0, 100).map((r, i) => <TableRow key={r.row || i}><TableCell>{r.row || '—'}</TableCell><TableCell>{r.label}</TableCell><TableCell>{r.email}</TableCell><TableCell>{r.error || 'Ready'}</TableCell></TableRow>)}</TableBody></Table></DialogContent><DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions></Dialog></CreatorShell> }
+export default function AssessmentParticipantsPage() {
+  const { id } = useParams()
+  const item = useResource('/v1/assessments/' + id)
+  const [memberPage, setMemberPage] = useState(1)
+  const [invitePage, setInvitePage] = useState(1)
+  const members = useResource('/v1/assessments/' + id + '/memberships?page=' + memberPage)
+  const invites = useResource('/v1/assessments/' + id + '/invitations?page=' + invitePage)
+  const [identifiers, setIdentifiers] = useState('')
+  const [count, setCount] = useState(1)
+  const [codes, setCodes] = useState([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async (fn) => { setError(''); setBusy(true); try { await fn(); members.reload(); invites.reload() } catch (err) { setError(err.message) } finally { setBusy(false) } }
+  const issue = () => run(async () => {
+    const anonymous = item.data.participation_mode === 'fully_anonymous'
+    const body = anonymous ? { count: Number(count) } : { memberships: identifiers.split('\n').map((v) => v.trim()).filter(Boolean).map((v) => ({ participant_identifier: v })) }
+    const result = await assessmentService.action(id, anonymous ? 'invitations' : 'memberships', body)
+    setCodes(result.invitations); setIdentifiers('')
+  })
+  return <CreatorShell title="Participants"><ResourceState resource={item}>{item.data && <>
+    <Alert severity="info">Invitation codes are shown once. Anonymous response content is kept separate from membership records.</Alert>
+    {error && <Alert severity="error">{error}</Alert>}
+    <Card><CardContent><Stack spacing={2}>
+      {item.data.participation_mode === 'fully_anonymous' ? <TextField label="Number of codes" type="number" value={count} onChange={(e) => setCount(e.target.value)} /> :
+        <TextField label="Participant identifiers, one per line" multiline value={identifiers} onChange={(e) => setIdentifiers(e.target.value)} />}
+      <Button variant="contained" disabled={busy} onClick={issue}>Issue invitations</Button>
+      {codes.length > 0 && <><Alert severity="warning">Copy these codes now. They cannot be retrieved again.</Alert>
+        {codes.map((c) => <TextField key={c.credential_id} value={c.credential_code} label="Invitation code" InputProps={{ readOnly: true }} />)}
+        <Button onClick={() => setCodes([])}>Clear codes</Button></>}
+    </Stack></CardContent></Card>
+    <Typography variant="h6">Membership roster</Typography>
+    <ResourceState resource={members}>{members.data?.data?.map((m) => <Typography key={m.id}>{m.participant_identifier} · {m.status}</Typography>)}<PageControls data={members.data} onPage={setMemberPage} /></ResourceState>
+    <Typography variant="h6">Invitations</Typography>
+    <ResourceState resource={invites}>{invites.data?.data?.map((c) => <Stack key={c.id} direction="row"><Typography>{c.id} · {c.status}</Typography>
+      {c.status === 'active' && <Button disabled={busy} onClick={() => run(() => assessmentService.action(id, 'invitations', { credential_id: c.id }, 'DELETE'))}>Revoke</Button>}</Stack>)}<PageControls data={invites.data} onPage={setInvitePage} /></ResourceState>
+  </>}</ResourceState></CreatorShell>
+}

@@ -1,69 +1,63 @@
-import { safeStorageGet } from '../utils/safeStorage'
+const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+let accessToken = null
+try { accessToken = sessionStorage.getItem('voxera.access-token') } catch { /* Storage may be unavailable. */ }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-
-let csrfRefreshPromise
-async function refreshCsrfCookie() {
-  csrfRefreshPromise ||= fetch(`${API_BASE_URL.replace(/\/api$/, '')}/sanctum/csrf-cookie`, { credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).finally(() => { csrfRefreshPromise = null })
-  return csrfRefreshPromise
+export function setAccessToken(token) {
+  accessToken = token || null
+  try {
+    if (accessToken) sessionStorage.setItem('voxera.access-token', accessToken)
+    else sessionStorage.removeItem('voxera.access-token')
+  } catch { /* The current page can still use the in-memory token. */ }
 }
+export function getAccessToken() { return accessToken }
 
 export class ApiError extends Error {
-  constructor({ status = 0, code = 'request_failed', message = 'The request could not be completed.', fieldErrors = {}, retryAfter = null } = {}) {
-    super(message); this.name = 'ApiError'; this.status = status; this.code = code; this.fieldErrors = fieldErrors; this.retryAfter = retryAfter
+  constructor({ status = 0, code = 'request_failed', message = 'The request could not be completed.', fieldErrors = {}, requestId = null } = {}) {
+    super(message)
+    Object.assign(this, { name: 'ApiError', status, code, fieldErrors, requestId })
   }
 }
 
-export async function apiRequest(path, options = {}, retried = false) {
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  const controller = options.signal ? null : new AbortController()
-  const timeout = options.timeout ?? 15000
-  const timer = controller ? setTimeout(() => controller.abort(), timeout) : null
+export async function apiRequest(path, options = {}) {
+  const { auth = true, signal, timeout = 15000, responseType = 'json', headers: extraHeaders, ...init } = options
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(abort, timeout)
   const headers = {
-      Accept: 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(!(options.body instanceof FormData) && options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
+    Accept: 'application/json',
+    ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+    ...(auth && accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
+    ...extraHeaders,
   }
-  let response
-  try { response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
-    headers: {
-      ...headers,
-    },
-    credentials: 'include',
-    signal: options.signal || controller?.signal,
-    ...options,
-  }) } catch (error) {
-    if (error?.name === 'AbortError') throw error
-    throw new ApiError({ code: 'network_error', message: 'The service could not be reached.' })
-  } finally { if (timer) clearTimeout(timer) }
-
-  const contentType = response.headers.get('content-type') || ''
-  const payload = contentType.includes('application/json')
-    ? await response.json()
-    : await response.text()
-
-  if (response.status === 419 && !retried && !options._csrfRetried) {
-    await refreshCsrfCookie()
-    return apiRequest(path, { ...options, _csrfRetried: true }, true)
+  try {
+    const response = await fetch(base + (path.startsWith('/') ? path : '/' + path), {
+      ...init, headers, credentials: 'omit', signal: controller.signal,
+    })
+    if (responseType === 'response' && (response.ok || response.status === 304)) return response
+    if (response.ok && responseType === 'blob') return await response.blob()
+    if (response.status === 204 || response.status === 304) return null
+    const payload = (response.headers.get('content-type') || '').includes('application/json')
+      ? await response.json() : await response.text()
+    if (!response.ok) {
+      if (auth && response.status === 401 && accessToken) window.dispatchEvent(new Event('voxera:session-expired'))
+      throw new ApiError({ status: response.status, code: payload?.code,
+        message: payload?.message || 'Request failed (' + response.status + ').',
+        fieldErrors: payload?.errors || {}, requestId: response.headers.get('X-Request-ID') })
+    }
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    if (signal?.aborted) throw error
+    throw new ApiError({ code: 'network_error', message: 'The service could not be reached. Please try again.' })
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
   }
-  if (response.status === 401 && safeStorageGet('voxera.auth-hint')) {
-    window.dispatchEvent(new CustomEvent('voxera:session-expired'))
-  }
-
-  if (!response.ok) {
-    const message =
-      typeof payload === 'object' && payload !== null && payload.message
-        ? payload.message
-        : `Request failed with status ${response.status}`
-    throw new ApiError({ status: response.status, code: payload?.code || 'request_failed', message, fieldErrors: payload?.errors || {}, retryAfter: response.headers.get('Retry-After') })
-  }
-
-  return payload
 }
 
-export function fetchApiHealth(signal) {
-  return apiRequest('/v1/health', { method: 'GET', signal })
-}
-
-export default API_BASE_URL
+export const jsonRequest = (path, method, data, options = {}) =>
+  apiRequest(path, { method, ...(data === undefined ? {} : { body: JSON.stringify(data) }), ...options })
+export const fetchApiHealth = (signal) => apiRequest('/v1/health', { signal, auth: false })
+export default base

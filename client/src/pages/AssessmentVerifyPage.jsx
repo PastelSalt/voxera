@@ -1,6 +1,24 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-import { publicAssessmentService } from '../services/publicAssessmentService'
-export default function AssessmentVerifyPage() { const { slug } = useParams(); const [params] = useSearchParams(); const [code, setCode] = useState(params.get('token') || params.get('invite') || ''); const [error, setError] = useState(''); const navigate = useNavigate(); if (params.has('token') || params.has('invite')) window.history.replaceState({}, '', window.location.pathname); return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h5" mb={2}>Verify your invitation</Typography><Stack spacing={2}><TextField label="Invitation code" value={code} onChange={(e) => setCode(e.target.value)} error={Boolean(error)} helperText={error} /><Button variant="contained" onClick={() => { try { publicAssessmentService.verify(slug, code); navigate(`/a/${slug}/take`) } catch (err) { setError(err.message) } }}>Verify and continue</Button></Stack></CardContent></Card></MinimalParticipantShell> }
+import { participation, publicAssessmentService } from '../services/publicAssessmentService'
+export default function AssessmentVerifyPage() {
+  const { slug } = useParams()
+  const session = participation(slug)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+  if (!session.consent) return <Navigate to={'/a/' + slug} replace />
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError('')
+    try { session.token = (await publicAssessmentService.verify(slug, code.trim())).submission_token; navigate('/a/' + slug + '/take') }
+    catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+  return <MinimalParticipantShell><Card><CardContent><Stack component="form" onSubmit={submit} spacing={2}>
+    <Typography variant="h5">Verify your invitation</Typography>{error && <Alert severity="error">{error}</Alert>}
+    <TextField label="Invitation code" value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="off" />
+    <Button variant="contained" type="submit" disabled={busy}>Verify and continue</Button>
+  </Stack></CardContent></Card></MinimalParticipantShell>
+}

@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Modules\Assessments\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+
+class AssessmentQuestion extends Model
+{
+    use HasUuids;
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['config_json' => 'array', 'visibility_rule' => 'array', 'required' => 'boolean', 'weight' => 'float'];
+    }
+}

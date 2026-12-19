@@ -1,6 +1,22 @@
 import { useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-import { safeStorageRemove } from '../utils/safeStorage'
-export default function AssessmentDonePage() { const { slug } = useParams(); const location = useLocation(); const [email, setEmail] = useState(''); const [notice, setNotice] = useState(''); const result = location.state || {}; const clear = () => ['answers', 'submission-token', 'submission-key'].forEach((part) => safeStorageRemove(`voxera:${part}:${slug}`, 'session')); return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h4" mb={1}>Submission received</Typography><Typography color="text.secondary" mb={2}>Your answers were submitted successfully.</Typography><Alert severity="success">Reference: {result.reference_code || 'Submission recorded'}</Alert><Stack direction="row" gap={1} mt={3}><TextField label="Optional email receipt" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => setNotice('Receipt request is simulated in this prototype.')}>Request receipt</Button></Stack>{notice && <Alert severity="info" sx={{ mt: 2 }}>{notice}</Alert>}<Button sx={{ mt: 2 }} onClick={clear}>Finish</Button></CardContent></Card></MinimalParticipantShell> }
+import { clearParticipation, participation, publicAssessmentService } from '../services/publicAssessmentService'
+export default function AssessmentDonePage() {
+  const { slug } = useParams()
+  const result = participation(slug).result
+  const [email, setEmail] = useState('')
+  const [notice, setNotice] = useState('')
+  const receipt = async (e) => {
+    e.preventDefault()
+    try { await publicAssessmentService.receipt(slug, result.reference_code, email); setNotice('Receipt request queued.'); setEmail('') }
+    catch (err) { setNotice(err.message) }
+  }
+  return <MinimalParticipantShell><Card><CardContent><Stack spacing={2}>
+    {result ? <><Typography variant="h4">Submission received</Typography><Alert severity="success">Reference: {result.reference_code}</Alert>
+      <Stack component="form" onSubmit={receipt} spacing={1}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit">Request receipt</Button></Stack>
+      {notice && <Alert severity="info">{notice}</Alert>}</> : <Alert severity="warning">No submission receipt is available in this session.</Alert>}
+    <Button component={RouterLink} to="/participate" onClick={() => clearParticipation(slug)}>Finish</Button>
+  </Stack></CardContent></Card></MinimalParticipantShell>
+}

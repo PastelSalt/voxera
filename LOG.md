@@ -8,6 +8,39 @@
 
 ## Changelog Entries
 
+### 2026-12-19 18:52 PHT — F11 local verification complete
+
+- Frontend lint and build passed, with 2 crypto tests and 20 Chromium/Firefox E2E tests passing against isolated Laravel, SQLite and Reverb. Backend regression passed 32 tests and 263 assertions.
+- Recorded the [F11 audit](docs/audits/FRONTEND-F11-AUDIT-2026-12-19-1851-PHT.md), release runbook and protocol. PostgreSQL staging, deployed Vercel verification, independent security review and manual accessibility review remain open.
+
+### 2026-12-19 18:47 PHT — F11 browser verification
+
+- Fixed mobile workspace header overflow found by browser testing. Added real Reverb private-channel fallback and encrypted historical-key rotation tests.
+- Targeted Chromium and Firefox checks passed. Running the complete isolated suite before recording the release audit.
+
+### 2026-12-19 18:37 PHT — F11 frontend integration in progress
+
+- Connected Sanctum bearer authentication, assessment and participant flows, results, templates, settings, governance and live polling. Added encrypted backup and response handling behind a hosted feature flag.
+- Frontend lint, production build and independent encryption tests pass. Browser tests are running against an isolated seeded database.
+
+### 2026-12-19 17:57 PHT — Production readiness plans
+
+- Added frontend and backend release plans covering API integration, encryption, PostgreSQL/Neon migration, retention, storage, operations and recovery.
+- Updated both master plan indexes and verified their links. Implementation remains planned.
+
+### 2026-12-19 17:50 PHT — Backend functional audit
+
+- Added repeatable development fixtures and seeded the local SQLite database. The seeder rejects remote database hosts and non-development environments.
+- Expanded automated coverage for question types, account recovery, maintenance and seeded API flows. The suite passed 32 tests with 263 assertions, and the HTTP smoke script passed 13 checks.
+- Fixed optional short-text bounds validation. Frontend lint and build passed with existing font and bundle-size warnings.
+- Recorded findings and verification limits in [the timestamped audit](docs/audits/BACKEND-AUDIT-2026-12-19-1750-PHT.md).
+
+### 2026-12-19 17:25 PHT — Backend implementation
+
+- Added Laravel API flows for accounts, assessment drafts and publishing, invitations, anonymous submissions, templates, question bank, results, exports, live sessions and governance.
+- Added PostgreSQL migrations, Reverb private-channel authorization, queued receipts and reports, scheduled expiry, privacy suppression and account safeguards.
+- Added backend setup instructions and feature tests. Local tests use SQLite. A local Reverb WebSocket handshake and private-channel authorization succeeded. PostgreSQL concurrency and frontend API integration remain unverified.
+
 ### 2026-12-17 18:25 PHT — Frontend Browser E2E Audit
 
 - Ran local browser flows against Vite at `127.0.0.1:5173`: public routes, privacy/help/legal copy, quick-join URL normalization, help search/reset, accountless participant consent → answer → review → submit, unknown assessment handling, and unauthenticated redirects across creator routes.

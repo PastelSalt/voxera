@@ -1,58 +1,57 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Voxera API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel 13 API for creator accounts, assessments, anonymous participation, templates, results, live sessions and governance. The database target is PostgreSQL, including Neon.
 
-## About Laravel
+## Local setup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Run these commands from the repository root.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+    Set-Location server
+    composer install
+    if (!(Test-Path .env)) { Copy-Item .env.example .env; php artisan key:generate }
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Copy the example only when .env does not already exist. Generate an application key only for a new environment. Existing encrypted data, credentials and queued receipts depend on that key.
 
-## Learning Laravel
+Create a local PostgreSQL database named voxera and set the local credentials in .env. PHP needs pdo_pgsql. An existing .env may still select SQLite, so check DB_CONNECTION before migrating. For Neon, set DATABASE_URL to the connection string from the Neon console and DB_SSLMODE=require. Keep credentials in the untracked .env.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Configure the Reverb variables from .env.example with a unique app ID, key and secret. Set BROADCAST_CONNECTION=reverb. Set REVERB_ALLOWED_ORIGINS to the permitted browser hostnames. For local email testing, MAIL_MAILER=log writes verification links to the local Laravel log. Configure a real mail transport before deploying.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+    php artisan config:clear
+    php artisan migrate
+    php artisan serve
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+The API defaults to http://127.0.0.1:8000. Herd can also serve the server directory through its linked site. Set APP_URL and FRONTEND_URL to the actual API and client origins.
 
-## Agentic Development
+Run the queue worker, scheduler and Reverb in separate terminals when using receipts, exports and live broadcasts.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+    php artisan queue:work --queue=default,exports
+    php artisan schedule:work
+    php artisan reverb:start
 
-```bash
-composer require laravel/boost --dev
+The checked-in PHP tests use in-memory SQLite. Run them with php artisan test. PostgreSQL migrations and concurrent submissions should also be tested against a disposable PostgreSQL database before deployment.
 
-php artisan boost:install
-```
+## Development fixtures and smoke tests
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Run php artisan db:seed to add repeatable demo data to a local SQLite or PostgreSQL database. The demo seeder rejects remote database hosts and non-development environments. The local accounts are creator@demo.voxera.test and admin@demo.voxera.test, both with password VoxeraDemo123!. These credentials are for development only.
 
-## Contributing
+The fixtures include a published feedback assessment with six anonymous responses, a draft, a live poll with code DEMR23, an organization, a template and a question-bank item.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+With the API running locally, use PowerShell to run the HTTP smoke test from the server directory.
 
-## Code of Conduct
+    .\scripts\smoke-local.ps1 -BaseUrl http://127.0.0.1:8000
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The smoke test logs in and out of both demo accounts and creates corresponding audit entries. It only accepts a loopback address.
 
-## Security Vulnerabilities
+## API usage
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+All application routes are under /api/v1. Run php artisan route:list --path=api for the full inventory.
 
-## License
+- Register or log in under /auth. Send the returned token as a Bearer token for creator routes. Verify the email before creating assessments.
+- Create a draft with /assessments, update its configuration using its current version, replace its sections with PUT /assessments/{id}/sections, then publish.
+- Public assessment submissions use POST /public/assessments/{slug}/submit with a UUID Idempotency-Key header and an answers object keyed by question ID. Restricted participation first exchanges an invitation code at /verify for a short-lived submission token.
+- Encrypted submissions use an encrypted_payload envelope containing base64 ciphertext, IV, authentication tag, ephemeral public key and key version. The server checks the envelope structure and cannot decrypt it. The client must implement and validate the encryption protocol.
+- Results and exports are creator-restricted. Anonymous results are suppressed below the configured group size. Encrypted assessments require client-side decryption and export.
+- Live hosts subscribe to the private live-session.{id} channel through /api/broadcasting/auth. The state endpoint supports ETag polling as a fallback.
+- Organization membership grants scoped access to shared templates. Platform administration requires a user with the platform_admin role, assigned through a trusted administrative process.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The frontend prototype still uses browser-local services for most workflows. API integration and browser-side encryption remain separate work. File uploads are limited to unencrypted assessments and supported PDF or image types. Image uploads are re-encoded through GD to strip metadata.

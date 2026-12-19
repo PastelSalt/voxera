@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link as RouterLink, useLocation } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded'
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded'
 import LayersRoundedIcon from '@mui/icons-material/LayersRounded'
@@ -24,19 +24,26 @@ import {
   Typography,
 } from '@mui/material'
 import BrandLogo from './BrandLogo'
+import { useAuth } from '../context/useAuth'
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: <DashboardRoundedIcon />, ready: true },
   { label: 'My Assessments', to: '/assessments', icon: <AssignmentRoundedIcon />, ready: true },
   { label: 'Templates', to: '/templates', icon: <LayersRoundedIcon />, ready: true },
   { label: 'Question Bank', to: '/question-bank', icon: <QuizRoundedIcon />, ready: true },
-  { label: 'Live Sessions', to: null, icon: <SensorsRoundedIcon />, ready: false },
-  { label: 'Events', to: null, icon: <EventRoundedIcon />, ready: false },
-  { label: 'Reports', to: null, icon: <BarChartRoundedIcon />, ready: false },
-  { label: 'Settings', to: null, icon: <SettingsRoundedIcon />, ready: false },
+  { label: 'Live Sessions', to: '/live', icon: <SensorsRoundedIcon />, ready: true },
+  { label: 'Events', to: '/events', icon: <EventRoundedIcon />, ready: true },
+  { label: 'Reports', to: '/reports', icon: <BarChartRoundedIcon />, ready: true },
+  { label: 'Profile', to: '/settings/profile', icon: <SettingsRoundedIcon />, ready: true },
+  { label: 'Encryption keys', to: '/settings/keys', icon: <SettingsRoundedIcon />, ready: true },
+  { label: 'Sessions', to: '/settings/sessions', icon: <SettingsRoundedIcon />, ready: true },
+  { label: 'Organization', to: '/organization', icon: <LayersRoundedIcon />, ready: true },
+  { label: 'Frameworks', to: '/frameworks', icon: <QuizRoundedIcon />, ready: true },
+  { label: 'Platform admin', to: '/admin/overview', icon: <SettingsRoundedIcon />, ready: true, admin: true },
 ]
 
 function SidebarContent({ pathname, onNavigate }) {
+  const { user } = useAuth()
   return (
     <Box
       sx={{
@@ -58,7 +65,7 @@ function SidebarContent({ pathname, onNavigate }) {
         </Box>
 
         <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => !item.admin || user?.roles?.includes('platform_admin')).map((item) => {
             const isActive = item.to && pathname === item.to
             return (
               <ListItemButton
@@ -115,10 +122,10 @@ function SidebarContent({ pathname, onNavigate }) {
         }}
       >
         <Typography variant="subtitle2" fontWeight={700} color="text.primary">
-          Workspace Scaffold
+          Creator workspace
         </Typography>
         <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-          Phase 0 baseline ready for Laravel Sanctum & assessment builder integration.
+          Manage assessments and workspace settings.
         </Typography>
       </Box>
     </Box>
@@ -127,6 +134,8 @@ function SidebarContent({ pathname, onNavigate }) {
 
 export function CreatorShell({ title, subtitle, children }) {
   const { pathname } = useLocation()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -164,7 +173,8 @@ export function CreatorShell({ title, subtitle, children }) {
             borderBottom: '1px solid #F2E5DF',
             bgcolor: 'background.paper',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: { xs: 'stretch', md: 'center' },
+            flexDirection: { xs: 'column', md: 'row' },
             justifyContent: 'space-between',
             gap: 2,
           }}
@@ -193,6 +203,8 @@ export function CreatorShell({ title, subtitle, children }) {
             </Box>
           </Stack>
 
+          <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={1}>
+          <Button onClick={async () => { await logout(); navigate('/login', { replace: true }) }}>Sign out</Button>
           <Button
             component={RouterLink}
             to="/"
@@ -202,6 +214,7 @@ export function CreatorShell({ title, subtitle, children }) {
           >
             Landing Page
           </Button>
+          </Stack>
         </Box>
 
         <Box component="main" sx={{ flex: 1, p: { xs: 2, md: 4 } }}>

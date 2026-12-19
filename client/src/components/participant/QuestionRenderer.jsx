@@ -1,25 +1,46 @@
 import { useState } from 'react'
-import { Box, Checkbox, FormControlLabel, MenuItem, Radio, RadioGroup, Rating, Select, Slider, Stack, TextField, Typography } from '@mui/material'
-
-const defaultChoices = (type, options = []) => options.length ? options : type === 'True/False' ? ['True', 'False'] : type === 'Yes/No/N/A' ? ['Yes', 'No', 'N/A'] : ['Option 1', 'Option 2']
-export default function QuestionRenderer({ question, value, onChange }) {
-  const [files, setFiles] = useState([])
-  const choices = defaultChoices(question.type, question.options)
-  const text = (multiline = false, type = 'text') => <TextField fullWidth type={type} multiline={multiline} minRows={multiline ? 4 : undefined} value={value ?? ''} onChange={(event) => onChange(event.target.value)} inputProps={{ maxLength: question.maxLength || undefined }} />
-  switch (question.type) {
-    case 'Multiple Choice': case 'True/False': case 'Yes/No/N/A':
-      return <RadioGroup value={value || ''} onChange={(event) => onChange(event.target.value)}>{choices.map((option) => <FormControlLabel key={option} value={option} control={<Radio />} label={option} />)}</RadioGroup>
-    case 'Multiple Select': case 'Checkbox':
-      return <Stack>{choices.map((option) => <FormControlLabel key={option} label={option} control={<Checkbox checked={(value || []).includes(option)} onChange={(event) => onChange(event.target.checked ? [...(value || []), option] : (value || []).filter((x) => x !== option))} />} />)}</Stack>
-    case 'Dropdown': return <Select fullWidth value={value || ''} displayEmpty onChange={(event) => onChange(event.target.value)}><MenuItem value="" disabled>Select an option</MenuItem>{choices.map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}</Select>
-    case 'Rating Scale': return <Rating value={Number(value) || 0} max={question.max || 5} onChange={(_, next) => onChange(next)} />
-    case 'Linear Scale': return <Box px={1}><Slider min={question.min || 1} max={question.max || 10} value={Number(value) || question.min || 1} valueLabelDisplay="auto" onChange={(_, next) => onChange(next)} /><Stack direction="row" justifyContent="space-between"><Typography variant="caption">{question.lowLabel || question.min || 1}</Typography><Typography variant="caption">{question.highLabel || question.max || 10}</Typography></Stack></Box>
-    case 'Likert Scale': return <RadioGroup value={value || ''} onChange={(event) => onChange(event.target.value)}>{defaultChoices('Likert Scale', question.options?.length ? question.options : ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree']).map((option) => <FormControlLabel key={option} value={option} control={<Radio />} label={option} />)}</RadioGroup>
-    case 'Date': return text(false, 'date')
-    case 'File Attachment': return <><input type="file" accept={question.accept || '.pdf,image/*,.doc,.docx'} multiple onChange={(event) => { const selected = Array.from(event.target.files || []).filter((file) => file.size <= (question.maxSizeMb || 10) * 1024 * 1024); setFiles(selected); onChange(selected.map((file) => file.name)) }} /><Typography variant="caption">Maximum {question.maxSizeMb || 10} MB per file. Files stay on this device in this prototype.</Typography>{files.map((file) => <Typography key={`${file.name}-${file.size}`}>{file.name}</Typography>)}</>
-    case 'Ranking': return <Stack spacing={1}>{(value || choices).map((item, index) => <Stack key={`${item}-${index}`} direction="row" alignItems="center" gap={1}><Typography flex={1}>{index + 1}. {item}</Typography><button type="button" disabled={!index} onClick={() => { const next = [...(value || choices)]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; onChange(next) }}>Move up</button><button type="button" disabled={index === (value || choices).length - 1} onClick={() => { const next = [...(value || choices)]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; onChange(next) }}>Move down</button></Stack>)}</Stack>
-    case 'Short Answer': return text(false)
-    case 'Long Answer': return text(true)
-    default: return text(false)
+import { Alert, Button, Checkbox, FormControlLabel, MenuItem, Radio, RadioGroup, Rating, Select, Stack, TextField, Typography } from '@mui/material'
+export default function QuestionRenderer({ question, value, onChange, onUpload, disabled = false }) {
+  const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const c = question.config_json || {}
+  const type = question.question_type
+  const options = c.options || []
+  const radio = (choices, convert = (v) => v) => <RadioGroup aria-label={question.title} value={value ?? ''} onChange={(e) => onChange(convert(e.target.value))}>
+    {choices.map(([v, label]) => <FormControlLabel key={v} value={v} disabled={disabled} control={<Radio />} label={label} />)}
+  </RadioGroup>
+  if (type === 'multiple_choice') return radio(options.map((v) => [v, v]))
+  if (type === 'true_false') return radio([['true', 'True'], ['false', 'False']], (v) => v === 'true')
+  if (type === 'yes_no_na') return radio([['yes', 'Yes'], ['no', 'No'], ['na', 'N/A']])
+  if (type === 'likert_scale') return radio((c.scale_points || []).map((v) => [v, v]))
+  if (type === 'dropdown') return <Select fullWidth disabled={disabled} inputProps={{ 'aria-label': question.title }} value={value || ''} onChange={(e) => onChange(e.target.value)}><MenuItem value="" disabled>Select an option</MenuItem>{options.map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</Select>
+  if (type === 'multiple_select') return <Stack>{options.map((v) => <FormControlLabel key={v} label={v} control={<Checkbox disabled={disabled} checked={(value || []).includes(v)} onChange={(e) => onChange(e.target.checked ? [...(value || []), v] : (value || []).filter((x) => x !== v))} />} />)}</Stack>
+  if (type === 'checkbox') return <FormControlLabel label="Confirm" control={<Checkbox disabled={disabled} checked={value === true} onChange={(e) => onChange(e.target.checked)} />} />
+  if (type === 'rating_scale') return <Rating disabled={disabled} aria-label={question.title} value={value ?? null} max={c.max_rating || 5} onChange={(_, v) => onChange(v)} />
+  if (type === 'linear_scale') return radio(Array.from({ length: (c.max ?? 10) - (c.min ?? 0) + 1 }, (_, i) => {
+    const n = (c.min ?? 0) + i
+    return [String(n), String(n)]
+  }), Number)
+  if (type === 'ranking') {
+    const items = value || options
+    const move = (i, j) => { const next = [...items]; [next[i], next[j]] = [next[j], next[i]]; onChange(next) }
+    return <Stack>{items.map((v, i) => <Stack key={v} direction="row" alignItems="center"><Typography flex={1}>{i + 1}. {v}</Typography><Button disabled={disabled || !i} onClick={() => move(i, i - 1)}>Up</Button><Button disabled={disabled || i === items.length - 1} onClick={() => move(i, i + 1)}>Down</Button></Stack>)}
+      {!value && <Button disabled={disabled} onClick={() => onChange(items)}>Confirm order</Button>}
+    </Stack>
   }
+  if (type === 'file_attachment') return <Stack gap={1}>
+    {onUpload ? <input aria-label={question.title} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={disabled || uploading} onChange={async (e) => {
+      const file = e.target.files?.[0]; if (!file) return
+      setError(''); setUploading(true)
+      try {
+        if (file.size > Math.min(10, c.max_mb || 10) * 1048576) throw new Error('File exceeds the upload limit.')
+        if ((value || []).length >= (c.max_files || 1)) throw new Error('Maximum file count reached.')
+        const result = await onUpload(file); onChange([...(value || []), result.attachment_id])
+      } catch (err) { setError(err.message) } finally { setUploading(false); e.target.value = '' }
+    }} /> : <Typography>Uploads are unavailable in preview.</Typography>}
+    {(value || []).map((id, i) => <Button key={id} disabled={disabled} onClick={() => onChange(value.filter((x) => x !== id))}>Remove file {i + 1}</Button>)}
+    {error && <Alert severity="error">{error}</Alert>}
+  </Stack>
+  return <TextField fullWidth disabled={disabled} type={type === 'date' ? 'date' : 'text'} multiline={type === 'long_answer'} minRows={type === 'long_answer' ? 4 : undefined}
+    value={value ?? ''} onChange={(e) => onChange(e.target.value)} inputProps={{ 'aria-label': question.title, maxLength: c.max_length, min: c.min_date, max: c.max_date }} />
 }

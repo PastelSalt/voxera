@@ -1,4 +1,14 @@
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, Typography } from '@mui/material'
+import { Button, Card, CardContent, Stack, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-export default function PublicEventHubPage() { const { eventSlug } = useParams(); return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h5" mb={2}>{eventSlug === 'demo-event' ? 'University Technology Conference' : 'Event sessions'}</Typography><Typography>Live Now</Typography><Button component={RouterLink} to="/l/ABC123">Join CS 401 live poll · ABC123</Button><Typography mt={2}>Upcoming · Workshop</Typography></CardContent></Card></MinimalParticipantShell> }
+import ResourceState from '../components/ResourceState'
+import { useResource } from '../hooks/useResource'
+export default function PublicEventHubPage() {
+  const { eventSlug } = useParams()
+  const resource = useResource('/v1/public/events/' + encodeURIComponent(eventSlug))
+  return <MinimalParticipantShell><ResourceState resource={resource}>{resource.data && <Card><CardContent><Stack spacing={2}>
+    <Typography variant="h4">{resource.data.title}</Typography><Typography>{resource.data.description}</Typography>
+    {resource.data.sessions?.map((s, i) => <Stack key={i}><Typography>{s.title} · {s.status}</Typography>
+      {s.code && <Button component={RouterLink} to={'/l/' + s.code}>Join session</Button>}</Stack>)}
+  </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>
+}

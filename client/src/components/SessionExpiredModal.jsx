@@ -13,5 +13,5 @@ export default function SessionExpiredModal() {
     return () => window.removeEventListener('voxera:session-expired', expired)
   }, [])
   const redirect = sanitizeRedirect(`${location.pathname}${location.search}${location.hash}`, '/dashboard')
-  return <Dialog open={open} onClose={() => {}} aria-labelledby="session-expired-title"><DialogTitle id="session-expired-title">Your session has expired</DialogTitle><DialogContent><Typography color="text.secondary">Sign in again to continue. Drafts are only preserved when the page has registered draft recovery.</Typography></DialogContent><DialogActions><Button variant="contained" onClick={() => navigate(`/login?redirect=${encodeURIComponent(redirect)}`)}>Sign In Again</Button></DialogActions></Dialog>
+  return <Dialog open={open} onClose={() => {}} aria-labelledby="session-expired-title"><DialogTitle id="session-expired-title">Your session has expired</DialogTitle><DialogContent><Typography color="text.secondary">Sign in again to continue. Drafts are only preserved when the page has registered draft recovery.</Typography></DialogContent><DialogActions><Button variant="contained" onClick={() => { setOpen(false); navigate(`/login?redirect=${encodeURIComponent(redirect)}` ) }}>Sign In Again</Button></DialogActions></Dialog>
 }

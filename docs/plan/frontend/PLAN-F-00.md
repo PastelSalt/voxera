@@ -89,7 +89,7 @@ client/src/
 
 ---
 
-## 5. Modular E2E Plan Index (`PLAN-F-01` – `PLAN-F-10`)
+## 5. Modular E2E Plan Index (`PLAN-F-01` – `PLAN-F-11`)
 
 Every frontend module has its own compartmentalized E2E specification covering screen inventory, red–yellow–white rounded layouts, complete UI error/state matrices, defensive programming guards, API contracts, file maps, and acceptance scenarios:
 
@@ -105,12 +105,13 @@ Every frontend module has its own compartmentalized E2E specification covering s
 | [`PLAN-F-08`](PLAN-F-08.md) | Results, Client-Side Decryption, Analytics & Reporting | Phase 2–3 | Recharts results dashboard, in-memory E2EE key unlock & chunked decryption, small-group privacy suppression, historical comparisons, PDF/CSV/XLSX exports |
 | [`PLAN-F-09`](PLAN-F-09.md) | Live Assessment Sessions & Voxera Event Mode | Phase 4 | Live Host Control Room, Presentation Mode, multi-session Events Dashboard, Public Event Hub (`/e/:slug`), offline-queued live runner with jittered retry |
 | [`PLAN-F-10`](PLAN-F-10.md) | Settings, Key Management, Organization, Frameworks & Platform Admin | Phase 2 & 5 | Profile/sessions, key rotation & recovery, Organization RBAC, non-certification evaluation frameworks, role-gated Platform Admin Console (`/admin/*`) |
+| [`PLAN-F-11`](PLAN-F-11.md) | Production Frontend Integration & Release Readiness | Release gate | Local integration verified. Staging, independent security review and deployment verification remain open. |
 
 ### 5.1 Global Defensive Frontend Standards
 
 - **Fail-Closed Privacy & E2EE:** Never silently downgrade encrypted assessments to plaintext if `crypto.subtle` or a valid public key is unavailable (`PLAN-F-06.md`), and never persist unwrapped private keys or decrypted responses outside memory (`PLAN-F-08.md`).
 - **No Unhandled States:** Every async view uses `PageStateWrapper` (`PLAN-F-01.md`) to handle Loading, Empty, Filtered-Empty, `401`, `403`, `404`, `409`, `422`, `429`, Offline, and `5xx` with explicit user recovery actions.
-- **Submission & Edit Resilience:** Use deterministic `Idempotency-Key` retries on participant submissions and local crash-recovery draft buffers (`safeStorage`) in the Assessment Builder.
+- **Submission & Edit Resilience:** Use stable `Idempotency-Key` values for submission retries. The builder preserves conflicting edits in memory and offers draft backup and import.
 
 ---
 

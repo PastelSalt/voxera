@@ -1,3 +1,13 @@
 import { Typography } from '@mui/material'
 import PublicContentPage from '../components/PublicContentPage'
-export default function TermsPage() { return <PublicContentPage eyebrow="Legal" title="Terms of use"><Typography paragraph>Use Voxera only for lawful, respectful assessment and feedback. Do not use it to harass, discriminate, collect information without appropriate notice, or attempt to identify anonymous respondents.</Typography><Typography variant="h5">Creator responsibilities</Typography><Typography paragraph>Creators are responsible for choosing an appropriate participation mode, explaining who can access data, setting retention expectations, and avoiding collection of unnecessary sensitive information.</Typography><Typography variant="h5">Acceptable use</Typography><Typography paragraph>Do not upload malicious content, bypass access controls, disrupt service, or misuse responses. Report suspected security or privacy issues to the service operator.</Typography><Typography variant="h5">Frameworks and evaluation</Typography><Typography paragraph>Framework mappings and ISO-inspired templates are informational aids only. They do not constitute formal certification, legal advice, or proof of compliance.</Typography><Typography variant="h5">Prototype status</Typography><Typography paragraph>This frontend prototype simulates some actions locally. Features that are not connected to a production service should not be treated as durable records or legal commitments.</Typography></PublicContentPage> }
+export default function TermsPage() {
+  return <PublicContentPage eyebrow="Legal" title="Terms of use">
+    <Typography paragraph>Use Voxera for lawful, respectful assessment and feedback. Do not harass, discriminate, collect information without appropriate notice or attempt to identify anonymous respondents.</Typography>
+    <Typography variant="h5">Creator responsibilities</Typography>
+    <Typography paragraph>Choose an appropriate participation mode, explain access and retention expectations and avoid collecting unnecessary sensitive information.</Typography>
+    <Typography variant="h5">Acceptable use</Typography>
+    <Typography paragraph>Do not upload malicious content, bypass access controls, disrupt service or misuse responses. Report suspected security or privacy issues to the service operator.</Typography>
+    <Typography variant="h5">Frameworks and evaluation</Typography>
+    <Typography paragraph>Framework mappings are informational aids. They do not constitute certification, legal advice or proof of compliance.</Typography>
+  </PublicContentPage>
+}

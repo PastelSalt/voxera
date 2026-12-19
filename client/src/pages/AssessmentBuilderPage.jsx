@@ -1,18 +1,151 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
-import { loadDraft, questionTypes, saveDraft } from '../services/builderService'
+import ResourceState from '../components/ResourceState'
+import PageControls from '../components/PageControls'
+import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
-import { useToast } from '../providers/useToast'
+import { e2eeEnabled } from '../services/features'
+import { defaultConfig, questionTypes } from '../services/builderService'
+import { downloadBlob } from '../utils/download'
 
-export default function AssessmentBuilderPage() { const { id } = useParams(); const assessment = assessmentService.get(id); const [draft, setDraft] = useState(() => loadDraft(id)); const [saved, setSaved] = useState(true); const [recover, setRecover] = useState(false); const [publishOpen, setPublishOpen] = useState(false); const [startAt, setStartAt] = useState(''); const [endAt, setEndAt] = useState(''); const notify = useToast(); const locked = assessment?.status === 'published' || assessment?.accepted_responses > 0
-  useEffect(() => { const stored = loadDraft(id); if (stored.savedAt && Date.now() - stored.savedAt > 0) setRecover(true) }, [id])
-  useEffect(() => { if (saved) return undefined; const timer = setTimeout(() => { saveDraft(id, draft); setSaved(true) }, 1500); return () => clearTimeout(timer) }, [draft, id, saved])
-  const update = (fn) => { setDraft((current) => fn(structuredClone(current))); setSaved(false) }
-  const questionCount = useMemo(() => draft.sections.reduce((sum, section) => sum + section.questions.length, 0), [draft])
-  const publishChecks = [questionCount > 0, Boolean(draft.description.trim()), !startAt || !endAt || new Date(endAt) > new Date(startAt)]
-  const addQuestion = () => update((value) => { const section = value.sections[0]; section.questions.push({ id: `q-${Date.now()}`, type: 'Multiple Choice', title: 'New question', options: ['Option 1', 'Option 2'] }); return value })
-  if (!assessment) return <CreatorShell title="Assessment unavailable"><Alert severity="warning">Assessment not found.</Alert></CreatorShell>
-  return <CreatorShell title="Assessment Builder" subtitle={draft.title}><Stack spacing={2}><Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}><Typography color="text.secondary">{saved ? 'All changes saved locally' : 'Saving draft…'}</Typography><Stack direction="row"><Button component={RouterLink} to={`/assessments/${id}/preview`}>Preview</Button><Button variant="contained" disabled={!questionCount} onClick={() => setPublishOpen(true)}>Publish</Button></Stack></Stack>{recover && <Alert severity="info" onClose={() => setRecover(false)} action={<Button onClick={() => { setDraft(loadDraft(id)); setRecover(false) }}>Restore draft</Button>}>A local draft snapshot is available.</Alert>}{locked && <Alert severity="warning">Published structure is locked. Clone this assessment to make structural changes.</Alert>}<Card><CardContent><Stack spacing={2}><Typography variant="h6">Info & consent</Typography><TextField label="Title" value={draft.title} onChange={(e) => update((v) => ({ ...v, title: e.target.value }))} /><TextField label="Description / privacy notice" multiline minRows={2} value={draft.description} onChange={(e) => update((v) => ({ ...v, description: e.target.value }))} /><TextField select label="Privacy mode" value={draft.privacy_mode} disabled={locked} onChange={(e) => update((v) => ({ ...v, privacy_mode: e.target.value }))}><MenuItem value="identified">Identified</MenuItem><MenuItem value="anonymous_visible_membership">Anonymous + visible membership</MenuItem><MenuItem value="fully_anonymous">Fully anonymous</MenuItem></TextField><Typography variant="h6">{draft.sections[0].title} · {questionCount} questions</Typography>{draft.sections[0].questions.map((q, index) => <Card key={q.id} variant="outlined"><CardContent><Stack spacing={1}><TextField label="Question" value={q.title} disabled={locked} onChange={(e) => update((v) => { v.sections[0].questions[index].title = e.target.value; return v })} /><TextField select label="Question type" value={q.type} disabled={locked} onChange={(e) => update((v) => { v.sections[0].questions[index].type = e.target.value; return v })}>{questionTypes.map((type) => <MenuItem key={type} value={type}>{type}</MenuItem>)}</TextField><Stack direction="row"><Button disabled={locked || index === 0} onClick={() => update((v) => { [v.sections[0].questions[index - 1], v.sections[0].questions[index]] = [v.sections[0].questions[index], v.sections[0].questions[index - 1]]; return v })}>Move up</Button><Button disabled={locked || index === draft.sections[0].questions.length - 1} onClick={() => update((v) => { [v.sections[0].questions[index + 1], v.sections[0].questions[index]] = [v.sections[0].questions[index], v.sections[0].questions[index + 1]]; return v })}>Move down</Button><Button disabled={locked} color="error" onClick={() => update((v) => { v.sections[0].questions.splice(index, 1); return v })}>Delete</Button></Stack></Stack></CardContent></Card>)}<Button disabled={locked} onClick={addQuestion}>Add question</Button><TextField type="datetime-local" label="Starts at (local time)" value={startAt} onChange={(e) => setStartAt(e.target.value)} InputLabelProps={{ shrink: true }} /><TextField type="datetime-local" label="Ends at (local time)" value={endAt} onChange={(e) => setEndAt(e.target.value)} InputLabelProps={{ shrink: true }} /><Typography variant="caption">Schedule uses your device timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</Typography></Stack></CardContent></Card><Dialog open={publishOpen} onClose={() => setPublishOpen(false)}><DialogTitle>Ready to publish?</DialogTitle><DialogContent><Stack spacing={1}>{['At least one question exists', 'Privacy notice is present', 'End time is after start time'].map((label, index) => <Alert key={label} severity={publishChecks[index] ? 'success' : 'error'}>{label}</Alert>)}</Stack></DialogContent><DialogActions><Button onClick={() => setPublishOpen(false)}>Keep editing</Button><Button variant="contained" disabled={!publishChecks.every(Boolean)} onClick={() => { assessmentService.update(id, { status: 'published' }); setPublishOpen(false); notify('Assessment published in this local prototype.', 'success') }}>Publish now</Button></DialogActions></Dialog></Stack></CreatorShell>
+function localDate(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+function JsonEditor({ label, value, onApply }) {
+  const [text, setText] = useState(() => JSON.stringify(value || {}, null, 2))
+  const [error, setError] = useState('')
+  return <Stack spacing={1}>
+    <TextField label={label} multiline value={text} onChange={(e) => setText(e.target.value)} />
+    <Button onClick={() => {
+      try {
+        const parsed = JSON.parse(text)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Enter a JSON object.')
+        onApply(parsed); setError('')
+      } catch (err) { setError(err.message) }
+    }}>Apply JSON</Button>
+    {error && <Alert severity="error">{error}</Alert>}
+  </Stack>
+}
+function Editor({ initial }) {
+  const [draft, setDraft] = useState(() => ({
+    ...initial, configuration: { ...initial.configuration },
+    sections: initial.sections?.length ? initial.sections : [{ id: crypto.randomUUID(), title: 'Section 1', questions: [] }],
+    starts_at: localDate(initial.starts_at), ends_at: localDate(initial.ends_at),
+  }))
+  const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const locked = draft.status !== 'draft'
+  const [bankPage, setBankPage] = useState(1)
+  const bank = useResource('/v1/questions?page=' + bankPage)
+  useEffect(() => {
+    if (!dirty) return undefined
+    const warn = (event) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+  const backup = () => downloadBlob(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }), 'assessment-draft.json')
+  const restore = async (file) => {
+    if (!file) return
+    try {
+      if (file.size > 2097152) throw new Error('Draft file is too large.')
+      const saved = JSON.parse(await file.text())
+      if (typeof saved.title !== 'string' || !Array.isArray(saved.sections) || !saved.sections.every((s) => Array.isArray(s.questions))) throw new Error('Invalid draft file.')
+      change((v) => ({ ...v, title: saved.title, description: saved.description, configuration: saved.configuration,
+        participation_mode: saved.participation_mode, starts_at: saved.starts_at, ends_at: saved.ends_at, sections: saved.sections }))
+      setError(''); setMessage('Draft imported. Save to apply it to the current version.')
+    } catch (err) { setError(err.message) }
+  }
+  function change(fn) { setDraft((v) => fn(structuredClone(v))); setDirty(true); setMessage('') }
+  const set = (key, value) => change((v) => ({ ...v, [key]: value }))
+  const config = (key, value) => change((v) => { v.configuration[key] = value; return v })
+  const question = (si, qi, fn) => change((v) => { fn(v.sections[si].questions[qi]); return v })
+  const save = async (publish = false) => {
+    setBusy(true); setError(''); setMessage('')
+    let current = draft
+    try {
+      if (dirty) {
+        const metadata = { version: current.version, title: current.title, description: current.description,
+          starts_at: current.starts_at ? new Date(current.starts_at).toISOString() : null,
+          ends_at: current.ends_at ? new Date(current.ends_at).toISOString() : null,
+          configuration: { ...current.configuration } }
+        if (locked) delete metadata.configuration.e2ee_enabled
+        if (!locked) metadata.participation_mode = current.participation_mode
+        const updated = await assessmentService.update(current.id, metadata)
+        current = { ...current, version: updated.version }
+        setDraft(current)
+        if (!locked) {
+          const result = await assessmentService.sections(current.id, current.version, current.sections)
+          current = { ...current, version: result.version, sections: result.sections }
+          setDraft(current)
+        }
+        setDirty(false)
+      }
+      if (publish) {
+        const result = await assessmentService.publish(current.id)
+        setDraft({ ...current, ...result })
+      }
+      setMessage(publish ? 'Assessment published or scheduled.' : 'Draft saved.')
+    } catch (err) {
+      setError(err.status === 409 ? 'This assessment changed elsewhere. Your edits remain here. Copy them before reloading the latest version.' : err.message)
+    } finally { setBusy(false) }
+  }
+  return <Stack spacing={2}>
+    {error && <Alert severity="error">{error}</Alert>}
+    {dirty && <Stack direction="row" flexWrap="wrap">
+      <Button onClick={backup}>Download draft backup</Button>
+      <Button onClick={() => { if (window.confirm('Reload the latest version and discard current edits?')) window.location.reload() }}>Reload latest</Button>
+    </Stack>}
+    {!locked && <Button component="label">Import draft backup<input hidden type="file" accept=".json,application/json" onChange={(e) => restore(e.target.files?.[0])} /></Button>}
+    {message && <Alert severity="success">{message}</Alert>}
+    {locked && <Alert severity="info">Structure is locked after publication.</Alert>}
+    <Stack direction="row" flexWrap="wrap" gap={1}>
+      <Button component={RouterLink} to={'/assessments/' + draft.id + '/preview'} disabled={dirty}>Preview saved version</Button>
+      <Button variant="outlined" disabled={busy || !dirty} onClick={() => save()}>Save changes</Button>
+      <Button variant="contained" disabled={busy || locked} onClick={() => save(true)}>Publish</Button>
+    </Stack>
+    <Card><CardContent><Stack spacing={2}>
+      <TextField label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} />
+      <TextField label="Description" multiline value={draft.description || ''} onChange={(e) => set('description', e.target.value)} />
+      <TextField label="Consent notice" multiline value={draft.configuration.consent_notice || ''} onChange={(e) => config('consent_notice', e.target.value)} />
+      <TextField select label="Privacy mode" disabled={locked} value={draft.participation_mode} onChange={(e) => set('participation_mode', e.target.value)}>{['fully_anonymous', 'anonymous_visible_membership'].map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>
+      {['response_capacity', 'participant_capacity', 'min_group_size', 'retention_days'].map((key) => <TextField key={key} type="number" label={key.replaceAll('_', ' ')} value={draft.configuration[key] ?? ''} onChange={(e) => config(key, e.target.value ? Number(e.target.value) : null)} />)}
+      {['e2ee_enabled', 'scoring_enabled'].map((key) => <TextField key={key} select label={key.replaceAll('_', ' ')} disabled={locked || (key === 'e2ee_enabled' && !e2eeEnabled)} value={draft.configuration[key] ? 'yes' : 'no'} onChange={(e) => config(key, e.target.value === 'yes')}><MenuItem value="no">Off</MenuItem><MenuItem value="yes">On</MenuItem></TextField>)}
+      {['starts_at', 'ends_at'].map((key) => <TextField key={key} type="datetime-local" label={key.replaceAll('_', ' ')} value={draft[key]} onChange={(e) => set(key, e.target.value)} InputLabelProps={{ shrink: true }} />)}
+    </Stack></CardContent></Card>
+    {draft.sections.map((section, si) => <Card key={section.id}><CardContent><Stack spacing={2}>
+      <TextField label="Section title" disabled={locked} value={section.title} onChange={(e) => change((v) => { v.sections[si].title = e.target.value; return v })} />
+      {section.questions.map((q, qi) => <Card key={q.id} variant="outlined"><CardContent><Stack spacing={1.5}>
+        <TextField label="Question" disabled={locked} value={q.title} onChange={(e) => question(si, qi, (x) => { x.title = e.target.value })} />
+        <TextField select label="Question type" disabled={locked} value={q.question_type} onChange={(e) => question(si, qi, (x) => { x.question_type = e.target.value; x.config_json = defaultConfig(e.target.value) })}>{questionTypes.map((t) => <MenuItem key={t} value={t}>{t.replaceAll('_', ' ')}</MenuItem>)}</TextField>
+        <TextField select label="Required" disabled={locked} value={q.required ? 'yes' : 'no'} onChange={(e) => question(si, qi, (x) => { x.required = e.target.value === 'yes' })}><MenuItem value="yes">Yes</MenuItem><MenuItem value="no">No</MenuItem></TextField>
+        {(['multiple_choice', 'multiple_select', 'dropdown', 'ranking', 'likert_scale'].includes(q.question_type)) && <TextField multiline label="Options, one per line" disabled={locked} value={(q.config_json?.[q.question_type === 'likert_scale' ? 'scale_points' : 'options'] || []).join('\n')} onChange={(e) => question(si, qi, (x) => { x.config_json ||= {}; x.config_json[x.question_type === 'likert_scale' ? 'scale_points' : 'options'] = e.target.value.split('\n') })} />}
+        {!locked && <JsonEditor key={q.question_type} label="Advanced configuration JSON" value={q.config_json} onApply={(v) => question(si, qi, (x) => { x.config_json = v })} />}
+        {!locked && <JsonEditor label="Visibility rule JSON" value={q.visibility_rule} onApply={(v) => question(si, qi, (x) => { x.visibility_rule = Object.keys(v).length ? v : null })} />}
+        <Stack direction="row"><Button disabled={locked || qi === 0} onClick={() => change((v) => { const a = v.sections[si].questions; [a[qi - 1], a[qi]] = [a[qi], a[qi - 1]]; return v })}>Move up</Button><Button disabled={locked} color="error" onClick={() => change((v) => { v.sections[si].questions.splice(qi, 1); return v })}>Delete</Button></Stack>
+      </Stack></CardContent></Card>)}
+      <Button disabled={locked} onClick={() => change((v) => { v.sections[si].questions.push({ id: crypto.randomUUID(), title: '', question_type: 'multiple_choice', required: true, config_json: defaultConfig('multiple_choice') }); return v })}>Add question</Button>
+      {!locked && <TextField select label="Add from question bank" value="" onChange={(e) => {
+        const source = bank.data?.data?.find((q) => q.id === e.target.value)
+        if (!source) return
+        let config = source.default_options_json || {}
+        if (typeof config === 'string') config = JSON.parse(config)
+        change((v) => { v.sections[si].questions.push({ id: crypto.randomUUID(), source_question_id: source.id,
+          title: source.title, question_type: source.question_type, required: true, config_json: config }); return v })
+      }}><MenuItem value="" disabled>Select question</MenuItem>{bank.data?.data?.map((q) => <MenuItem key={q.id} value={q.id}>{q.title}</MenuItem>)}</TextField>}
+      {!locked && <PageControls data={bank.data} onPage={setBankPage} />}
+    </Stack></CardContent></Card>)}
+    <Button disabled={locked} onClick={() => change((v) => { v.sections.push({ id: crypto.randomUUID(), title: 'New section', questions: [] }); return v })}>Add section</Button>
+    <Typography variant="caption">Times use your device timezone. {dirty ? 'Unsaved changes' : 'Saved version ' + draft.version}</Typography>
+  </Stack>
+}
+export default function AssessmentBuilderPage() {
+  const { id } = useParams()
+  const resource = useResource('/v1/assessments/' + id)
+  return <CreatorShell title="Assessment Builder"><ResourceState resource={resource}>{resource.data && <Editor key={id} initial={resource.data} />}</ResourceState></CreatorShell>
 }

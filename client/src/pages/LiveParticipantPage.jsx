@@ -1,6 +1,54 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-import { safeStorageGet, safeStorageSet } from '../utils/safeStorage'
-export default function LiveParticipantPage() { const { code } = useParams(); const [value, setValue] = useState(code || ''); const [queued, setQueued] = useState(Boolean(safeStorageGet('voxera.live-queue'))); const navigate = useNavigate(); const normalize = (raw) => raw.replace(/[\s-]/g, '').toUpperCase(); return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h5" mb={2}>{code ? `Session ${normalize(code)}` : 'Join a live session'}</Typography>{queued && <Alert severity="warning">Submission queued locally — retry when signal returns.</Alert>}<Stack spacing={2} mt={2}><TextField label="6-character session code" value={value} onChange={(e) => setValue(normalize(e.target.value))} inputProps={{ maxLength: 6 }} /><Button variant="contained" onClick={() => { if (/^[A-Z0-9]{6}$/.test(normalize(value))) navigate(`/l/${normalize(value)}`) }}>Join session</Button>{code && <><TextField label="Your response" multiline minRows={3} /><Button onClick={() => { if (!navigator.onLine) { safeStorageSet('voxera.live-queue', { code, attempt: Date.now() }); setQueued(true) } else navigate('/live/join') }}>Submit live response</Button></>}</Stack></CardContent></Card></MinimalParticipantShell> }
+import ResourceState from '../components/ResourceState'
+import QuestionRenderer from '../components/participant/QuestionRenderer'
+import { useResource } from '../hooks/useResource'
+import { clearParticipation, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
+import { e2eeEnabled } from '../services/features'
+function Session({ code, assessment }) {
+  const session = participation('live:' + code)
+  const [, redraw] = useState(0)
+  const [invitation, setInvitation] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (assessment.participation_mode === 'identified' || (assessment.e2ee_enabled && !e2eeEnabled)) {
+    return <Alert severity="warning">This session is currently unavailable.</Alert>
+  }
+  const act = async (fn) => { setBusy(true); setError(''); try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) } }
+  const submit = () => act(async () => {
+    const missing = visibleQuestions(assessment, session.answers).find((q) => q.required && (session.answers[q.id] == null || session.answers[q.id] === '' || (Array.isArray(session.answers[q.id]) && !session.answers[q.id].length)))
+    if (missing) throw new Error('Answer the required question: ' + missing.title)
+    await publicAssessmentService.submit(assessment.slug, assessment, session, code); redraw((n) => n + 1)
+  })
+  return <Stack spacing={2}><Typography variant="h5">{assessment.title}</Typography>
+    {error && <Alert severity="error">{error}</Alert>}
+    {session.result ? <Alert severity="success">Submitted. Reference {session.result.reference_code}</Alert> : !session.consent ?
+      <><Alert severity="info">{assessment.consent_notice}</Alert><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; redraw((n) => n + 1) }} /></> :
+      assessment.requires_credential && !session.token ? <>
+        <TextField label="Invitation code" value={invitation} onChange={(e) => setInvitation(e.target.value)} />
+        <Button disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; redraw((n) => n + 1) })}>Verify</Button>
+      </> : <>
+        {visibleQuestions(assessment, session.answers).map((q) => <Stack key={q.id}><Typography fontWeight={700}>{q.title}</Typography>
+          <QuestionRenderer question={q} value={session.answers[q.id]} disabled={Boolean(session.payload)}
+            onUpload={!assessment.e2ee_enabled ? (file) => publicAssessmentService.upload(assessment.slug, file) : undefined}
+            onChange={(v) => { session.answers[q.id] = v; const ids = new Set(visibleQuestions(assessment, session.answers).map((x) => x.id)); Object.keys(session.answers).forEach((id) => { if (!ids.has(id)) delete session.answers[id] }); redraw((n) => n + 1) }} />
+        </Stack>)}
+        <Button variant="contained" disabled={busy} onClick={submit}>Submit or retry</Button>
+      </>}
+  </Stack>
+}
+export default function LiveParticipantPage() {
+  const { code } = useParams()
+  const [value, setValue] = useState('')
+  const navigate = useNavigate()
+  const resource = useResource(code ? '/v1/public/live/' + encodeURIComponent(code) : null)
+  return <MinimalParticipantShell><Card><CardContent>{code ? <ResourceState resource={resource}>
+    {resource.data && <Session key={code} code={code} assessment={resource.data} />}
+    <Button onClick={() => { clearParticipation('live:' + code); navigate('/live/join') }}>Leave session</Button>
+  </ResourceState> : <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); navigate('/l/' + value.toUpperCase()) }}>
+    <TextField label="Session code" required value={value} inputProps={{ maxLength: 6, minLength: 6 }} onChange={(e) => setValue(e.target.value.replace(/[^a-z0-9]/gi, ''))} />
+    <Button type="submit">Join session</Button>
+  </Stack>}</CardContent></Card></MinimalParticipantShell>
+}

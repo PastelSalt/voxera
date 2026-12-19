@@ -1,8 +1,25 @@
 import { useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
+import { Alert, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-import PrivacyDisclosureCard from '../components/participant/PrivacyDisclosureCard'
-import ParticipantTerminalState from '../components/participant/ParticipantTerminalState'
-import { publicAssessmentService } from '../services/publicAssessmentService'
-export default function AssessmentIntroPage() { const { slug } = useParams(); const assessment = publicAssessmentService.get(slug); const [consent, setConsent] = useState(false); const navigate = useNavigate(); if (!assessment) return <MinimalParticipantShell><ParticipantTerminalState title="Assessment not found" message="Check the link or code and try again." /></MinimalParticipantShell>; if (assessment.status === 'closed') return <MinimalParticipantShell><ParticipantTerminalState title="This assessment is closed" message="The assessment is no longer accepting responses." /></MinimalParticipantShell>; if (assessment.status === 'scheduled') return <MinimalParticipantShell><ParticipantTerminalState title="Not open yet" message="This assessment has not opened yet." /></MinimalParticipantShell>; return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h4" mb={1}>{assessment.title}</Typography><Typography color="text.secondary" mb={3}>{assessment.instructions}</Typography><Stack spacing={2}><PrivacyDisclosureCard mode={assessment.privacy_mode} hasFreeText={assessment.sections.some((s) => s.questions.some((q) => ['Short Answer', 'Long Answer', 'File Attachment'].includes(q.type)))} /><FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="I understand and consent to participate" /><Button variant="contained" disabled={!consent} onClick={() => navigate(`/a/${slug}/${assessment.requires_credential ? 'verify' : 'take'}`)}>{assessment.requires_credential ? 'Verify eligibility' : 'Start assessment'}</Button><Button component={RouterLink} to="/participate">Use another code</Button></Stack></CardContent></Card></MinimalParticipantShell> }
+import ResourceState from '../components/ResourceState'
+import { useResource } from '../hooks/useResource'
+import { e2eeEnabled } from '../services/features'
+import { participation } from '../services/publicAssessmentService'
+export default function AssessmentIntroPage() {
+  const { slug } = useParams()
+  const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
+  const [consent, setConsent] = useState(false)
+  const navigate = useNavigate()
+  const a = resource.data
+  return <MinimalParticipantShell><ResourceState resource={resource}>{a && <Card><CardContent><Stack spacing={2}>
+    <Typography variant="h4">{a.title}</Typography><Typography>{a.description}</Typography>
+    {a.participation_mode === 'identified' || (a.e2ee_enabled && !e2eeEnabled) ? <Alert severity="warning">This assessment is currently unavailable.</Alert> : a.status !== 'open' ? <Alert severity="warning">This assessment is {a.status}.</Alert> : <>
+      <Alert severity="info">{a.consent_notice}</Alert>
+      <Typography variant="body2">Participation mode: {a.participation_mode.replaceAll('_', ' ')}. Free text can identify you. Small groups and operational metadata can limit anonymity.</Typography>
+      <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="I understand and consent to participate" />
+      <Button variant="contained" disabled={!consent} onClick={() => { participation(slug).consent = true; navigate('/a/' + slug + (a.requires_credential ? '/verify' : '/take')) }}>Continue</Button>
+    </>}
+    <Button component={RouterLink} to="/participate">Use another code</Button>
+  </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>
+}

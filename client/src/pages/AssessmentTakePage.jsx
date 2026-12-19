@@ -1,21 +1,34 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
-import ParticipantTerminalState from '../components/participant/ParticipantTerminalState'
-import { publicAssessmentService } from '../services/publicAssessmentService'
-import { safeStorageGet, safeStorageSet } from '../utils/safeStorage'
+import ResourceState from '../components/ResourceState'
 import QuestionRenderer from '../components/participant/QuestionRenderer'
-
+import { useResource } from '../hooks/useResource'
+import { missingRequired, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
 export default function AssessmentTakePage() {
   const { slug } = useParams()
-  const assessment = publicAssessmentService.get(slug)
-  const keyName = `voxera:submission-key:${slug}`
-  const [idempotencyKey] = useState(() => safeStorageGet(keyName, 'session') || crypto.randomUUID())
-  const [answers, setAnswers] = useState(() => safeStorageGet(`voxera:answers:${slug}`, 'session') || {})
+  const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
+  const session = participation(slug)
+  const [, redraw] = useState(0)
   const [error, setError] = useState('')
   const navigate = useNavigate()
-  if (!assessment) return <MinimalParticipantShell><ParticipantTerminalState title="Assessment unavailable" message="Check the shared link and try again." /></MinimalParticipantShell>
-  const change = (id, value) => { const next = { ...answers, [id]: value }; setAnswers(next); safeStorageSet(`voxera:answers:${slug}`, next, 'session') }
-  return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h5" mb={2}>{assessment.title}</Typography>{error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}<Stack spacing={3}>{assessment.sections.flatMap((section) => section.questions).map((question) => <Box key={question.id}><Typography fontWeight={700} mb={1}>{question.title}{question.required ? ' *' : ''}</Typography><QuestionRenderer question={question} value={answers[question.id]} onChange={(value) => change(question.id, value)} /></Box>)}</Stack><Button sx={{ mt: 3 }} variant="contained" onClick={() => { if (assessment.e2ee && !crypto?.subtle) { setError('Secure encryption unavailable in this browser. Your answers were not sent.'); return } safeStorageSet(keyName, idempotencyKey, 'session'); navigate(`/a/${slug}/review`) }}>Review answers</Button></CardContent></Card></MinimalParticipantShell>
+  const a = resource.data
+  if (!session.consent || (a?.requires_credential && !session.token)) return <Navigate to={'/a/' + slug} replace />
+  const review = () => {
+    const missing = missingRequired(a, session.answers)
+    if (missing) { setError('Answer the required question: ' + missing.title); return }
+    session.payload = null; navigate('/a/' + slug + '/review')
+  }
+  return <MinimalParticipantShell><ResourceState resource={resource}>{a && <Card><CardContent><Stack spacing={3}>
+    <Typography variant="h5">{a.title}</Typography>
+    {a.status !== 'open' && <Alert severity="warning">This assessment is {a.status}.</Alert>}
+    {error && <Alert severity="error">{error}</Alert>}
+    {visibleQuestions(a, session.answers).map((q) => <Box key={q.id}><Typography fontWeight={700} mb={1}>{q.title}{q.required ? ' *' : ''}</Typography>
+      <QuestionRenderer question={q} value={session.answers[q.id]} disabled={a.status !== 'open' || Boolean(session.payload)}
+        onUpload={!a.e2ee_enabled ? (file) => publicAssessmentService.upload(slug, file) : undefined}
+        onChange={(v) => { session.answers[q.id] = v; const ids = new Set(visibleQuestions(a, session.answers).map((x) => x.id)); Object.keys(session.answers).forEach((id) => { if (!ids.has(id)) delete session.answers[id] }); redraw((n) => n + 1) }} />
+    </Box>)}
+    <Button variant="contained" disabled={a.status !== 'open' || Boolean(session.payload)} onClick={review}>Review answers</Button>
+  </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>
 }

@@ -1,63 +1,64 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import LandingPage from './pages/LandingPage'
-import ParticipatePage from './pages/ParticipatePage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import DashboardPage from './pages/DashboardPage'
-import NotFoundPage from './pages/NotFoundPage'
-import ForbiddenPage from './pages/ForbiddenPage'
-import MaintenancePage from './pages/MaintenancePage'
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const ParticipatePage = lazy(() => import('./pages/ParticipatePage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage'))
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'))
 import ErrorBoundary from './components/ErrorBoundary'
 import OfflineBanner from './components/OfflineBanner'
 import ToastProvider from './providers/ToastProvider'
 import SessionExpiredModal from './components/SessionExpiredModal'
-import PrivacyArchitecturePage from './pages/PrivacyArchitecturePage'
-import HelpPage from './pages/HelpPage'
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
-import TermsPage from './pages/TermsPage'
+const PrivacyArchitecturePage = lazy(() => import('./pages/PrivacyArchitecturePage'))
+const HelpPage = lazy(() => import('./pages/HelpPage'))
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestOnlyRoute from './components/GuestOnlyRoute'
-import VerifyEmailPage from './pages/VerifyEmailPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import SecurityOnboardingPage from './pages/SecurityOnboardingPage'
-import AssessmentsPage from './pages/AssessmentsPage'
-import AssessmentControlPage from './pages/AssessmentControlPage'
-import AssessmentSharePage from './pages/AssessmentSharePage'
-import AssessmentParticipantsPage from './pages/AssessmentParticipantsPage'
-import NewAssessmentPage from './pages/NewAssessmentPage'
-import AssessmentBuilderPage from './pages/AssessmentBuilderPage'
-import AssessmentPreviewPage from './pages/AssessmentPreviewPage'
-import AssessmentIntroPage from './pages/AssessmentIntroPage'
-import AssessmentVerifyPage from './pages/AssessmentVerifyPage'
-import AssessmentTakePage from './pages/AssessmentTakePage'
-import AssessmentReviewPage from './pages/AssessmentReviewPage'
-import AssessmentDonePage from './pages/AssessmentDonePage'
-import TemplatesPage from './pages/TemplatesPage'
-import TemplateDetailPage from './pages/TemplateDetailPage'
-import TemplateEditorPage from './pages/TemplateEditorPage'
-import QuestionBankPage from './pages/QuestionBankPage'
-import AssessmentResultsPage from './pages/AssessmentResultsPage'
-import AssessmentComparePage from './pages/AssessmentComparePage'
-import ReportsExportsPage from './pages/ReportsExportsPage'
-import LiveSessionsPage from './pages/LiveSessionsPage'
-import LiveHostControlPage from './pages/LiveHostControlPage'
-import LivePresentPage from './pages/LivePresentPage'
-import EventsListPage from './pages/EventsListPage'
-import EventControlPage from './pages/EventControlPage'
-import PublicEventHubPage from './pages/PublicEventHubPage'
-import LiveParticipantPage from './pages/LiveParticipantPage'
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const SecurityOnboardingPage = lazy(() => import('./pages/SecurityOnboardingPage'))
+const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'))
+const AssessmentControlPage = lazy(() => import('./pages/AssessmentControlPage'))
+const AssessmentSharePage = lazy(() => import('./pages/AssessmentSharePage'))
+const AssessmentParticipantsPage = lazy(() => import('./pages/AssessmentParticipantsPage'))
+const NewAssessmentPage = lazy(() => import('./pages/NewAssessmentPage'))
+const AssessmentBuilderPage = lazy(() => import('./pages/AssessmentBuilderPage'))
+const AssessmentPreviewPage = lazy(() => import('./pages/AssessmentPreviewPage'))
+const AssessmentIntroPage = lazy(() => import('./pages/AssessmentIntroPage'))
+const AssessmentVerifyPage = lazy(() => import('./pages/AssessmentVerifyPage'))
+const AssessmentTakePage = lazy(() => import('./pages/AssessmentTakePage'))
+const AssessmentReviewPage = lazy(() => import('./pages/AssessmentReviewPage'))
+const AssessmentDonePage = lazy(() => import('./pages/AssessmentDonePage'))
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage'))
+const TemplateDetailPage = lazy(() => import('./pages/TemplateDetailPage'))
+const TemplateEditorPage = lazy(() => import('./pages/TemplateEditorPage'))
+const QuestionBankPage = lazy(() => import('./pages/QuestionBankPage'))
+const AssessmentResultsPage = lazy(() => import('./pages/AssessmentResultsPage'))
+const AssessmentComparePage = lazy(() => import('./pages/AssessmentComparePage'))
+const ReportsExportsPage = lazy(() => import('./pages/ReportsExportsPage'))
+const LiveSessionsPage = lazy(() => import('./pages/LiveSessionsPage'))
+const LiveHostControlPage = lazy(() => import('./pages/LiveHostControlPage'))
+const LivePresentPage = lazy(() => import('./pages/LivePresentPage'))
+const EventsListPage = lazy(() => import('./pages/EventsListPage'))
+const EventControlPage = lazy(() => import('./pages/EventControlPage'))
+const PublicEventHubPage = lazy(() => import('./pages/PublicEventHubPage'))
+const LiveParticipantPage = lazy(() => import('./pages/LiveParticipantPage'))
 import RoleProtectedRoute from './components/RoleProtectedRoute'
-import SettingsPage from './pages/SettingsPage'
-import OrganizationPage from './pages/OrganizationPage'
-import FrameworksPage from './pages/FrameworksPage'
-import AdminPage from './pages/AdminPage'
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const OrganizationPage = lazy(() => import('./pages/OrganizationPage'))
+const FrameworksPage = lazy(() => import('./pages/FrameworksPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 export function App() {
   return (
     <ErrorBoundary><BrowserRouter><AuthProvider><ToastProvider><OfflineBanner /><SessionExpiredModal />
-      <Routes>
+      <Suspense fallback={<div role="status">Loading page…</div>}><Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/privacy-architecture" element={<PrivacyArchitecturePage />} />
         <Route path="/help" element={<HelpPage />} />
@@ -74,6 +75,7 @@ export function App() {
         <Route path="/verify-email" element={<ProtectedRoute><VerifyEmailPage /></ProtectedRoute>} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
@@ -113,7 +115,7 @@ export function App() {
         <Route path="/forbidden" element={<ForbiddenPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      </Routes></Suspense>
     </ToastProvider></AuthProvider></BrowserRouter></ErrorBoundary>
   )
 }

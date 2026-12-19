@@ -43,3 +43,7 @@ Thumbs.db
 *.sw?
 *.log
 npm-debug.log*
+
+# Playwright output
+client/test-results/
+client/playwright-report/

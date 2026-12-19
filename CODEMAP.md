@@ -2,7 +2,25 @@
 
 > Maintained index of the current implemented codebase. For planned modules and roadmap milestones, see [`docs/plan/frontend/PLAN-F-00.md`](docs/plan/frontend/PLAN-F-00.md) and [`docs/plan/backend/PLAN-B-00.md`](docs/plan/backend/PLAN-B-00.md).
 
+## F11 frontend integration
+
+- [API client](client/src/services/api.js) and [auth context](client/src/context/AuthContext.jsx) manage bearer sessions.
+- [Resource hook](client/src/hooks/useResource.js) loads API data. [Live state](client/src/hooks/useLiveState.js) combines private Reverb subscriptions with ETag polling.
+- [Crypto service](client/src/services/cryptoService.js) implements the proposed client protocol and encrypted backups. See the [protocol](docs/plan/frontend/PROTOCOL-F11.md) and [release runbook](docs/plan/frontend/RELEASE-F11.md).
+- [Browser journeys](client/tests/journeys.spec.js) and [isolated API runner](client/scripts/e2e-api.mjs) exercise seeded local integration.
+
 ## Repository Layout
+
+### Backend API
+
+- [API routes](server/routes/api.php) expose authentication, settings, assessments, participation, templates, results, live sessions and governance under /api/v1.
+- [Assessment services](server/app/Modules/Assessments/Services) handle question validation, template access, scoring, privacy suppression and organization safeguards.
+- [Jobs](server/app/Jobs) deliver receipts, generate private reports and coalesce live broadcasts. [Scheduled maintenance](server/app/Console/Commands/MaintainVoxera.php) handles timers and expiry.
+- [Migrations](server/database/migrations) define the PostgreSQL-compatible schema. [Backend setup](server/README.md) covers local PostgreSQL, Neon, Reverb and workers.
+- [Feature tests](server/tests/Feature) exercise the API with SQLite. PostgreSQL concurrency and the browser integration still need separate verification.
+- [Demo seeder](server/database/seeders/DemoDataSeeder.php) supplies local fixtures, and [the HTTP smoke script](server/scripts/smoke-local.ps1) checks the seeded API.
+- [Backend audits](docs/audits) record dated test results and limitations.
+- Production release work is tracked in [PLAN-F-11](docs/plan/frontend/PLAN-F-11.md) and [PLAN-B-11](docs/plan/backend/PLAN-B-11.md).
 
 ### Frontend Modules Added
 

@@ -1,4 +1,14 @@
-import { useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams, Link as RouterLink } from 'react-router-dom'
 import { Box, Button, Stack, Typography } from '@mui/material'
-export default function LivePresentPage() { const { sessionId } = useParams(); const navigate = useNavigate(); useEffect(() => { const key = (event) => { if (event.key.toLowerCase() === 'f') document.documentElement.requestFullscreen?.(); if (event.key === 'Escape') navigate(`/live/${sessionId}`) }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key) }, [navigate, sessionId]); return <Box minHeight="100vh" p={5} bgcolor="#FFFDF9"><Stack direction="row" justifyContent="space-between"><Typography variant="h2" color="primary">Voxera Live</Typography><Button onClick={() => navigate(`/live/${sessionId}`)}>Exit presentation</Button></Stack><Stack alignItems="center" mt={10} spacing={2}><Typography variant="h3">Join at /live/join</Typography><Typography variant="h1" color="secondary.dark">ABC123</Typography><Typography variant="h4">12 responses</Typography><Typography>Aggregate results appear after the minimum group size of 5.</Typography></Stack></Box> }
+import { useLiveState } from '../hooks/useLiveState'
+export default function LivePresentPage() {
+  const { sessionId } = useParams()
+  const { data, error } = useLiveState(sessionId)
+  return <Box minHeight="100vh" p={4}><Button component={RouterLink} to={'/live/' + sessionId}>Exit presentation</Button>
+    <Stack alignItems="center" mt={8} spacing={2}><Typography variant="h3">Voxera Live</Typography>
+      {error && <Typography>{error}</Typography>}
+      <Typography variant="h1">{data?.session.code || 'Loading…'}</Typography>
+      <Typography>Join at /live/join</Typography>
+      <Typography variant="h4">{data?.results.suppressed ? 'Results suppressed' : 'Responses ' + (data?.results.accepted_responses_count ?? '—')}</Typography>
+    </Stack></Box>
+}

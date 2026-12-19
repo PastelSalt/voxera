@@ -1,8 +1,37 @@
-import { useMemo } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
-import { Box, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import ResourceState from '../components/ResourceState'
 import { AssessmentStatusChip, PrivacyModeBadge } from '../components/AssessmentBadges'
-import CapacityMeter from '../components/CapacityMeter'
-import { assessmentService } from '../services/assessmentService'
-export default function AssessmentsPage() { const [params, setParams] = useSearchParams(); const valid = (key, values, fallback) => values.includes(params.get(key)) ? params.get(key) : fallback; const query = params.get('q') || ''; const status = valid('status', ['all', 'draft', 'scheduled', 'published', 'closed', 'archived'], 'all'); const mode = valid('mode', ['all', 'identified', 'anonymous_visible_membership', 'fully_anonymous'], 'all'); const sort = valid('sort', ['newest', 'responses', 'title'], 'newest'); const items = useMemo(() => assessmentService.list({ q: query, status, mode, sort }), [query, status, mode, sort]); const change = (key, value) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); next.delete('page'); setParams(next) }; return <CreatorShell title="My Assessments" subtitle="Search and manage your assessment workspace"><Stack spacing={2}><Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}><TextField label="Search assessments" value={query} onChange={(e) => change('q', e.target.value)} fullWidth /><TextField select label="Status" value={status} onChange={(e) => change('status', e.target.value)} sx={{ minWidth: 150 }}>{['all', 'draft', 'scheduled', 'published', 'closed', 'archived'].map((x) => <MenuItem key={x} value={x}>{x}</MenuItem>)}</TextField><TextField select label="Privacy mode" value={mode} onChange={(e) => change('mode', e.target.value)} sx={{ minWidth: 190 }}>{[['all', 'All modes'], ['identified', 'Identified'], ['anonymous_visible_membership', 'Anonymous + visible'], ['fully_anonymous', 'Fully anonymous']].map(([v, label]) => <MenuItem key={v} value={v}>{label}</MenuItem>)}</TextField><TextField select label="Sort" value={sort} onChange={(e) => change('sort', e.target.value)} sx={{ minWidth: 155 }}>{[['newest', 'Newest'], ['responses', 'Most responses'], ['title', 'Title A–Z']].map(([v, label]) => <MenuItem key={v} value={v}>{label}</MenuItem>)}</TextField></Stack>{items.length === 0 ? <Card><CardContent><Typography variant="h6">{query || status !== 'all' || mode !== 'all' ? 'No assessments match your active filters' : 'You have not created any assessments yet'}</Typography><Button onClick={() => setParams({})}>Clear filters</Button><Button component={RouterLink} to="/assessments/new">Create assessment</Button></CardContent></Card> : items.map((item) => <Card key={item.id}><CardContent><Stack spacing={1.5}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1}><Box><Typography variant="h6">{item.title}</Typography><Stack direction="row" gap={1} mt={1}><AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.privacy_mode} /></Stack></Box><Stack direction="row" flexWrap="wrap"><Button component={RouterLink} to={`/assessments/${item.id}`}>Control Center</Button><Button component={RouterLink} to={`/assessments/${item.id}/share`}>Share / QR</Button><Button component={RouterLink} to={`/assessments/${item.id}/participants`}>Participants</Button></Stack></Stack><CapacityMeter label="Response capacity" current={item.accepted_responses} maximum={item.response_capacity} /><Typography variant="caption" color="text.secondary">Updated {item.updated_at}{item.closes_at && ` · Closes ${item.closes_at}`}</Typography></Stack></CardContent></Card>)}</Stack></CreatorShell> }
+import { useResource } from '../hooks/useResource'
+export default function AssessmentsPage() {
+  const [params, setParams] = useSearchParams()
+  const resource = useResource('/v1/assessments?' + params)
+  const change = (key, value) => {
+    const next = new URLSearchParams(params)
+    if (value && value !== 'all') next.set(key, value)
+    else next.delete(key)
+    if (key !== 'page') next.delete('page')
+    setParams(next, { replace: true })
+  }
+  return <CreatorShell title="My Assessments" subtitle="Search and manage your assessment workspace">
+    <Stack spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+        <TextField label="Search assessments" value={params.get('q') || ''} onChange={(e) => change('q', e.target.value)} />
+        {[['status', ['all', 'draft', 'scheduled', 'published', 'closed', 'archived']], ['mode', ['all', 'identified', 'anonymous_visible_membership', 'fully_anonymous']], ['sort', ['newest', 'responses', 'title', 'closing']]].map(([key, values]) =>
+          <TextField key={key} select label={key} value={params.get(key) || values[0]} onChange={(e) => change(key, e.target.value)}>{values.map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>)}
+        <Button component={RouterLink} to="/assessments/new">Create assessment</Button>
+      </Stack>
+      <ResourceState resource={resource}>
+        {resource.data?.data?.length === 0 && <Typography>No assessments match your filters.</Typography>}
+        {resource.data?.data?.map((item) => <Card key={item.id}><CardContent><Stack spacing={1}>
+          <Typography variant="h6">{item.title}</Typography>
+          <Stack direction="row" gap={1}><AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} /></Stack>
+          <Typography>Accepted responses {item.accepted_responses_count}</Typography>
+          <Stack direction="row" flexWrap="wrap"><Button component={RouterLink} to={'/assessments/' + item.id}>Control Center</Button><Button component={RouterLink} to={'/assessments/' + item.id + '/share'}>Share / QR</Button><Button component={RouterLink} to={'/assessments/' + item.id + '/participants'}>Participants</Button></Stack>
+        </Stack></CardContent></Card>)}
+        <Stack direction="row" gap={1}><Button disabled={!resource.data?.prev_page_url} onClick={() => change('page', resource.data.current_page - 1)}>Previous</Button><Button disabled={!resource.data?.next_page_url} onClick={() => change('page', resource.data.current_page + 1)}>Next</Button></Stack>
+      </ResourceState>
+    </Stack>
+  </CreatorShell>
+}
