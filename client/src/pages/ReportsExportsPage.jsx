@@ -1,0 +1,3 @@
+import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material'
+import CreatorShell from '../components/CreatorShell'
+export default function ReportsExportsPage() { return <CreatorShell title="Reports & exports"><Stack spacing={2}><Alert severity="info">Export jobs in this prototype are local previews; no report is sent to a server.</Alert>{['PDF summary', 'CSV summary', 'XLSX workbook'].map((format) => <Card key={format}><CardContent><Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="h6">{format}</Typography><Button onClick={() => window.alert(`${format} export is simulated.`)}>Create export</Button></Stack></CardContent></Card>)}</Stack></CreatorShell> }

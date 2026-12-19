@@ -1,0 +1,3 @@
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
+export default function ForbiddenPage() { return <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center', p: 2 }}><Card sx={{ maxWidth: 480 }}><CardContent sx={{ p: 4 }}><Typography color="primary" variant="overline">403</Typography><Typography variant="h5" mb={1}>Access denied</Typography><Typography color="text.secondary" mb={3}>You do not have permission to view this resource.</Typography><Stack direction="row" gap={1}><Button component={RouterLink} to="/dashboard" variant="contained">Back to Dashboard</Button><Button component={RouterLink} to="/login">Switch Account</Button></Stack></CardContent></Card></Box> }

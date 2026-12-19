@@ -1,108 +1,12 @@
 import { useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Container,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
+import { Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material'
 import BrandLogo from '../components/BrandLogo'
+import { authService } from '../services/authService'
+import { useAuth } from '../context/useAuth'
+import { sanitizeRedirect } from '../utils/sanitizeRedirect'
 
-export function LoginPage() {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    navigate('/dashboard')
-  }
-
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 5 }}>
-      <Container maxWidth="xs">
-        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={4}>
-          <Box component={RouterLink} to="/" sx={{ textDecoration: 'none' }}>
-            <BrandLogo />
-          </Box>
-          <Button
-            component={RouterLink}
-            to="/"
-            startIcon={<ArrowBackRoundedIcon />}
-            color="inherit"
-            size="small"
-          >
-            Home
-          </Button>
-        </Stack>
-
-        <Card sx={{ p: 1.5 }}>
-          <CardContent>
-            <Typography variant="h4" mb={0.75}>
-              Creator Sign In
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
-              Sign in to manage assessments, templates, and authorized reports.
-            </Typography>
-
-            <Alert
-              severity="warning"
-              sx={{
-                mb: 2.5,
-                borderRadius: 3.5,
-                bgcolor: '#FFF9E6',
-                border: '1px solid #F6E2A3',
-                color: 'text.primary',
-              }}
-            >
-              UI scaffold only — Laravel Sanctum authentication connects in Phase 1.
-            </Alert>
-
-            <Box component="form" onSubmit={handleSubmit}>
-              <Stack spacing={2}>
-                <TextField
-                  label="Email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  fullWidth
-                  required
-                />
-                <TextField
-                  label="Password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  fullWidth
-                  required
-                />
-                <Button type="submit" variant="contained" color="primary" size="large" fullWidth>
-                  Continue to Workspace
-                </Button>
-              </Stack>
-            </Box>
-
-            <Typography variant="body2" color="text.secondary" textAlign="center" mt={3}>
-              New creator?{' '}
-              <Box
-                component={RouterLink}
-                to="/register"
-                sx={{ color: 'primary.main', fontWeight: 700, textDecoration: 'none' }}
-              >
-                Create an account
-              </Box>
-            </Typography>
-          </CardContent>
-        </Card>
-      </Container>
-    </Box>
-  )
+export default function LoginPage() { const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [remember, setRemember] = useState(false); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const auth = useAuth(); const navigate = useNavigate(); const location = useLocation(); const target = sanitizeRedirect(new URLSearchParams(location.search).get('redirect'))
+  const submit = async (event) => { event.preventDefault(); if (busy) return; setBusy(true); setError(''); try { const result = await authService.login({ email, password, remember }); auth.login(result.user || result); try { new BroadcastChannel('voxera-auth').postMessage('LOGIN') } catch { localStorage.setItem('voxera.auth-sync', String(Date.now())) } navigate((result.user || result).email_verified_at ? target : '/verify-email', { replace: true }) } catch (err) { setError(err.status === 401 ? 'Email or password is incorrect.' : err.status === 423 ? 'This account is temporarily locked. Please try again later.' : err.status === 429 ? `Too many attempts. Try again in ${err.retryAfter || 'a little while'}.` : err.message) } finally { setBusy(false) } }
+  return <Box minHeight="100vh" py={5} px={2} bgcolor="background.default"><Stack maxWidth={440} mx="auto" spacing={3}><BrandLogo /><Card><CardContent sx={{ p: { xs: 3, sm: 4 } }}><Typography variant="h4" mb={1}>Creator sign in</Typography><Typography color="text.secondary" mb={3}>Sign in to manage your Voxera workspace.</Typography>{error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}<Box component="form" onSubmit={submit}><Stack spacing={2}><TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /><TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /><FormControlLabel control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />} label="Remember this device" /><Button component={RouterLink} to="/forgot-password" size="small" sx={{ alignSelf: 'flex-start' }}>Forgot password?</Button><Button type="submit" variant="contained" size="large" disabled={busy}>{busy ? 'Signing in…' : 'Sign In'}</Button></Stack></Box><Typography variant="body2" color="text.secondary" textAlign="center" mt={3}>Participants do not need an account — <RouterLink to="/participate">join an assessment</RouterLink></Typography></CardContent></Card></Stack></Box>
 }
-
-export default LoginPage

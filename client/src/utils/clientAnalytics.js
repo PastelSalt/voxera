@@ -1,0 +1,1 @@
+export function aggregateAnswers(answers) { const counts = {}; for (const value of answers) counts[value] = (counts[value] || 0) + 1; return Object.entries(counts).map(([label, count]) => ({ label, count })) }

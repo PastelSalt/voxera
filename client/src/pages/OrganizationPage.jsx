@@ -1,0 +1,3 @@
+import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material'
+import CreatorShell from '../components/CreatorShell'
+export default function OrganizationPage() { return <CreatorShell title="Organization workspace"><Stack spacing={2}><Alert severity="info">Organization changes are local prototype actions. A production service must enforce organization roles.</Alert>{['Moeko · Org Admin', 'Creator One · Creator'].map((member) => <Card key={member}><CardContent><Typography>{member}</Typography><Button>Change role</Button><Button color="error">Remove member</Button></CardContent></Card>)}<Button variant="contained">Invite member</Button></Stack></CreatorShell> }

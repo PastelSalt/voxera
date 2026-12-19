@@ -1,0 +1,3 @@
+import { Alert, Card, CardContent, Stack, Typography } from '@mui/material'
+import CreatorShell from '../components/CreatorShell'
+export default function FrameworksPage() { return <CreatorShell title="Evaluation frameworks"><Stack spacing={2}><Alert severity="warning">Framework mappings are informational aids. ISO-inspired content is not certification, legal advice, or proof of compliance.</Alert>{['Quality and process review', 'Team collaboration', 'Learning outcomes'].map((item) => <Card key={item}><CardContent><Typography variant="h6">{item}</Typography><Typography color="text.secondary">Map questions to criteria and evidence in a future connected version.</Typography></CardContent></Card>)}</Stack></CreatorShell> }

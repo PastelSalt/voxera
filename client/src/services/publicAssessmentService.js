@@ -1,0 +1,7 @@
+import { safeStorageGet, safeStorageSet, safeStorageRemove } from '../utils/safeStorage'
+const demo = { slug: 'cs401-peer-review', title: 'CS 401 Peer Review', status: 'open', privacy_mode: 'anonymous_visible_membership', requires_credential: false, e2ee: false, instructions: 'Share constructive, specific feedback.', sections: [{ title: 'Feedback', questions: [{ id: 'q1', type: 'Multiple Choice', title: 'How clear was the presentation?', required: true, options: ['Very clear', 'Mostly clear', 'Needs work'] }, { id: 'q2', type: 'Long Answer', title: 'What is one useful suggestion?', required: false }] }] }
+export const publicAssessmentService = {
+  get(slug) { return slug === demo.slug || slug === 'demo' ? demo : null },
+  verify(slug, code) { if (!code.trim()) throw new Error('Enter your invitation code.'); const token = crypto.randomUUID(); safeStorageSet(`voxera:submission-token:${slug}`, token, 'session'); return { submission_token: token } },
+  submit(slug, answers, key) { const prior = safeStorageGet(`voxera:submission:${key}`); if (prior) return prior; if (!navigator.onLine) throw new Error('Network unavailable. Your answers are saved for retry.'); const result = { reference_code: `VX-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, submitted_at: new Date().toISOString() }; safeStorageSet(`voxera:submission:${key}`, result); safeStorageRemove(`voxera:answers:${slug}`, 'session'); safeStorageRemove(`voxera:submission-key:${slug}`, 'session'); safeStorageRemove(`voxera:submission-token:${slug}`, 'session'); return result },
+}

@@ -6,6 +6,17 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@media print {
+  .MuiAppBar-root, .public-footer, .MuiButton-root { display: none !important; }
+  body, #root { background: #fff !important; }
+  .print-paper { border: 0 !important; box-shadow: none !important; }
+}
+
 body {
   margin: 0;
   background-color: #fffdf9;

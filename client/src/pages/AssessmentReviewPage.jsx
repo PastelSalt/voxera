@@ -1,0 +1,7 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material'
+import MinimalParticipantShell from '../components/MinimalParticipantShell'
+import { publicAssessmentService } from '../services/publicAssessmentService'
+import { safeStorageGet } from '../utils/safeStorage'
+export default function AssessmentReviewPage() { const { slug } = useParams(); const [error, setError] = useState(''); const navigate = useNavigate(); const answers = safeStorageGet(`voxera:answers:${slug}`, 'session') || {}; const key = safeStorageGet(`voxera:submission-key:${slug}`, 'session') || crypto.randomUUID(); return <MinimalParticipantShell><Card sx={{ width: '100%' }}><CardContent><Typography variant="h5" mb={2}>Review your answers</Typography><Stack spacing={2}>{Object.entries(answers).map(([id, answer]) => <Alert key={id} severity="info"><strong>{id}</strong>: {answer}</Alert>)}</Stack>{error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}<Stack direction="row" gap={1} mt={3}><Button onClick={() => navigate(`/a/${slug}/take`)}>Back to answers</Button><Button variant="contained" onClick={() => { try { const result = publicAssessmentService.submit(slug, answers, key); navigate(`/a/${slug}/done`, { state: result }) } catch (err) { setError(err.message) } }}>Submit answers</Button></Stack></CardContent></Card></MinimalParticipantShell> }

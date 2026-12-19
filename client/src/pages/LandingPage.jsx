@@ -1,4 +1,5 @@
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
 import PersonOffRoundedIcon from '@mui/icons-material/PersonOffRounded'
 import ViewQuiltRoundedIcon from '@mui/icons-material/ViewQuiltRounded'
@@ -19,10 +20,17 @@ import {
   Container,
   Grid2 as Grid,
   Stack,
+  TextField,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Tabs,
+  Tab,
   Typography,
 } from '@mui/material'
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
 import PublicNavbar from '../components/PublicNavbar'
-import BrandLogo from '../components/BrandLogo'
+import PublicFooter from '../components/PublicFooter'
 
 const FEATURES = [
   {
@@ -130,6 +138,25 @@ const STEPS = [
 ]
 
 export function LandingPage() {
+  const navigate = useNavigate()
+  const [joinCode, setJoinCode] = useState('')
+  const [useCase, setUseCase] = useState(0)
+  const [joinError, setJoinError] = useState('')
+  const useCases = [
+    ['Professor & Peer Reviews', 'Collect structured peer feedback while keeping completion tracking separate from anonymous answers.'],
+    ['Organizations & Audits', 'Coordinate internal assessments with clear participation rules and aggregate reporting.'],
+    ['Live Classrooms & Events', 'Share a session QR code for quick mobile participation during a class or event.'],
+    ['Research Surveys', 'Gather survey responses with explicit consent, retention, and privacy expectations.'],
+  ]
+  const joinAssessment = (event) => {
+    event.preventDefault()
+    const raw = joinCode.trim()
+    let candidate = raw
+    try { if (/^https?:\/\//i.test(raw)) candidate = new URL(raw).pathname.split('/').filter(Boolean).at(-1) || '' } catch { candidate = '' }
+    const slug = candidate.replace(/^\/a\//, '').trim()
+    if (!/^[a-zA-Z0-9_-]+$/.test(slug)) { setJoinError('Enter a valid assessment code or link.'); return }
+    navigate(`/a/${encodeURIComponent(slug)}`)
+  }
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <PublicNavbar />
@@ -319,6 +346,8 @@ export function LandingPage() {
         </Container>
       </Box>
 
+      <Box sx={{ py: 3, bgcolor: '#FFF9E6' }}><Container maxWidth="lg"><Stack component="form" direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }} onSubmit={joinAssessment}><Typography fontWeight={700} sx={{ flexShrink: 0 }}>Have an assessment code?</Typography><TextField size="small" label="Paste a link or enter a code" value={joinCode} onChange={(event) => { setJoinCode(event.target.value); setJoinError('') }} error={Boolean(joinError)} helperText={joinError} sx={{ flex: 1, minWidth: 0 }} /><Button type="submit" variant="contained" color="secondary" sx={{ color: '#1F1A17' }}>Join assessment</Button></Stack></Container></Box>
+
       {/* Features Section */}
       <Box id="features" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
         <Container maxWidth="lg">
@@ -381,6 +410,8 @@ export function LandingPage() {
           </Grid>
         </Container>
       </Box>
+
+      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: '#FFFFFF' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 2 }}>Built for different kinds of feedback</Typography><Tabs value={useCase} onChange={(_, value) => setUseCase(value)} variant="scrollable" scrollButtons="auto" aria-label="Voxera use cases">{useCases.map(([label]) => <Tab key={label} label={label} />)}</Tabs><Card variant="outlined" sx={{ mt: 2, bgcolor: '#FFFDF9' }}><CardContent><Typography variant="h5" mb={1}>{useCases[useCase][0]}</Typography><Typography color="text.secondary">{useCases[useCase][1]}</Typography></CardContent></Card></Container></Box>
 
       {/* Privacy Modes Section */}
       <Box id="privacy" sx={{ py: { xs: 7, md: 10 }, bgcolor: 'background.default' }}>
@@ -465,6 +496,12 @@ export function LandingPage() {
           </Alert>
         </Container>
       </Box>
+
+      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 3 }}>Frequently asked questions</Typography>{[
+        ['Is an anonymous response impossible to identify?', 'No. Separation controls reduce direct linkage, but network metadata, small groups, compromised devices, or identifiable free-text details can still reveal identity.'],
+        ['Can organizers see who has submitted?', 'In visible-membership anonymous mode, organizers may see completion status without a response link.'],
+        ['How do participants join?', 'Use the shared link, scan a QR code, or enter a short code above. An account is not required for many assessments.'],
+      ].map(([question, answer]) => <Accordion key={question} variant="outlined" sx={{ mb: 1 }}><AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}><Typography fontWeight={700}>{question}</Typography></AccordionSummary><AccordionDetails><Typography color="text.secondary">{answer}</Typography></AccordionDetails></Accordion>)}</Container></Box>
 
       {/* How It Works Section */}
       <Box id="how-it-works" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
@@ -571,41 +608,7 @@ export function LandingPage() {
         </Container>
       </Box>
 
-      {/* Footer */}
-      <Box
-        component="footer"
-        sx={{
-          py: 4,
-          borderTop: '1px solid #F2E5DF',
-          bgcolor: '#FFFFFF',
-        }}
-      >
-        <Container maxWidth="lg">
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={2}
-          >
-            <BrandLogo size={32} showTagline />
-            <Stack direction="row" spacing={2.5} flexWrap="wrap">
-              <Button component={RouterLink} to="/participate" color="inherit" size="small">
-                Participate
-              </Button>
-              <Button component={RouterLink} to="/login" color="inherit" size="small">
-                Creator Login
-              </Button>
-              <Button component={RouterLink} to="/dashboard" color="inherit" size="small">
-                Dashboard
-              </Button>
-            </Stack>
-          </Stack>
-          <Typography variant="caption" color="text.secondary" display="block" mt={2.5}>
-            Voxera — Privacy-focused assessment and surveying infrastructure. Initial development
-            scaffold (React + MUI + Laravel + Neon PostgreSQL).
-          </Typography>
-        </Container>
-      </Box>
+      <PublicFooter />
     </Box>
   )
 }

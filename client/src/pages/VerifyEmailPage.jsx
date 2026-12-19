@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react'
+import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Stack, Typography } from '@mui/material'
+import BrandLogo from '../components/BrandLogo'
+import { authService } from '../services/authService'
+import { safeStorageGet, safeStorageSet } from '../utils/safeStorage'
+import { useAuth } from '../context/useAuth'
+export default function VerifyEmailPage() { const { token } = useParams(); const { refresh } = useAuth(); const [state, setState] = useState(token ? 'loading' : 'pending'); const [seconds, setSeconds] = useState(0); const [message, setMessage] = useState('')
+  useEffect(() => { if (!token) return; const controller = new AbortController(); authService.verifyEmail(token).then(() => { setState('success'); refresh() }).catch((err) => { setState('error'); setMessage(err.status === 410 ? 'This link has expired. Request a new verification link.' : 'This link could not be verified. Request a new link and try again.') }); return () => controller.abort() }, [token, refresh])
+  useEffect(() => { const until = safeStorageGet('voxera.verify-resend-until', 'session') || 0; setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000))); const timer = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(timer) }, [])
+  const resend = async () => { const until = Date.now() + 60000; safeStorageSet('voxera.verify-resend-until', until, 'session'); setSeconds(60); try { await authService.resendVerification(); setMessage('If your account needs verification, a new link has been sent.') } catch (err) { setMessage(err.message) } }
+  return <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center', p: 2 }}><Stack maxWidth={440} spacing={3}><BrandLogo /><Card><CardContent sx={{ p: 4 }}>{state === 'loading' ? <Stack alignItems="center" gap={2}><CircularProgress /><Typography>Verifying your email address…</Typography></Stack> : <><Typography variant="h5" mb={2}>{state === 'success' ? 'Email verified' : state === 'pending' ? 'Verify your email' : 'Verification link unavailable'}</Typography>{state === 'success' ? <Button component={RouterLink} to="/dashboard" variant="contained">Continue to Dashboard</Button> : <><Typography color="text.secondary" mb={2}>{message || 'Check your inbox for a verification link before continuing.'}</Typography>{message && <Alert severity="info" sx={{ mb: 2 }}>{message}</Alert>}<Button variant="contained" disabled={seconds > 0} onClick={resend}>{seconds ? `Resend in ${seconds}s` : 'Resend verification email'}</Button></>}</>}</CardContent></Card></Stack></Box>
+}

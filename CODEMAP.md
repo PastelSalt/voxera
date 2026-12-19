@@ -4,6 +4,20 @@
 
 ## Repository Layout
 
+### Frontend Modules Added
+
+- Assessment management uses `client/src/services/assessmentService.js` for browser-local demo data and CSV-safe cell helpers.
+- `AssessmentsPage`, `AssessmentControlPage`, `AssessmentSharePage`, and `AssessmentParticipantsPage` implement URL filters, capacity views, QR distribution, and roster import preview.
+- Shared assessment UI includes capacity meters and privacy/status badges. Creator Dashboard now shows assessment KPIs and quick actions.
+- QR output is generated in-browser with the `qrcode` package and supports SVG/PNG download.
+- `builderService.js` stores crash-recoverable assessment drafts in guarded local storage; builder/new/preview routes provide the question type catalog, scheduling fields, structural lock, publish checklist and desktop/mobile preview.
+- Accountless participation uses `publicAssessmentService.js` and participant intro/verify/take/review/done routes. Draft answers and idempotency references are tab-scoped; privacy disclosures and terminal state cards are shared components.
+- `QuestionRenderer.jsx` renders the shared 14-type question catalog across the participant runner; local choice/scale/ranking/file controls support dry-run answers.
+- Template management uses `templateService.js` with local versioned snapshots and schema-tagged JSON import/export; `TemplatesPage`, `TemplateDetailPage`, `TemplateEditorPage`, and `QuestionBankPage` expose reusable content routes.
+- Results pages provide an anonymous small-group suppression gate, accessible simple distribution chart/table, formula-safe CSV summary export, and prototype report/compare routes.
+- Live/event prototype routes cover session console/control/presentation, event directory/control/public hub, and code-based participant join with tab-safe offline queue placeholder.
+- Account/settings and org/framework/admin prototypes are implemented in `SettingsPage`, `OrganizationPage`, `FrameworksPage`, and role-guarded `AdminPage` routes; admin screens avoid response and participant detail.
+
 ```text
 voxera/
 ├── client/                                 # React + Material UI frontend (Vite, deployed on Vercel)
@@ -11,19 +25,57 @@ voxera/
 │   │   └── favicon.svg                     # Rounded red-yellow Voxera monogram icon
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── GuestOnlyRoute.jsx            # Redirects authenticated visitors from auth forms
+│   │   │   ├── ProtectedRoute.jsx             # Auth bootstrap, verification and role route guard
 │   │   │   ├── BrandLogo.jsx               # Rounded red-yellow Voxera logo badge + wordmark
 │   │   │   ├── CreatorShell.jsx            # Creator workspace sidebar/drawer + header shell
+│   │   │   ├── ConfirmActionDialog.jsx      # Async confirmation with optional typed phrase
+│   │   │   ├── CopyableField.jsx            # Read-only copy-to-clipboard field
+│   │   │   ├── ErrorBoundary.jsx            # Root crash fallback without stack details
+│   │   │   ├── MinimalParticipantShell.jsx  # Focused participant page shell
+│   │   │   ├── OfflineBanner.jsx             # Browser connectivity notice
+│   │   │   ├── PageStateWrapper.jsx          # Loading, empty, filtered-empty and error states
+│   │   │   ├── PublicContentPage.jsx           # Shared public informational reading layout
+│   │   │   ├── PublicFooter.jsx                # Shared public page links and brand footer
+│   │   │   ├── PublicLayout.jsx                # Public navbar/content/footer shell
+│   │   │   ├── SessionExpiredModal.jsx        # 401 sign-in recovery using sanitized return path
 │   │   │   └── PublicNavbar.jsx            # Sticky landing navbar + mobile drawer
 │   │   ├── pages/
+│   │   │   ├── ForbiddenPage.jsx             # Role-neutral 403 view
+│   │   │   └── MaintenancePage.jsx           # Retryable 503 view
+│   │   ├── providers/
+│   │   │   ├── ToastContext.js               # Toast context
+│   │   │   ├── ToastProvider.jsx             # Deduplicated, capped accessible notifications
+│   │   │   └── useToast.js                   # Toast hook
+│   │   ├── pages/
 │   │   │   ├── DashboardPage.jsx           # Creator workspace scaffold + live API health card
-│   │   │   ├── LandingPage.jsx             # Red-yellow-white rounded landing page
-│   │   │   ├── LoginPage.jsx               # Creator login scaffold
-│   │   │   ├── NotFoundPage.jsx            # 404 fallback view
-│   │   │   ├── ParticipatePage.jsx         # Accountless participation code/slug entry scaffold
-│   │   │   └── RegisterPage.jsx            # Creator registration scaffold
+│   │   │   ├── ForgotPasswordPage.jsx       # Enumeration-safe password reset request
+│   │   │   ├── ForbiddenPage.jsx            # Role-neutral 403 view
+│   │   │   ├── HelpPage.jsx                 # Searchable participant and creator FAQ
+│   │   │   ├── LandingPage.jsx              # Landing with quick join, use cases and FAQ
+│   │   │   ├── LoginPage.jsx                # Creator login scaffold
+│   │   │   ├── MaintenancePage.jsx          # Retryable 503 view
+│   │   │   ├── NotFoundPage.jsx             # 404 fallback view
+│   │   │   ├── ParticipatePage.jsx          # Accountless participation code/slug entry scaffold
+│   │   │   ├── PrivacyArchitecturePage.jsx  # Data separation, safeguards and limitations
+│   │   │   ├── PrivacyPolicyPage.jsx        # Prototype privacy notice
+│   │   │   ├── ResetPasswordPage.jsx         # Token-based password reset
+│   │   │   ├── RegisterPage.jsx             # Creator registration scaffold
+│   │   │   ├── SecurityOnboardingPage.jsx   # Local key generation and recovery gate prototype
+│   │   │   └── TermsPage.jsx                # Use terms and framework disclaimer
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx                # Session bootstrap, auth actions and tab sync
+│   │   │   ├── authContextValue.js            # Shared auth context
+│   │   │   └── useAuth.js                     # Auth context hook
 │   │   ├── services/
-│   │   │   └── api.js                      # Fetch wrapper + fetchApiHealth()
-│   │   ├── App.jsx                         # BrowserRouter route definitions
+│   │   │   ├── api.js                      # Timed fetch wrapper, ApiError, one 419 retry + health check
+│   │   │   └── authService.js              # /api/v1/auth/* client contract methods
+│   │   ├── services/
+│   │   │   └── api.js                      # Timed fetch wrapper, ApiError, one 419 retry + health check
+│   │   ├── utils/
+│   │   │   ├── safeStorage.js                # Guarded local/session storage helpers
+│   │   │   └── sanitizeRedirect.js           # Same-origin redirect allowlist
+│   │   ├── App.jsx                         # Router, root boundary, global providers and fallback routes
 │   │   ├── index.css                       # Global base styles
 │   │   ├── main.jsx                        # React entry + ThemeProvider + CssBaseline
 │   │   └── theme.js                        # MUI red-yellow-white rounded theme configuration

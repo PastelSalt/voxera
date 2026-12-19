@@ -27,9 +27,9 @@ import BrandLogo from './BrandLogo'
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: <DashboardRoundedIcon />, ready: true },
-  { label: 'My Assessments', to: null, icon: <AssignmentRoundedIcon />, ready: false },
-  { label: 'Templates', to: null, icon: <LayersRoundedIcon />, ready: false },
-  { label: 'Question Bank', to: null, icon: <QuizRoundedIcon />, ready: false },
+  { label: 'My Assessments', to: '/assessments', icon: <AssignmentRoundedIcon />, ready: true },
+  { label: 'Templates', to: '/templates', icon: <LayersRoundedIcon />, ready: true },
+  { label: 'Question Bank', to: '/question-bank', icon: <QuizRoundedIcon />, ready: true },
   { label: 'Live Sessions', to: null, icon: <SensorsRoundedIcon />, ready: false },
   { label: 'Events', to: null, icon: <EventRoundedIcon />, ready: false },
   { label: 'Reports', to: null, icon: <BarChartRoundedIcon />, ready: false },

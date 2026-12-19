@@ -15,6 +15,8 @@ import {
 } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import { fetchApiHealth } from '../services/api'
+import { assessmentService } from '../services/assessmentService'
+import CapacityMeter from '../components/CapacityMeter'
 
 const METRICS = [
   { label: 'Active Assessments', value: '0', hint: 'Ready for Phase 1 builder' },
@@ -23,6 +25,7 @@ const METRICS = [
 ]
 
 export function DashboardPage() {
+  const assessments = assessmentService.list({}).slice(0, 5)
   const [healthState, setHealthState] = useState({
     status: 'loading',
     data: null,
@@ -67,7 +70,7 @@ export function DashboardPage() {
         >
           <Box>
             <Chip
-              label="Phase 0 Scaffold"
+              label="Creator Workspace"
               size="small"
               sx={{ mb: 1.25, bgcolor: '#FFF9E6', color: '#7A5800' }}
             />
@@ -75,18 +78,16 @@ export function DashboardPage() {
               Welcome to Voxera
             </Typography>
             <Typography variant="body2" color="text.secondary" maxWidth={580}>
-              Your React + Material UI frontend and Laravel modular-monolith backend are wired and
-              ready. Next milestones are defined in <code>docs/plan/frontend/PLAN-F-00.md</code> and{' '}
-              <code>docs/plan/backend/PLAN-B-00.md</code>.
+              Create and manage assessments, review participation capacity, and share access links.
             </Typography>
           </Box>
-          <Button component={RouterLink} to="/participate" variant="contained" color="primary">
-            Test Participant Entry
+          <Button component={RouterLink} to="/assessments" variant="contained" color="primary">
+            My Assessments
           </Button>
         </Box>
 
         <Grid container spacing={2.5}>
-          {METRICS.map((metric) => (
+          {[{ label: 'Active Assessments', value: String(assessments.filter((a) => a.status === 'published').length), hint: 'Currently published' }, { label: 'Published Templates', value: '0', hint: 'Template library' }, { label: 'Accepted Responses', value: String(assessments.reduce((sum, a) => sum + a.accepted_responses, 0)), hint: 'Across local demo records' }, { label: 'Closing Soon', value: String(assessments.filter((a) => a.closes_at && new Date(a.closes_at) - Date.now() < 7 * 86400000).length), hint: 'Within 7 days' }].map((metric) => (
             <Grid key={metric.label} size={{ xs: 12, sm: 4 }}>
               <Card sx={{ height: '100%' }}>
                 <CardContent sx={{ p: 3 }}>
@@ -103,6 +104,11 @@ export function DashboardPage() {
               </Card>
             </Grid>
           ))}
+        </Grid>
+
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, md: 7 }}><Card><CardContent><Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}><Typography variant="h6">Active & closing soon</Typography><Button component={RouterLink} to="/assessments">View all</Button></Stack>{assessments.filter((a) => a.status === 'published').length ? assessments.filter((a) => a.status === 'published').map((assessment) => <Box key={assessment.id} mb={2}><Typography fontWeight={700} mb={1}>{assessment.title}</Typography><CapacityMeter label="Responses" current={assessment.accepted_responses} maximum={assessment.response_capacity} /></Box>) : <Typography color="text.secondary">No active assessments yet. Create your first assessment to get started.</Typography>}</CardContent></Card></Grid>
+          <Grid size={{ xs: 12, md: 5 }}><Card><CardContent><Typography variant="h6" mb={1}>Quick actions</Typography><Stack><Button component={RouterLink} to="/assessments/new" sx={{ justifyContent: 'flex-start' }}>Create Assessment</Button><Button component={RouterLink} to="/assessments" sx={{ justifyContent: 'flex-start' }}>Browse Assessments</Button><Button component={RouterLink} to="/help" sx={{ justifyContent: 'flex-start' }}>Help & quick start</Button></Stack></CardContent></Card></Grid>
         </Grid>
 
         <Card>

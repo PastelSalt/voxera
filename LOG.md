@@ -8,6 +8,93 @@
 
 ## Changelog Entries
 
+### 2026-12-17 18:25 PHT — Frontend Browser E2E Audit
+
+- Ran local browser flows against Vite at `127.0.0.1:5173`: public routes, privacy/help/legal copy, quick-join URL normalization, help search/reset, accountless participant consent → answer → review → submit, unknown assessment handling, and unauthenticated redirects across creator routes.
+- Responsive checks found no document horizontal overflow on landing and privacy architecture at 390×844, 768×1024, 1366×768, and 1440×900; participant intro/take/review/done/unknown states fit at 390px. Browser console error list was empty on tested pages.
+- Found and fixed blank login/register first paint while `/auth/me` loads: guest routes now render immediately when no local auth hint exists.
+- Limits: authenticated creator flows could not be exercised because this local setup has no configured authenticated backend/demo session; remaining creator UI route states therefore received redirect-only checks. Capacity/closed/revoked/E2EE and CSV/QR download behaviors were not fully exercised. No automated persistent E2E suite has been added.
+- Environment finding: Vite proxy logs show `ECONNREFUSED 127.0.0.1:8000` for `/api/v1/auth/me`; backend was not running. `npm.cmd run lint --prefix client` passes with 0 errors/warnings and `npm.cmd run build --prefix client` succeeds with existing font asset and >500 kB bundle warnings.
+
+### 2026-12-17 17:10 PHT — Shared 14-Type Question Renderer
+
+- Added participant question renderer for the full catalog: choice, multi-select, text, boolean, scale, dropdown, checkbox, date, ranking, and file attachment controls. Reused by the participant runner.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with font path and bundle size warnings.
+- Limitation: renderer is not yet wired into the assessment preview; question-specific validation and attachment upload are local only.
+
+### 2026-12-17 16:45 PHT — Settings, Organization, Frameworks and Admin (`PLAN-F-10`)
+
+- Added profile, key metadata/rotation prototype, and active-session settings routes; organization workspace and framework disclaimer pages; and role-protected platform admin overview, users, abuse, catalog, and audit-log routes.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font path and bundle size warnings.
+- Limitations: settings/org/admin mutations are illustrative UI only; backend RBAC, persistence, session revocation, key wrapping and real key lifecycle are not connected.
+
+### 2026-12-17 16:10 PHT — Live Sessions and Event Mode (`PLAN-F-09`)
+
+- Added live session list, control room, presentation view with fullscreen/escape shortcuts, event list/control, public event hub and code-based participant runner with local offline queue state.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with font and chunk-size warnings.
+- Limitations: counts and events are static demo values; no polling/WebSocket integration, QR sheet, timed retries, server submit or event CRUD is wired.
+
+### 2026-12-17 15:05 PHT — Results and Privacy Suppression (`PLAN-F-08`)
+
+- Added results dashboard with zero-response and small-group suppression states, accessible chart/table toggle, CSV formula-injection sanitizer and summary download, plus reports/exports and historical comparison prototype routes.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font resolution and bundle-size warnings.
+- Limitations: no client-side decryption/key unlock, real analytics API, historical data or async export jobs are connected; chart is a lightweight local distribution view.
+
+### 2026-12-17 14:20 PHT — Templates and Question Bank (`PLAN-F-07`)
+
+- Added browser-local templates library, immutable version history with new-version publishing, schema-metadata JSON export, bounded template JSON import, and reusable question bank with search and archive.
+- Added protected routes and enabled workspace navigation links for assessments, templates, and question bank.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font resolution and bundle-size warnings.
+- Limitations: template editor currently creates version snapshots without a full question editor; imported schema validation is foundational and usage counts are illustrative.
+
+### 2026-12-17 13:42 PHT — Accountless Participant Flow (`PLAN-F-06`)
+
+- Added local public assessment mock service, consent/privacy intro, invite verification with URL token stripping, participant answer runner with tab-scoped draft and idempotency key, review/submit, confirmation and isolated receipt UI, plus a reusable terminal state card.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font resolution and bundle-size warnings.
+- Limitations: only the demo assessment is available, backend idempotency and token cryptography are simulated, runner does not yet render all question types, and offline retries need the live API integration.
+
+### 2026-12-17 13:05 PHT — Builder and Preview Prototype (`PLAN-F-05`)
+
+- Added new assessment wizard, local crash-recovery draft storage, autosave status, all 14 question type choices, accessible move controls, published structure lock, timezone-labelled schedule fields, publish readiness dialog, and desktop/mobile preview route.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font resolution and bundle-size warnings.
+- Limitations: option-specific editors, conditional visibility, scoring, multiple sections, and server persistence are not implemented yet.
+
+### 2026-12-17 12:34 PHT — Assessment Hub and Distribution (`PLAN-F-04`)
+
+### 2026-12-17 12:34 PHT — Assessment Hub and Distribution (`PLAN-F-04`)
+
+- Added local mock assessment service, searchable/filterable assessment directory with URL-synced controls, control center with separate response and eligibility meters, share page with copyable link and QR SVG/PNG downloads, and membership-only CSV roster import preview.
+- Updated dashboard with mock KPIs, active assessment capacity, and quick links. Added `qrcode` client dependency.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds; Vite still reports font path and main bundle size warnings.
+- Limitations: actions use browser-local mock state; route role guards are auth-only, CSV preview is local-only, and responsive visual checks were not run.
+
+### 2026-12-17 12:05 PHT — Creator Authentication and Recovery (`PLAN-F-03`)
+
+- Added API auth service, app-wide auth bootstrap/context, `BroadcastChannel` and storage-event session synchronization, guest/protected route guards, and routes for email verification, password recovery, and security onboarding.
+- Replaced login/register scaffolds with validated, double-submit-guarded forms. Added generic credential errors, registration password checklist/progress, verification resend cooldown, reset forms, and local X25519 recovery-key confirmation prototype.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds with existing font resolution and bundle-size warnings.
+- Laravel auth endpoints are not present/verified here; flows require the documented backend contract. Recovery key setup is a browser prototype and does not persist server-side.
+
+### 2026-12-17 11:18 PHT — Public Pages and Landing Enhancements (`PLAN-F-02`)
+
+- Added shared public layout/footer and informational reading page component; implemented privacy architecture, searchable help, privacy notice, and terms routes.
+- Expanded landing page with sanitized quick-code join, use-case switcher, FAQ, privacy disclosure, and shared footer. Added reduced-motion and print styles.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds; Vite warns about font asset resolution and the >500 kB main chunk.
+- Responsive visual checks at target viewport sizes have not been performed. Public informational routes make no API calls.
+
+### 2026-12-17 10:32 PHT — Complete Remaining `PLAN-F-01` Recovery Hooks
+
+- Added a single-flight Sanctum CSRF cookie refresh and one retry for HTTP 419 responses. Added 401 session-expiry event and non-dismissible sign-in recovery modal with sanitized return path.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds; Vite continues to report font asset resolution and bundle-size warnings.
+- Session recovery preserves drafts only when a page has registered draft recovery; no global dirty-form registry exists yet.
+
+### 2026-12-17 10:15 PHT — Frontend Foundation (`PLAN-F-01`)
+
+- Added shared offline, crash boundary, page-state, confirmation, unsaved-change, copyable-field and participant-shell primitives; added guarded storage and redirect utilities, toast provider, and 403/503 routes.
+- Expanded `services/api.js` with a 15-second default timeout, credentials, request headers, and normalized `ApiError` fields.
+- Validation: `npm.cmd run lint --prefix client` passes with 0 errors and 0 warnings. `npm.cmd run build --prefix client` succeeds; Vite reports font asset resolution and large chunk warnings.
+- Follow-up within this plan: Sanctum 419 refresh and session-expired 401 draft recovery are not yet connected. Responsive visual QA was not run.
+
 ### 2026-12-17 09:30 PHT — Modular Backend E2E Planning Suite (`PLAN-B-01` – `PLAN-B-10`)
 
 * **Category:** Docs
