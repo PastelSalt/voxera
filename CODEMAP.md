@@ -26,6 +26,8 @@
 
 - [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js) and [encryption](client/tests/encryption.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
 - [Bundle budget](client/scripts/check-bundle.mjs) fails a build whose first-load script passes 160 kB gzip.
+- [Unit tests](client/tests/results.test.js) (`npm run test:unit`) cover the labels, chart rows and answer text, beside the crypto tests.
+- [Screenshots](client/scripts/screenshots.mjs) (`npm run screenshots`, with the local app running) captures every screen at desktop and phone size and fails on layout faults.
 
 ### Client
 
@@ -33,7 +35,7 @@
 client/src/
 ├── App.jsx, main.jsx, theme.js   # Routes, providers, theme
 ├── pages/                        # One file per route
-├── components/                   # Shells, guards, pickers, dialogs
+├── components/                   # Shells, guards, pickers, dialogs, shared layout (ui.jsx)
 │   ├── analytics/                # Charts and the small-group notice
 │   └── participant/              # Question renderer and participant states
 ├── context/, providers/          # Sign-in session and notifications
@@ -42,6 +44,8 @@ client/src/
 └── utils/                        # Safe storage, redirect check, export and download helpers
 ```
 
+- [Shared layout](client/src/components/ui.jsx) (page widths, cards, rows, empty states, menus, dialogs, tabs) is what pages are built from. [Assessment tabs](client/src/components/AssessmentTabs.jsx) join the screens of one assessment.
+- [Labels](client/src/services/labels.js) turns stored values into words; [results view](client/src/services/resultsView.js) prepares chart rows and answer text.
 - [API client](client/src/services/api.js) and [auth context](client/src/context/AuthContext.jsx) manage bearer sessions.
 - [Builder drafts](client/src/services/builderService.js) survive a crash in local storage. [Participation](client/src/services/publicAssessmentService.js) keeps answers and the retry key in the tab only.
 - [Encryption](client/src/services/cryptoService.js) is behind `VITE_E2EE_ENABLED`. See the [protocol](docs/plan/frontend/PROTOCOL-F11.md).

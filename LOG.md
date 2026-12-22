@@ -8,6 +8,22 @@
 
 ## Changelog Entries
 
+### 2026-12-22 10:31 PHT — Visual refresh, direction B (local, not pushed)
+
+- Built `docs/plan/PLAN-VISUAL-00.md` on `feat/client/visual-refresh`: shared layout components, grouped navigation, words instead of stored values, one primary action per screen, rebuilt creator screens and participant flow, lighter landing page on phones. Backend unchanged.
+- Added `npm run test:unit` (replaces `test:crypto` in CI) and `npm run screenshots` (layout checks on every screen); the accessibility test now also covers the remaining creator screens and the admin screens.
+- Checks: lint pass, unit tests 7/7, build pass, first-load script 149.5 kB gzip (budget 160), layout checks pass (68 problems before the work). Playwright Chromium and Firefox: 33 of 34 passed in one run; "unsent answers survive a reload and a replaced invitation code" failed once in Chromium (field not found within 5 s after the reload) and passed when rerun alone. Cause not confirmed; it looks like a slow dev server.
+- Not checked: a real phone, WebKit, `php artisan test` (no server code changed).
+
+---
+
+### 2026-12-22 09:45 PHT — Visual improvement plan (draft)
+
+- Added `docs/plan/PLAN-VISUAL-00.md`: findings from screenshots of the local app, three directions, and phases V0 to V5.
+- Documentation only. No code changed, so lint, build and tests were not rerun.
+
+---
+
 ### 2026-12-22 09:23 PHT — Production plan, Phases 1 to 7 (local parts)
 
 - Fixed the audit findings: creator lists and visibility rules, invitation lifecycle, retention and account deletion, anonymity timing and release rules, attachment protection, login and public rate limits, neutral registration, queued mail, append-only activity records, indexes, caching, S3 disk, file handling and upload download.

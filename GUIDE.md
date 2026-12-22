@@ -30,7 +30,7 @@ npm run lint:client
 npm run build:client
 ```
 
-In `client/`: `npm run check:bundle` (first-load script budget, after a build), `npm run test:crypto`, and `npm run test:e2e` (browser journeys and accessibility scan against a temporary database; needs `php` on `PATH`). `E2E_WEBKIT=1` adds Safari's engine after `npx playwright install webkit`.
+In `client/`: `npm run check:bundle` (first-load script budget, after a build), `npm run test:unit`, `npm run screenshots` (layout checks and images of every screen; start the local app first), and `npm run test:e2e` (browser journeys and accessibility scan against a temporary database; needs `php` on `PATH`). `E2E_WEBKIT=1` adds Safari's engine after `npx playwright install webkit`.
 
 ---
 
@@ -63,7 +63,7 @@ vendor/bin/pint --test
 
 `php artisan test` uses in-memory SQLite. The tests in `tests/Concurrency` need PostgreSQL and are skipped on SQLite. To run everything against PostgreSQL, set `DB_CONNECTION=pgsql` and the `DB_*` variables to a disposable database whose name ends in `_test`, and leave `DATABASE_URL` empty. The test suite refuses any other server database because it wipes it.
 
-[CI](.github/workflows/ci.yml) runs on every push: the backend on SQLite and PostgreSQL, Pint, `composer audit`, the client lint, crypto tests, build and bundle budget, `npm audit`, and Playwright in Chromium and Firefox.
+[CI](.github/workflows/ci.yml) runs on every push: the backend on SQLite and PostgreSQL, Pint, `composer audit`, the client lint, unit tests, build and bundle budget, `npm audit`, and Playwright in Chromium and Firefox.
 
 > **Windows / Laravel Herd Note:** If running `php` inside automated non-interactive agent shells where Herd's `php.ini` (`php_herd-8.5.dll` / `dump-loader.php`) hangs, invoke `php85\php.exe -n` with explicit `-d extension=...` flags and `composer.phar --no-scripts`.
 
