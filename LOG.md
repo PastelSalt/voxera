@@ -8,6 +8,42 @@
 
 ## Changelog Entries
 
+### 2026-12-22 19:45 PHT — Showcase M4: demo, first steps, demo data and README (local, not pushed)
+
+- **Demo data:** the seeder now also builds a course review before and after (for comparison), a workplace pulse and an open day survey, with every question type, comments, a viewer colleague, question bank entries, invitations, an abuse case and audit entries. It fills every screen.
+- **`/demo`:** answer a sample survey, then read sample results and what an organiser can and cannot see. It makes no API requests. The landing page has a "Try the demo" button beside the join box.
+- **First steps:** a new account's dashboard lists create, add a question, publish and share; it ticks itself off and can be hidden. The assessment list now returns `questions_count`.
+- README rewritten for a first-time reader, with pictures in `docs/images`, a short GIF and an architecture diagram. Added `SECURITY.md`. Corrected one threat-model line: the smallest group size is 3, not 1.
+- **Open:** no licence is chosen yet (the owner's decision), and `client/public/social.png` still has to be uploaded as the repository's social image.
+- On this computer the earlier demo database was renamed to `server/database/local.before-showcase.sqlite` and a fresh one seeded.
+- Checks: PHP 130 passed and 4 skipped on SQLite; client lint; unit tests 61/61; build; first-load script 151.2 kB gzip (budget 160); Playwright 32/32 on Chromium and 32/32 on Firefox; screenshot layout checks.
+- Not checked: a real phone, WebKit, a screen reader and PostgreSQL.
+
+---
+
+### 2026-12-22 17:58 PHT — Showcase M2: icons and motion (local, not pushed)
+
+- Icons beside words for the 17 question types, statuses and privacy modes, empty screens, menus, main buttons and workspace sections.
+- Four moments: result bars grow, grids wipe in, a chosen answer's mark draws while progress fills, and "Sent" stamps down as the stub tears. With reduced motion nothing moves.
+- Checks: client lint; unit tests 52/52; build; first-load script 151.1 kB gzip; Playwright 30/30 on Chromium; screenshot layout checks.
+
+---
+
+### 2026-12-22 17:39 PHT — Showcase M1: one shell and confirmed actions (local, not pushed)
+
+- The signed-in pages share one layout that stays put while pages change with a short transition; a top bar and shaped placeholders show loading.
+- Actions say they are working, ignore a second press and confirm with a message.
+- Checks: client lint; unit tests 52/52; build; first-load script 151.0 kB gzip; Playwright 24/24 on Chromium; screenshot layout checks.
+
+---
+
+### 2026-12-22 17:06 PHT — Showcase M0: fixes left over from the redesign (local, not pushed)
+
+- Each page names itself in the browser tab, shared links get a preview image and description, and the old favicon colours and presentation font are gone.
+- Checks: client lint; unit tests 47/47; build.
+
+---
+
 ### 2026-12-22 17:02 PHT — Research and plan: showcase and production (documents only)
 
 - Added `docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md` (audit of what is missing, standards for motion, icons, empty screens and speed) and `docs/plan/PLAN-SHOWCASE-00.md` (phases M0 to M6, four decisions).

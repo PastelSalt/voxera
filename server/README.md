@@ -67,7 +67,14 @@ Tests use in-memory SQLite. The concurrency tests need PostgreSQL and are skippe
 php artisan db:seed
 ```
 
-Local databases only. Accounts `creator@demo.voxera.test` and `admin@demo.voxera.test`, password `VoxeraDemo123!`. Fixtures: an open feedback assessment and a closed one, each with six responses, a draft, a live poll with code `DEMR23`, an organization, a template and a question-bank item.
+Local databases only. Accounts `creator@demo.voxera.test` and `admin@demo.voxera.test`, password `VoxeraDemo123!`. Fixtures, all made up:
+
+- **Course Review**, closed, with 14 responses and written answers, and an earlier run of it to compare against.
+- **Workplace Pulse**, closed, and **Open Day Survey**, open. With the course review they use every question type.
+- An open and a closed feedback assessment with six responses each, a draft with three invitations, and a live poll with code `DEMR23`.
+- An organisation with two members, templates, question-bank items, a framework, a CSV report, and a moderation record.
+
+The seeder only adds what is missing, so it can be run again after updating.
 
 With the API on port 8000, `.\scripts\smoke-local.ps1 -BaseUrl http://127.0.0.1:8000` checks it over HTTP.
 

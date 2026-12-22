@@ -61,10 +61,11 @@ export function LandingPage() {
           <Box>
             <Typography variant="h1" sx={{ fontSize: { xs: '2.1rem', sm: '2.8rem', md: '3.2rem' }, mb: 2 }}>Ask your group, without putting names on the answers</Typography>
             <Typography sx={{ fontSize: '1.15rem', maxWidth: 560, mb: 3 }}>Write the questions, share a link or a code, and read the results after it closes.</Typography>
-            <Stack component="form" onSubmit={join} direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'flex-start' }} sx={{ maxWidth: 560, mb: 3 }}>
+            <Stack component="form" onSubmit={join} direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'flex-start' }} sx={{ maxWidth: 680, mb: 3 }}>
               <TextField label="Have a code? Paste it or the link" value={code} onChange={(e) => { setCode(e.target.value); setError('') }} error={Boolean(error)} helperText={error}
                 sx={{ flex: 1, width: '100%', '& .MuiInputBase-root': { bgcolor: 'background.paper' } }} />
-              <Button type="submit" variant="contained" size="large" sx={{ mt: { sm: '24px' }, width: { xs: '100%', sm: 'auto' } }}>Join assessment</Button>
+              <Button type="submit" variant="contained" size="large" sx={{ mt: { sm: '24px' }, width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}>Join assessment</Button>
+              <Button component={RouterLink} to="/demo" variant="outlined" size="large" sx={{ mt: { sm: '24px' }, width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}>Try the demo</Button>
             </Stack>
             <Typography variant="body2">Asking the questions? <Link component={RouterLink} to="/register">Create a creator account</Link></Typography>
           </Box>

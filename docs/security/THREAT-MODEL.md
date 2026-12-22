@@ -31,7 +31,7 @@ Scope: the Laravel API, the React client, the database, queued jobs and private 
 | Comparing answers in a small group | Minimum group size, default 5 |
 | Changing consent or scoring after answers exist | Refused with 409 |
 
-**Residual, disclosed:** a creator can set the minimum to 1 before publishing, can recognise a writing style or a detail typed into an answer or file, and sees who has submitted when membership is tracked. A creator who issues codes outside the roster (fully anonymous with codes) knows who received which code but not which was redeemed for which answer.
+**Residual, disclosed:** a creator can lower the minimum to 3 before publishing, can recognise a writing style or a detail typed into an answer or file, and sees who has submitted when membership is tracked. A creator who issues codes outside the roster (fully anonymous with codes) knows who received which code but not which was redeemed for which answer.
 
 ## Database or server operator
 

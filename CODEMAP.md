@@ -12,7 +12,7 @@
 - [Jobs](server/app/Jobs) send account mail and receipts, generate private reports and coalesce live broadcasts. [Scheduled maintenance](server/app/Console/Commands/MaintainVoxera.php) handles timers, expiry, retention and orphaned files.
 - [Migrations](server/database/migrations) define the PostgreSQL-compatible schema. [Settings](server/config/voxera.php) cover the file disk, upload limits and trusted proxies.
 - [Feature tests](server/tests/Feature) exercise the API with SQLite or PostgreSQL. [Concurrency tests](server/tests/Concurrency) run real parallel requests and need PostgreSQL.
-- [Demo seeder](server/database/seeders/DemoDataSeeder.php) supplies local fixtures, and [the HTTP smoke script](server/scripts/smoke-local.ps1) checks the seeded API.
+- [Demo seeder](server/database/seeders/DemoDataSeeder.php) supplies local fixtures from the made-up [demo studies](server/database/seeders/DemoStudies.php), and [the HTTP smoke script](server/scripts/smoke-local.ps1) checks the seeded API.
 - [Backend setup](server/README.md) covers running, settings and tests.
 
 ### Delivery and operations
@@ -23,13 +23,14 @@
 - [Production plan](docs/plan/PLAN-PRODUCTION-00.md) tracks what is left before release.
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
 - [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Direction A ("Ballot") is built.
-- [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): what is still missing. Not built.
+- [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): phases M0, M1, M2 and M4 are built.
+- [Security policy](SECURITY.md) and the [README pictures](docs/images).
 
 ### Browser tests
 
-- [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js) and [encryption](client/tests/encryption.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
+- [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js), [encryption](client/tests/encryption.spec.js), [action feedback](client/tests/feedback.spec.js), [motion](client/tests/motion.spec.js), [icons](client/tests/icons.spec.js) and [the demo and first steps](client/tests/demo.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
 - [Bundle budget](client/scripts/check-bundle.mjs) fails a build whose first-load script passes 160 kB gzip.
-- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks and grid chart data](client/tests/answers.test.js), [builder rules](client/tests/builder.test.js), [participant steps](client/tests/steps.test.js), [dashboard groups](client/tests/dashboard.test.js) and [colour contrast](client/tests/tokens.test.js), beside the crypto tests.
+- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks and grid chart data](client/tests/answers.test.js), [builder rules](client/tests/builder.test.js), [participant steps](client/tests/steps.test.js), [dashboard groups](client/tests/dashboard.test.js), [colour contrast](client/tests/tokens.test.js), [page titles and link tags](client/tests/meta.test.js), [page loading and step direction](client/tests/transitions.test.js), [one press at a time](client/tests/working.test.js), [the sample survey](client/tests/sample.test.js) and [first steps](client/tests/firstRun.test.js), beside the crypto tests.
 - [Screenshots](client/scripts/screenshots.mjs) (`npm run screenshots`, with the local app running) captures every screen at desktop and phone size and fails on layout faults.
 
 ### Client
@@ -50,7 +51,10 @@ client/src/
 ```
 
 - [Shared layout](client/src/components/ui.jsx) (sheets, rows, figures, stamps, empty states, menus, dialogs, tabs) is what pages are built from. [Assessment tabs](client/src/components/AssessmentTabs.jsx) join the screens of one assessment.
-- Three shells: [creator](client/src/components/CreatorShell.jsx) (four sections on a top bar), [participant](client/src/components/MinimalParticipantShell.jsx) (a stub that says who is asking and in which privacy mode) and [sign-in and error pages](client/src/components/AuthShell.jsx). Public pages use [PublicLayout](client/src/components/PublicLayout.jsx).
+- The signed-in pages share one [layout](client/src/components/CreatorLayout.jsx) that stays mounted: the top bar, menus and page transitions. [Top progress](client/src/components/TopProgress.jsx) shows while a page file loads ([page loads](client/src/services/pageLoads.js)).
+- [Toasts](client/src/providers/ToastProvider.jsx) confirm actions, and [useWorking](client/src/hooks/useWorking.js) ignores a second press while one runs.
+- [Demo page](client/src/pages/DemoPage.jsx) answers a [sample survey](client/src/services/sampleSurvey.js) with the real components and no server. [First steps](client/src/components/FirstRun.jsx) guides a new account ([rules](client/src/services/firstRun.js)).
+- Three shells: [creator](client/src/components/CreatorShell.jsx) (the sheet each signed-in page is printed on), [participant](client/src/components/MinimalParticipantShell.jsx) (a stub that says who is asking and in which privacy mode) and [sign-in and error pages](client/src/components/AuthShell.jsx). Public pages use [PublicLayout](client/src/components/PublicLayout.jsx).
 - [Question steps](client/src/components/participant/QuestionSteps.jsx) shows one question per screen; [steps](client/src/services/steps.js) and [visibility](client/src/services/visibility.js) decide which. A grid stays on one screen.
 - [Labels](client/src/services/labels.js) turns stored values into words; [results view](client/src/services/resultsView.js) builds the tally, chart rows, stacked grid data and answer text. [Grid chart](client/src/components/analytics/GridChart.jsx) draws a grid as one chart with a table view.
 - [Dashboard groups](client/src/services/dashboard.js) sorts assessments into to publish, open and closed with results.

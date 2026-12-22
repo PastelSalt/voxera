@@ -21,7 +21,7 @@ const admin = await signIn('admin@demo.voxera.test')
 
 const assessments = (await api('/assessments?per_page=50', creator)).data
 const draft = assessments.find((a) => a.status === 'draft').id
-const closed = assessments.find((a) => a.status === 'closed').id
+const closed = (assessments.find((a) => a.slug === 'demo-course-review') || assessments.find((a) => a.status === 'closed')).id
 const open = assessments.find((a) => a.slug === 'demo-feedback').id
 const events = (await api('/events', creator)).data
 const event = events.find((e) => e.title === 'Demo Conference')
@@ -29,7 +29,7 @@ const session = (await api('/events/' + event.id + '/sessions', creator))[0]
 const template = (await api('/templates', creator)).data[0]
 
 const groups = {
-  public: ['/', '/participate', '/login', '/register', '/forgot-password', '/help', '/privacy', '/a/demo-feedback', '/l/DEMR23', '/e/demo-conference', '/nope'],
+  public: ['/', '/demo', '/participate', '/login', '/register', '/forgot-password', '/help', '/privacy', '/a/demo-feedback', '/l/DEMR23', '/e/demo-conference', '/nope'],
   creator: ['/dashboard', '/assessments', '/assessments/new', `/assessments/${draft}/builder`, `/assessments/${draft}/preview`,
     `/assessments/${open}`, `/assessments/${open}/share`, `/assessments/${draft}/participants`, `/assessments/${closed}/results`,
     `/assessments/${closed}/compare`, `/assessments/${closed}/exports`, '/templates', `/templates/${template.id}`, `/templates/${template.id}/edit`,

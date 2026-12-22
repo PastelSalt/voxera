@@ -42,7 +42,7 @@ class AssessmentController extends Controller
             'mode' => ['nullable', Rule::in(['identified', 'anonymous_visible_membership', 'fully_anonymous'])],
             'execution_mode' => ['nullable', Rule::in(['structured', 'live'])],
             'sort' => ['nullable', Rule::in(['newest', 'responses', 'title', 'closing'])], 'per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
-        $query = Assessment::where('creator_id', $request->user()->id)->with('configuration');
+        $query = Assessment::where('creator_id', $request->user()->id)->with('configuration')->withCount('questions');
         if (! empty($filters['q'])) {
             $query->whereLike('title', '%'.$filters['q'].'%');
         }

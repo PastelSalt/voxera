@@ -42,15 +42,20 @@ export function Foot({ children, sticky = true }) {
     mx: { xs: -2.5, sm: -4 }, px: { xs: 2.5, sm: 4 }, py: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>{children}</Box>
 }
 
+// The sheet itself: the stub, the tear line and the answers.
+export function Ballot({ children, assessment, about = true, torn = false, sx }) {
+  return <Box sx={{ width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', overflowX: 'clip',
+    border: { sm: '1px solid' }, borderColor: { sm: 'divider' }, borderRadius: { sm: 1 }, '& .MuiButton-root': { minHeight: 48 }, ...sx }}>
+    <Stub assessment={assessment} about={about} torn={torn} />
+    <Perforation />
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', px: { xs: 2.5, sm: 4 }, pt: 2.5, '& > *': { flex: '1 0 auto' } }}>{children}</Box>
+  </Box>
+}
+
 // One ballot of the same width for every step, with controls big enough to tap.
 export default function MinimalParticipantShell({ children, assessment, about = true, title, torn = false }) {
   usePageTitle(title || assessment?.title)
   return <Box component="main" sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', bgcolor: { xs: 'background.paper', sm: 'background.default' }, py: { sm: 4 }, px: { sm: 2 } }}>
-    <Box sx={{ width: '100%', maxWidth: 560, flex: { xs: 1, sm: '0 0 auto' }, minHeight: { sm: 640 }, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', overflowX: 'clip',
-      border: { sm: '1px solid' }, borderColor: { sm: 'divider' }, borderRadius: { sm: 1 }, '& .MuiButton-root': { minHeight: 48 } }}>
-      <Stub assessment={assessment} about={about} torn={torn} />
-      <Perforation />
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', px: { xs: 2.5, sm: 4 }, pt: 2.5, '& > *': { flex: '1 0 auto' } }}>{children}</Box>
-    </Box>
+    <Ballot assessment={assessment} about={about} torn={torn} sx={{ flex: { xs: 1, sm: '0 0 auto' }, minHeight: { sm: 640 } }}>{children}</Ballot>
   </Box>
 }

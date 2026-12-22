@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router-dom'
 import { Button, Link, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import FirstRun from '../components/FirstRun'
 import ResourceState from '../components/ResourceState'
 import { AssessmentStatusChip } from '../components/AssessmentBadges'
 import { EmptyState, Row, Rows, Section } from '../components/ui'
@@ -18,6 +19,7 @@ export default function DashboardPage() {
   const summary = resource.data?.summary
   return <CreatorShell title="Creator dashboard" actions={create}>
     <ResourceState shape="stats" resource={resource}>{resource.data && <>
+      <FirstRun items={items} summary={summary} />
       {items.length === 0 ? <EmptyState title="No assessments yet" action={create}>Create one, add questions, then share its link or code.</EmptyState> : <>
         <Typography color="text.secondary">{count(summary?.total ?? 0, 'assessment')}, {count(Number(summary?.responses ?? 0), 'response')} accepted.</Typography>
         {waiting(items).map((group) => <Section key={group.status} title={group.title}

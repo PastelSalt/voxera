@@ -20,7 +20,7 @@ function Progress({ at, of }) {
 // One question on the screen at a time. `locked` keeps answers as they are while a send is retried.
 // `seen` lists the questions already shown before someone came back from the review to change one,
 // so that they can return there straight away.
-export default function QuestionSteps({ assessment, session, seen, disabled, locked, busy, onUpload, finishLabel, onFinish, children }) {
+export default function QuestionSteps({ assessment, session, seen, disabled, locked, busy, onUpload, finishLabel, onFinish, save = saveParticipation, titleAs = 'h1', stickyFoot = true, children }) {
   const [, redraw] = useState(0)
   const [problem, setProblem] = useState('')
   const heading = useRef(null)
@@ -37,7 +37,7 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
   const go = (step, message = '') => {
     moved.current = true
     session.at = step.id
-    saveParticipation(session)
+    save(session)
     startTransition(() => {
       addTransitionType(stepDirection(index, steps.indexOf(step)))
       setProblem(message)
@@ -48,7 +48,7 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
     session.answers[question.id] = value
     const shown = new Set(visibleQuestions(assessment, session.answers).map((q) => q.id))
     Object.keys(session.answers).forEach((id) => { if (!shown.has(id)) delete session.answers[id] })
-    saveParticipation(session)
+    save(session)
     setProblem('')
     redraw((n) => n + 1)
   }
@@ -63,7 +63,7 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
   }
 
   return <Box component="form" noValidate onSubmit={next} sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-    <Typography component="h1" variant="body2" fontWeight={700} color="text.secondary">{assessment.title}</Typography>
+    <Typography component={titleAs} variant="body2" fontWeight={700} color="text.secondary">{assessment.title}</Typography>
     <Progress at={index} of={steps.length} />
     {children}
     {problem && <Alert severity="error">{problem}</Alert>}
@@ -76,7 +76,7 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
       <QuestionRenderer question={question} value={session.answers[question.id]} disabled={disabled || locked} onUpload={onUpload} onChange={answer} />
     </Box>
     </ViewTransition>
-    <Foot>
+    <Foot sticky={stickyFoot}>
       <Box sx={{ display: 'flex', gap: 1.5 }}>
         {index > 0 && <Button variant="outlined" size="large" onClick={() => go(steps[index - 1])}>Back</Button>}
         <Button type="submit" variant="contained" size="large" disabled={disabled || busy} sx={{ flex: 1 }}>{finishing ? finishLabel : 'Continue'}</Button>

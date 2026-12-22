@@ -21,7 +21,7 @@
    npm run dev:client
    ```
    *(On Windows PowerShell with script execution restricted, use `npm.cmd` instead of `npm`.)*
-3. Open `http://localhost:5173`. Vite forwards `/api` to the API on port 8000, so no client settings are needed locally.
+3. Open `http://localhost:5173`. Vite forwards `/api` to the API on port 8000, so no client settings are needed locally. The sample survey at `/demo` works without the API.
 
 ### Frontend Validation Commands
 

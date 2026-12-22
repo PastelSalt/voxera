@@ -18,11 +18,11 @@ class SeededDemoAuditTest extends TestCase
         Queue::fake();
         $this->seed(DemoDataSeeder::class);
         $this->seed(DemoDataSeeder::class);
-        $this->assertDatabaseCount('users', 2);
-        $this->assertDatabaseCount('assessments', 4);
-        $this->assertDatabaseCount('encrypted_responses', 12);
-        $this->assertDatabaseCount('organization_members', 1);
-        $this->assertDatabaseCount('template_versions', 1);
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('assessments', 8);
+        $this->assertDatabaseCount('encrypted_responses', 58);
+        $this->assertDatabaseCount('organization_members', 2);
+        $this->assertDatabaseCount('template_versions', 4);
         $this->assertDatabaseCount('live_sessions', 1);
 
         $token = $this->postJson('/api/v1/auth/login', [
@@ -30,7 +30,7 @@ class SeededDemoAuditTest extends TestCase
         ])->assertOk()->json('token');
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('user.roles.0', 'creator');
         $this->getJson('/api/v1/admin/overview')->assertForbidden();
-        $this->getJson('/api/v1/assessments')->assertOk()->assertJsonPath('summary.total', 4);
+        $this->getJson('/api/v1/assessments')->assertOk()->assertJsonPath('summary.total', 8);
         $open = DB::table('assessments')->where('slug', 'demo-feedback')->value('id');
         $this->getJson("/api/v1/assessments/$open/analytics")->assertOk()->assertJsonPath('withheld', 'open');
         $id = DB::table('assessments')->where('slug', 'demo-closed')->value('id');

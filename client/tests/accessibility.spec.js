@@ -28,7 +28,7 @@ const check = async (page, path, problems) => {
 test('public pages have no serious accessibility problems at any width', async ({ page }) => {
   test.setTimeout(240000)
   const problems = []
-  for (const path of ['/', '/participate', '/login', '/register', '/forgot-password', '/privacy', '/privacy-architecture', '/terms', '/help', '/a/demo-feedback', '/l/DEMR23', '/e/demo-conference']) {
+  for (const path of ['/', '/demo', '/participate', '/login', '/register', '/forgot-password', '/privacy', '/privacy-architecture', '/terms', '/help', '/a/demo-feedback', '/l/DEMR23', '/e/demo-conference']) {
     await page.goto(path)
     await check(page, path, problems)
   }

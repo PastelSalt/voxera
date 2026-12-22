@@ -1,6 +1,6 @@
 # Voxera showcase and production plan
 
-Written 2026-12-22 (PHT). Status: **proposed. Nothing in the app has changed.**
+Written 2026-12-22 (PHT). Status: **M0, M1, M2 and M4 built, local only.**
 
 Evidence and sources: [research](../research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md). Release work that was already planned stays in [PLAN-PRODUCTION-00](PLAN-PRODUCTION-00.md); this plan points at it instead of repeating it.
 
@@ -18,6 +18,8 @@ An app that feels alive and finished, can be shown to someone in two minutes, an
 | 4 | Showcase first, or real users first? | **Showcase first**: M0, M1, M2, M4, then M3, then M5 and M6 | Real users first: M0, M5, M6, then the rest |
 
 The plan assumes the recommendations.
+
+**Status (December 22, 2026):** M0, M1, M2 and M4 are built on `feat/client/showcase`, local only. M4 still needs a licence chosen by the owner and the social image uploaded in the repository's settings. M3, M5 and M6 have not started.
 
 ## Rules for every phase
 

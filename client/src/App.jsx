@@ -9,6 +9,7 @@ const page = (load) => lazy(() => trackPageLoad(load()))
 const CreatorLayout = page(() => import('./components/CreatorLayout'))
 const LandingPage = page(() => import('./pages/LandingPage'))
 const ParticipatePage = page(() => import('./pages/ParticipatePage'))
+const DemoPage = page(() => import('./pages/DemoPage'))
 const LoginPage = page(() => import('./pages/LoginPage'))
 const RegisterPage = page(() => import('./pages/RegisterPage'))
 const DashboardPage = page(() => import('./pages/DashboardPage'))
@@ -78,6 +79,7 @@ export function App() {
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/participate" element={<ParticipatePage />} />
+        <Route path="/demo" element={<DemoPage />} />
         <Route path="/a/:slug" element={<AssessmentIntroPage />} />
         <Route path="/a/:slug/verify" element={<AssessmentVerifyPage />} />
         <Route path="/a/:slug/take" element={<AssessmentTakePage />} />
