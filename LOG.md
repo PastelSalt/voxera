@@ -8,6 +8,17 @@
 
 ## Changelog Entries
 
+### 2026-12-23 06:20 PHT — First Vercel deployment, Neon database created
+
+- Created the Neon project `voxera` (Singapore, PostgreSQL 17) and the Vercel project `voxera` (Hobby plan), deployed to <https://voxera-gilt.vercel.app> from this computer. It is public. A first deployment goes to production, though a preview was intended.
+- `vercel.json` now describes two services, the Vite client and the API built from `server/Dockerfile`, in `sin1`, and runs `voxera:maintain` every 15 minutes (the Hobby minimum). `.vercelignore` keeps `.env` files and local databases out of an upload.
+- The image builds and runs. Checked: the pages, a deep link, the security headers and `/api/v1/health` answer. The database is **not connected**: `/api/v1/health?deep=1` returns 503 and requests that need data fail. No migration has run.
+- `scripts/connect-database.ps1` sets `APP_KEY` and the two database strings and offers to migrate. The owner runs it, so the secrets pass through nobody else.
+- Not working yet, whatever the database: account emails (`MAIL_MAILER=log`), so no account can be verified and none can create a survey; lasting file storage (`VOXERA_DISK=local`), so uploads and reports can be lost. There is no queue worker (`sync`) and no Reverb; live screens poll.
+- Vercel is not connected to GitHub, so a push does not deploy.
+
+---
+
 ### 2026-12-22 20:45 PHT — Stated limits, invitations from your own email, account export
 
 - The privacy notice has a "What we cannot promise" section and the terms a "Limits of the service" section: no independent security or legal review, not tested under heavy use, with a screen reader or in Safari, and not for cases where being identified could put someone in danger. These were added after the owner's approval of the legal text, so they need approving.

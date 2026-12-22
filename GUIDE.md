@@ -71,10 +71,11 @@ vendor/bin/pint --test
 
 ## 4. Vercel Hosting Configuration
 
-Root [`vercel.json`](vercel.json) deploys `client/` as a static Vite SPA:
-- **Install Command:** `npm ci --prefix client`
-- **Build Command:** `npm run build --prefix client`
-- **Output Directory:** `client/dist`
-- **Environment Variable on Vercel:** Set `VITE_API_BASE_URL` to your deployed Laravel API base URL (e.g., `https://api.voxera.example/api`), and set `FRONTEND_URL` on the Laravel API to your Vercel origin for CORS.
-- The build fails on Vercel without `VITE_API_BASE_URL`. Set `VITE_OPERATOR_CONTACT` for the privacy and terms pages.
-- The API is not hosted on Vercel. See the [deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md); [`render.yaml`](render.yaml) and [`server/Dockerfile`](server/Dockerfile) have not been built or run.
+Root [`vercel.json`](vercel.json) deploys two services to one project, in Singapore:
+- **`client/`:** the Vite single-page app.
+- **`server/`:** the API, built from [`server/Dockerfile`](server/Dockerfile). Requests to `/api/` go to it, on the same origin as the client.
+- **Schedule:** `php artisan voxera:maintain` every 15 minutes.
+
+Variables on Vercel: `VITE_API_BASE_URL=/api` (the build fails without it), `PORT=8080`, `APP_URL` and `FRONTEND_URL` set to the site's address, and the Laravel settings. Set `VITE_OPERATOR_CONTACT` for the privacy and terms pages.
+
+To connect the database, run `pwsh -File scripts\connect-database.ps1`, then `vercel deploy --prod`. A push to GitHub does not deploy. What still does not work is listed in the [deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md).

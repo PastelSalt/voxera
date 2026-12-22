@@ -98,7 +98,7 @@ voxera/
 ├── GUIDE.md                    # Local setup, Neon DB, and Vercel deployment guide
 ├── INSTRUCTIONS.md             # Repository conventions and privacy-by-design rules
 ├── LOG.md                      # Chronological development changelog
-├── vercel.json                 # Vercel frontend build & SPA rewrite config
+├── vercel.json                 # Vercel services: client, API and scheduled job
 └── package.json                # Root frontend convenience scripts
 ```
 

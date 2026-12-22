@@ -1,6 +1,6 @@
-# Before the first deployment
+# Before real use
 
-Nothing is deployed. `server/Dockerfile` and `render.yaml` have **not been built or run**: this laptop has no Docker. Expect to correct them on the first attempt.
+<https://voxera-gilt.vercel.app> is deployed (2026-12-23) and public, but **not ready for use**: the database is not connected yet, and accounts cannot be verified without email. `server/Dockerfile` has been built and run by Vercel; `render.yaml` has not been tried.
 
 ## Decisions for the owner
 
@@ -9,19 +9,21 @@ Nothing is deployed. `server/Dockerfile` and `render.yaml` have **not been built
 - [ ] Have them reviewed legally.
 - [ ] Set the operator contact: `VITE_OPERATOR_CONTACT=Moeko Works (https://moekoworks.vercel.app/contact)`.
 - [x] Choose the hosts: Neon and Vercel (owner, 2026-12-22). See below.
+- [ ] Check the Vercel plan: Hobby is for non-commercial use only.
 - [ ] Choose the email provider and object storage, and accept the cost of all of them.
 - [ ] Commission an independent security review.
 
 ## Neon and Vercel
 
-The client is ready for Vercel as `vercel.json` stands. The API is not: `render.yaml` describes four long-running services, and on Vercel they would map as follows. None of this has been tried.
-
-- **API:** `server/Dockerfile` as a container service in the same Vercel project.
-- **Queue worker and scheduler:** Vercel Daemons (beta, production only, so staging cannot test them this way) or Schedules.
-- **Live updates (Reverb):** leave out at first. The client falls back to polling, and one WebSocket server cannot be assumed across several instances.
-- **Uploads:** a Vercel Function takes 4.5 MB per request by default and the app allows 10 MB files. Upload straight to storage, or lower the limit.
-- **Files:** an S3-compatible bucket (`VOXERA_DISK=s3`). Vercel Blob is not S3-compatible.
-- **Database:** Neon, with the pooled and direct strings below.
+- [x] Neon project `voxera`, Singapore.
+- [x] Vercel project `voxera`: client and API as two services (`vercel.json`).
+- [ ] Connect the database and create the tables: `pwsh -File scripts\connect-database.ps1`, then `vercel deploy --prod`.
+- [ ] Connect the GitHub repository to Vercel, if pushes to `main` should deploy.
+- **Scheduled maintenance:** every 15 minutes on Hobby, up to 15 minutes late. Scheduled openings, closings and live timers wait for it.
+- **Queue:** `QUEUE_CONNECTION=sync`, so exports and receipts run inside the request. A worker needs Vercel Daemons.
+- **Live updates:** Reverb is not deployed. The client polls every 15 seconds.
+- **Uploads:** a Vercel Function takes 4.5 MB per request and the app allows 10 MB files. Upload straight to storage, or lower the limit.
+- **Files:** the container's disk does not last. Uploads and reports need an S3-compatible bucket (`VOXERA_DISK=s3`). Vercel Blob is not S3-compatible.
 
 ## Accounts and services
 

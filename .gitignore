@@ -49,3 +49,5 @@ client/test-results/
 client/playwright-report/
 
 client/screenshots/
+
+.vercel

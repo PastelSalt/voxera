@@ -1,0 +1,20 @@
+# A deploy made from a computer uploads its folder. Keep secrets, local data and build output out of it.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+node_modules
+server/vendor
+server/database/*.sqlite
+server/storage/app
+server/storage/logs
+server/storage/framework
+server/bootstrap/cache/*.php
+client/dist
+client/screenshots
+client/test-results
+client/playwright-report
+.claude
+.cartographer
+.superpowers

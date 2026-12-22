@@ -18,7 +18,7 @@
 ### Delivery and operations
 
 - [CI](.github/workflows/ci.yml) checks the backend on SQLite and PostgreSQL, the client, and the browser journeys on every push.
-- [Dockerfile](server/Dockerfile) and [blueprint](render.yaml) describe the hosted API, worker, scheduler and Reverb. Neither has been built or run.
+- [Vercel config](vercel.json) serves the client and the API (from the [Dockerfile](server/Dockerfile)) and runs maintenance on a schedule; [the database script](scripts/connect-database.ps1) sets the production secrets. The [blueprint](render.yaml) for a worker, scheduler and Reverb elsewhere has not been tried.
 - [Deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md), [runbook](docs/operations/RUNBOOK.md), [threat model](docs/security/THREAT-MODEL.md) and [audits](docs/audits).
 - [Production plan](docs/plan/PLAN-PRODUCTION-00.md) tracks what is left before release.
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
