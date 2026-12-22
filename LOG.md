@@ -8,6 +8,13 @@
 
 ## Changelog Entries
 
+### 2026-12-22 19:54 PHT — Security update: league/commonmark
+
+- The first GitHub run of the showcase branch failed `composer audit`: a medium advisory (GHSA-3jp3-hwvj-8g9p) published that day for `league/commonmark` below 2.11.1, which the Laravel framework depends on. Updated the lock file; nothing else changed.
+- Checks: `composer audit` finds nothing; PHP 130 passed and 4 skipped on SQLite; `npm audit` in `client/` finds nothing.
+
+---
+
 ### 2026-12-22 19:49 PHT — Licence: MIT
 
 - The owner chose MIT. Added `LICENSE` and linked it from the README; the root `package.json` and `server/composer.json` already named it. Documents only, so no checks were rerun.
