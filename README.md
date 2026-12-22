@@ -147,3 +147,9 @@ See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShe
 - [Codebase Map](CODEMAP.md)
 - [Development Log](LOG.md)
 - [Repository Instructions](INSTRUCTIONS.md)
+
+---
+
+## Licence
+
+[MIT](LICENSE).

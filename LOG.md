@@ -8,6 +8,12 @@
 
 ## Changelog Entries
 
+### 2026-12-22 19:49 PHT — Licence: MIT
+
+- The owner chose MIT. Added `LICENSE` and linked it from the README; the root `package.json` and `server/composer.json` already named it. Documents only, so no checks were rerun.
+
+---
+
 ### 2026-12-22 19:45 PHT — Showcase M4: demo, first steps, demo data and README (local, not pushed)
 
 - **Demo data:** the seeder now also builds a course review before and after (for comparison), a workplace pulse and an open day survey, with every question type, comments, a viewer colleague, question bank entries, invitations, an abuse case and audit entries. It fills every screen.

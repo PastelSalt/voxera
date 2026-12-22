@@ -19,7 +19,7 @@ An app that feels alive and finished, can be shown to someone in two minutes, an
 
 The plan assumes the recommendations.
 
-**Status (December 22, 2026):** M0, M1, M2 and M4 are built on `feat/client/showcase`, local only. M4 still needs a licence chosen by the owner and the social image uploaded in the repository's settings. M3, M5 and M6 have not started.
+**Status (December 22, 2026):** M0, M1, M2 and M4 are built on `feat/client/showcase`, local only. The owner chose the MIT licence. M4 still needs the social image uploaded in the repository's settings. M3, M5 and M6 have not started.
 
 ## Rules for every phase
 
