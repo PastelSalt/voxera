@@ -1,69 +1,48 @@
 import { useState } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
-import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded'
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded'
-import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded'
-import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded'
-import EventRoundedIcon from '@mui/icons-material/EventRounded'
-import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded'
-import LayersRoundedIcon from '@mui/icons-material/LayersRounded'
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import QuizRoundedIcon from '@mui/icons-material/QuizRounded'
-import RuleRoundedIcon from '@mui/icons-material/RuleRounded'
-import SensorsRoundedIcon from '@mui/icons-material/SensorsRounded'
-import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
-import { Avatar, Box, Divider, Drawer, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import { Avatar, Box, Divider, Drawer, IconButton, Menu, MenuItem, Typography } from '@mui/material'
 import BrandLogo from './BrandLogo'
 import { PageBody } from './ui'
 import { useAuth } from '../context/useAuth'
 
-const NAV = [
-  { items: [
-    { label: 'Dashboard', to: '/dashboard', Icon: DashboardRoundedIcon },
-    { label: 'My assessments', to: '/assessments', Icon: AssignmentRoundedIcon },
-    { label: 'Reports', to: '/reports', Icon: BarChartRoundedIcon },
+// Four sections across the top; each has its own second row. `match` is what counts as being there.
+const SECTIONS = [
+  { label: 'Assessments', links: [
+    { label: 'Overview', to: '/dashboard' },
+    { label: 'My assessments', to: '/assessments' },
+    { label: 'Reports', to: '/reports' },
   ] },
-  { heading: 'Library', items: [
-    { label: 'Templates', to: '/templates', Icon: LayersRoundedIcon },
-    { label: 'Question bank', to: '/question-bank', Icon: QuizRoundedIcon },
-    { label: 'Frameworks', to: '/frameworks', Icon: RuleRoundedIcon },
+  { label: 'Library', links: [
+    { label: 'Templates', to: '/templates' },
+    { label: 'Question bank', to: '/question-bank' },
+    { label: 'Frameworks', to: '/frameworks' },
   ] },
-  { heading: 'Run', items: [
-    { label: 'Live sessions', to: '/live', Icon: SensorsRoundedIcon },
-    { label: 'Events', to: '/events', Icon: EventRoundedIcon },
+  { label: 'Live', links: [
+    { label: 'Live sessions', to: '/live' },
+    { label: 'Events', to: '/events' },
   ] },
-  { heading: 'Manage', items: [
-    { label: 'Organization', to: '/organization', Icon: GroupsRoundedIcon },
-    { label: 'Settings', to: '/settings/profile', match: '/settings', Icon: SettingsRoundedIcon },
-    { label: 'Platform admin', to: '/admin/overview', match: '/admin', Icon: AdminPanelSettingsRoundedIcon, admin: true },
+  { label: 'Organization', links: [
+    { label: 'Members', to: '/organization' },
+    { label: 'Settings', to: '/settings/profile', match: '/settings' },
+    { label: 'Platform admin', to: '/admin/overview', match: '/admin', admin: true },
   ] },
 ]
 
-function SidebarContent({ pathname, onNavigate }) {
-  const { user } = useAuth()
-  const admin = user?.roles?.includes('platform_admin')
-  return <Box component="nav" aria-label="Workspace" sx={{ p: 2 }}>
-    <Box component={RouterLink} to="/" onClick={onNavigate} sx={{ textDecoration: 'none', display: 'inline-block', px: 1, mb: 1.5 }}>
-      <BrandLogo showTagline />
-    </Box>
-    {NAV.map((group, index) => <Box key={group.heading || index} mt={group.heading ? 1.5 : 0}>
-      {group.heading && <Typography variant="caption" component="h2" color="text.secondary" sx={{ display: 'block', px: 1.5, mb: 0.25, fontWeight: 700 }}>{group.heading}</Typography>}
-      <List disablePadding>
-        {group.items.filter((item) => !item.admin || admin).map((item) => {
-          const root = item.match || item.to
-          const active = pathname === root || pathname.startsWith(root + '/')
-          return <ListItem key={item.to} disablePadding>
-            <ListItemButton component={RouterLink} to={item.to} onClick={onNavigate} aria-current={active ? 'page' : undefined}
-              sx={{ borderRadius: 3, py: 0.5, px: 1.5, color: active ? 'primary.dark' : 'text.primary', bgcolor: active ? 'brand.redSoft' : 'transparent' }}>
-              <ListItemIcon sx={{ minWidth: 34, color: active ? 'primary.main' : 'text.secondary' }}><item.Icon fontSize="small" /></ListItemIcon>
-              <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: active ? 700 : 500 }} />
-            </ListItemButton>
-          </ListItem>
-        })}
-      </List>
-    </Box>)}
-  </Box>
+const within = (pathname, link) => {
+  const root = link.match || link.to
+  return pathname === root || pathname.startsWith(root + '/')
+}
+
+// A link in a bar, underlined when it is where you are.
+function BarLink({ to, current, onDark, children, ...props }) {
+  return <Box component={RouterLink} to={to} aria-current={current ? 'page' : undefined} {...props}
+    sx={{ display: 'flex', alignItems: 'center', px: 1.5, whiteSpace: 'nowrap', textDecoration: 'none', fontWeight: 700, borderBottom: '3px solid',
+      borderTop: '3px solid transparent', borderBottomColor: current ? (onDark ? 'secondary.main' : 'text.primary') : 'transparent',
+      color: onDark ? (current ? 'background.paper' : 'brand.onInk') : (current ? 'text.primary' : 'text.secondary'),
+      '&:hover': { color: onDark ? 'background.paper' : 'text.primary' },
+      '&:focus-visible': { outline: '3px solid', outlineColor: onDark ? 'secondary.main' : 'primary.main', outlineOffset: -3 } }}>{children}</Box>
 }
 
 function AccountMenu() {
@@ -72,8 +51,8 @@ function AccountMenu() {
   const [anchor, setAnchor] = useState(null)
   const close = () => setAnchor(null)
   return <>
-    <IconButton aria-label="Account menu" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.5 }}>
-      <Avatar sx={{ width: 34, height: 34, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: '0.95rem', fontWeight: 800 }}>
+    <IconButton aria-label="Account menu" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.5, '&.Mui-focusVisible': { outlineColor: 'secondary.main' } }}>
+      <Avatar variant="rounded" sx={{ width: 32, height: 32, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: '0.95rem', fontWeight: 700 }}>
         {(user?.name || '?').trim().charAt(0).toUpperCase()}
       </Avatar>
     </IconButton>
@@ -92,38 +71,54 @@ function AccountMenu() {
 
 export function CreatorShell({ title, subtitle, back, actions, width = 'data', children }) {
   const { pathname } = useLocation()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const { user } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const admin = user?.roles?.includes('platform_admin')
+  const sections = SECTIONS.map((section) => ({ ...section, links: section.links.filter((link) => !link.admin || admin) }))
+  const here = sections.find((section) => section.links.some((link) => within(pathname, link)))
 
-  return <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'background.default' }}>
-    <Box component="aside" sx={{ width: 248, flexShrink: 0, display: { xs: 'none', md: 'block' }, borderRight: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>
-      <SidebarContent pathname={pathname} />
+  return <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+    <Box component="header" sx={{ display: 'flex', alignItems: 'stretch', gap: { xs: 1, md: 3 }, height: 56, px: { xs: 1, md: 3 }, bgcolor: 'text.primary' }}>
+      <IconButton aria-label="Open workspace navigation" onClick={() => setMenuOpen(true)} sx={{ display: { xs: 'inline-flex', md: 'none' }, alignSelf: 'center', color: 'background.paper' }}>
+        <MenuRoundedIcon />
+      </IconButton>
+      <Box component={RouterLink} to="/dashboard" aria-label="Voxera dashboard" sx={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+        <BrandLogo size={14} inverse />
+      </Box>
+      <Box component="nav" aria-label="Workspace" sx={{ display: { xs: 'none', md: 'flex' } }}>
+        {sections.map((section) => <BarLink key={section.label} to={section.links[0].to} current={section === here} onDark>{section.label}</BarLink>)}
+      </Box>
+      <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}><AccountMenu /></Box>
     </Box>
-    <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} PaperProps={{ sx: { width: 264, borderRadius: '0 24px 24px 0' } }}>
-      <SidebarContent pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+
+    {here && <Box component="nav" aria-label={here.label + ' pages'} sx={{ display: { xs: 'none', md: 'flex' }, height: 44, px: 3, bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider' }}>
+      {here.links.map((link) => <BarLink key={link.to} to={link.to} current={within(pathname, link)}>{link.label}</BarLink>)}
+    </Box>}
+
+    <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} PaperProps={{ sx: { width: 280 } }}>
+      <Box component="nav" aria-label="Workspace" sx={{ py: 2 }}>
+        {sections.map((section) => <Box key={section.label} mb={1.5}>
+          <Typography variant="h6" component="h2" sx={{ px: 2, mb: 0.5 }}>{section.label}</Typography>
+          {section.links.map((link) => <Box key={link.to} component={RouterLink} to={link.to} onClick={() => setMenuOpen(false)} aria-current={within(pathname, link) ? 'page' : undefined}
+            sx={{ display: 'flex', alignItems: 'center', minHeight: 44, px: 2, textDecoration: 'none', color: 'text.primary', borderLeft: '4px solid',
+              borderColor: within(pathname, link) ? 'secondary.main' : 'transparent', fontWeight: within(pathname, link) ? 700 : 400 }}>{link.label}</Box>)}
+        </Box>)}
+      </Box>
     </Drawer>
 
-    <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-      <Box component="header" sx={{ px: { xs: 2, md: 4 }, minHeight: 64, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <IconButton aria-label="Open workspace navigation" onClick={() => setMobileOpen(true)} sx={{ display: { xs: 'inline-flex', md: 'none' }, border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
-          <MenuRoundedIcon />
-        </IconButton>
-        {back && <IconButton component={RouterLink} to={back.to} aria-label={back.label}><ArrowBackRoundedIcon /></IconButton>}
-        <Box flex={1} minWidth={0} py={1}>
-          <Typography variant="h5" component="h1" noWrap sx={{ fontWeight: 800, fontSize: { xs: '1.1rem', md: '1.4rem' } }}>{title}</Typography>
-          {subtitle && <Typography variant="body2" color="text.secondary" noWrap sx={{ display: { xs: 'none', sm: 'block' } }}>{subtitle}</Typography>}
+    <Box component="main" sx={{ p: { xs: 0, md: 3 } }}>
+      <Box sx={{ maxWidth: width === 'data' ? 1100 : width === 'read' ? 840 : 720, mx: 'auto', bgcolor: 'background.paper', border: { md: '1px solid' }, borderColor: { md: 'divider' }, borderRadius: { md: 1 }, minHeight: { xs: 'calc(100vh - 56px)', md: 0 } }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 1.5, px: { xs: 2, md: 4 }, pt: { xs: 2, md: 3 }, pb: 2, borderBottom: '3px solid', borderColor: 'text.primary' }}>
+          {back && <IconButton component={RouterLink} to={back.to} aria-label={back.label} sx={{ ml: -1 }}><ArrowBackRoundedIcon /></IconButton>}
+          <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+            <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.9rem' }, overflowWrap: 'anywhere' }}>{title}</Typography>
+            {subtitle && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{subtitle}</Typography>}
+          </Box>
+          {actions && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>{actions}</Box>}
         </Box>
-        <Stack direction="row" alignItems="center" gap={1}>
-          {actions && <Box sx={{ display: { xs: 'none', sm: 'flex' }, gap: 1 }}>{actions}</Box>}
-          <AccountMenu />
-        </Stack>
-      </Box>
-
-      <Box component="main" sx={{ flex: 1, p: { xs: 2, md: 4 } }}>
-        <PageBody width={width}>
-          {/* On phones the header has no room, so the page's main action leads the page. */}
-          {actions && <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexWrap: 'wrap', gap: 1 }}>{actions}</Box>}
-          {children}
-        </PageBody>
+        <Box sx={{ px: { xs: 2, md: 4 }, py: 3 }}>
+          <PageBody width="data">{children}</PageBody>
+        </Box>
       </Box>
     </Box>
   </Box>
