@@ -8,6 +8,15 @@
 
 ## Changelog Entries
 
+### 2026-12-22 09:23 PHT — Production plan, Phases 1 to 7 (local parts)
+
+- Fixed the audit findings: creator lists and visibility rules, invitation lifecycle, retention and account deletion, anonymity timing and release rules, attachment protection, login and public rate limits, neutral registration, queued mail, append-only activity records, indexes, caching, S3 disk, file handling and upload download.
+- A visual pass found the landing page still calling ratings "unlinkable" and offering identified mode and live QR codes. Corrected, and widened the list filters.
+- Creator screens pick from lists instead of typed IDs. Added accessibility and keyboard browser tests, a 160 kB first-load budget, the [requirement check](docs/audits/REQUIREMENTS-2026-12-22-0901-PHT.md) and the [re-check](docs/audits/RECHECK-2026-12-22-0922-PHT.md).
+- Added the [threat model](docs/security/THREAT-MODEL.md), [deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md), [runbook](docs/operations/RUNBOOK.md), `render.yaml`, `server/Dockerfile` (never built), [local start script](scripts/start-local.ps1) and load test. The health response no longer names the database.
+- Checks: tests 99 passed and 4 skipped on SQLite, 103 passed on PostgreSQL 17; migrate and rollback, Pint, client lint, crypto tests, build and both dependency audits passed; browser tests passed in Chromium, Firefox and WebKit. Load test of 200 participants a minute: p95 312 ms with four API processes, 8 s with one.
+- Not deployed, pushed or committed. CI has never run. Open: independent security review, legal review, hosting and accounts, real phone.
+
 ### 2026-12-22 08:07 PHT — Production Phase 0: safety net
 
 - On branch `chore/ci/phase-0-safety-net`, added [CI](.github/workflows/ci.yml), [concurrency tests](server/tests/Concurrency/SubmissionConcurrencyTest.php) and the [Phase 0 task plan](docs/plan/PLAN-PRODUCTION-P0.md).

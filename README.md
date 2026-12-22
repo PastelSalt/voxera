@@ -34,9 +34,10 @@ voxera/
 │   ├── config/                 # Laravel config (database.php, cors.php)
 │   └── routes/api.php          # /api/health & /api/v1/* routes
 ├── docs/
-│   └── plan/
-│       ├── frontend/PLAN-F-00.md # Frontend Master Plan
-│       └── backend/PLAN-B-00.md  # Backend Master Plan
+│   ├── audits/                 # Dated audit and requirement reports
+│   ├── operations/             # Deployment checklist and runbook
+│   ├── security/               # Threat model
+│   └── plan/                   # Production plan, frontend and backend plans
 ├── PROJECT-SPECS.md            # Original project specification & blueprint
 ├── CODEMAP.md                  # Maintained repository index
 ├── GUIDE.md                    # Local setup, Neon DB, and Vercel deployment guide
@@ -50,6 +51,14 @@ voxera/
 
 ## Quick Start
 
+To run everything with demo data on Windows, after `composer install` in `server` and `npm ci` in `client`:
+
+```powershell
+pwsh -File scripts\start-local.ps1
+```
+
+Or start the parts yourself:
+
 See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShell & Laravel Herd notes).
 
 1. **Frontend:**
@@ -60,8 +69,10 @@ See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShe
 2. **Backend:**
    ```bash
    cd server
+   php artisan migrate --seed
    php artisan serve
    ```
+   See [server/README.md](server/README.md) for the demo accounts, uploads, the queue worker, scheduler and Reverb.
 3. **Verify:**
    - Frontend: `http://localhost:5173`
    - API Health: `http://127.0.0.1:8000/api/v1/health`
@@ -73,6 +84,12 @@ See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShe
 - [Project Specification](PROJECT-SPECS.md)
 - [Frontend Master Plan (PLAN-F-00)](docs/plan/frontend/PLAN-F-00.md)
 - [Backend Master Plan (PLAN-B-00)](docs/plan/backend/PLAN-B-00.md)
+- [Production Plan](docs/plan/PLAN-PRODUCTION-00.md)
+- [Requirement Check](docs/audits/REQUIREMENTS-2026-12-22-0901-PHT.md)
+- [Audit Re-check](docs/audits/RECHECK-2026-12-22-0922-PHT.md)
+- [Threat Model](docs/security/THREAT-MODEL.md)
+- [Deployment Checklist](docs/operations/DEPLOYMENT-CHECKLIST.md)
+- [Runbook](docs/operations/RUNBOOK.md)
 - [Developer Guide](GUIDE.md)
 - [Codebase Map](CODEMAP.md)
 - [Development Log](LOG.md)
