@@ -2,6 +2,8 @@ import { apiRequest, jsonRequest } from './api'
 import { e2eeEnabled } from './features'
 import { encryptAnswers } from './cryptoService'
 import { problemWith } from './answers'
+import { visibleQuestions } from './visibility.js'
+export { visibleQuestions }
 const path = (slug) => '/v1/public/assessments/' + encodeURIComponent(slug)
 const sessions = new Map()
 const storageKey = (slug) => 'voxera:participation:' + slug
@@ -17,8 +19,8 @@ export function participation(slug) {
   }
   return sessions.get(slug)
 }
-export function saveParticipation({ id, consent, answers, key, token, payload }) {
-  try { sessionStorage.setItem(storageKey(id), JSON.stringify({ consent, answers, key, token, payload })) } catch { /* Memory only. */ }
+export function saveParticipation({ id, consent, answers, key, token, payload, at }) {
+  try { sessionStorage.setItem(storageKey(id), JSON.stringify({ consent, answers, key, token, payload, at })) } catch { /* Memory only. */ }
 }
 export function clearParticipation(slug) { sessions.delete(slug); try { sessionStorage.removeItem(storageKey(slug)) } catch { /* Storage unavailable. */ } }
 export function clearParticipationMemory() { sessions.clear() }
@@ -60,16 +62,6 @@ const invitationProblems = {
   410: 'This code was replaced or revoked. Ask the organiser for a new one.',
 }
 export const invitationError = (error) => invitationProblems[error.status] || error.message
-export function visibleQuestions(assessment, answers) {
-  return (assessment?.sections || []).flatMap((s) => s.questions || []).filter((q) => {
-    const rule = q.visibility_rule
-    if (!rule?.question_id) return true
-    const value = answers[rule.question_id]
-    if (rule.operator === 'not_equals') return value !== rule.value
-    if (rule.operator === 'contains') return Array.isArray(value) ? value.includes(rule.value) : typeof value === 'string' && value.includes(String(rule.value))
-    return value === rule.value
-  })
-}
 export function answerProblem(assessment, answers) {
   for (const question of visibleQuestions(assessment, answers)) {
     const problem = problemWith(question, answers[question.id])

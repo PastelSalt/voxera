@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
-import MinimalParticipantShell from '../components/MinimalParticipantShell'
+import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import MinimalParticipantShell, { Foot } from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
 import { answerText } from '../services/resultsView'
-import { answerProblem, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
+import { answerProblem, participation, publicAssessmentService, saveParticipation, visibleQuestions } from '../services/publicAssessmentService'
 export default function AssessmentReviewPage() {
   const { slug } = useParams()
   const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
@@ -33,17 +33,29 @@ export default function AssessmentReviewPage() {
     }
     finally { setBusy(false) }
   }
-  return <MinimalParticipantShell><ResourceState resource={resource}>{resource.data && <Card><CardContent><Stack spacing={2}>
-    <Typography variant="h5" component="h1">Review your answers</Typography>
-    <Stack component="dl" sx={{ m: 0, '& > div + div': { borderTop: '1px solid', borderColor: 'divider' } }}>
-      {visibleQuestions(resource.data, session.answers).map((q) => <Box key={q.id} py={1.25}>
-        <Typography component="dt" variant="body2" color="text.secondary">{q.title}</Typography>
-        <Typography component="dd" sx={{ m: 0, fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{answerText(session.answers[q.id], q)}</Typography>
+  const locked = busy || Boolean(session.payload)
+  // Going back to one question remembers what had been seen, to return here when nothing new appears.
+  const change = (id) => {
+    const seen = visibleQuestions(resource.data, session.answers).map((q) => q.id)
+    session.at = id; saveParticipation(session)
+    navigate('/a/' + slug + '/take', { state: { seen } })
+  }
+  return <MinimalParticipantShell assessment={resource.data}><ResourceState resource={resource}>{resource.data && <Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
+    <Typography variant="h4" component="h1">Review your answers</Typography>
+    <Stack component="dl" sx={{ m: 0, borderTop: '3px solid', borderColor: 'text.primary', '& > div + div': { borderTop: '1px solid', borderColor: 'divider' } }}>
+      {visibleQuestions(resource.data, session.answers).map((q) => <Box key={q.id} py={1.25} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 1.5, alignItems: 'center' }}>
+        <Typography component="dt" variant="body2" color="text.secondary" sx={{ gridColumn: 1 }}>{q.title}</Typography>
+        <Typography component="dd" sx={{ gridColumn: 1, m: 0, fontWeight: 700, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{answerText(session.answers[q.id], q)}</Typography>
+        <Box component="dd" sx={{ gridColumn: 2, gridRow: '1 / span 2', m: 0 }}>
+          <Button variant="text" aria-label={'Change answer: ' + q.title} disabled={locked} onClick={() => change(q.id)}>Change</Button>
+        </Box>
       </Box>)}
     </Stack>
     {error && <Alert severity="error">{error}</Alert>}
-    {error && resource.data.requires_credential && !session.token && <Button variant="outlined" color="inherit" onClick={() => navigate('/a/' + slug + '/verify')}>Verify invitation again</Button>}
-    <Button variant="contained" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit answers'}</Button>
-    <Button color="inherit" disabled={busy || Boolean(session.payload)} onClick={() => navigate('/a/' + slug + '/take')}>Back to answers</Button>
-  </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>
+    {error && resource.data.requires_credential && !session.token && <Button variant="outlined" onClick={() => navigate('/a/' + slug + '/verify')}>Verify invitation again</Button>}
+    <Foot>
+      <Button variant="contained" size="large" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit answers'}</Button>
+      <Button variant="outlined" disabled={locked} onClick={() => navigate('/a/' + slug + '/take')}>Back to answers</Button>
+    </Foot>
+  </Stack>}</ResourceState></MinimalParticipantShell>
 }

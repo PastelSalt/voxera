@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { OPT_OUT, optOutLabel } from '../../services/answers'
-import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Radio, RadioGroup, Rating, Select, Stack, TextField, Typography } from '@mui/material'
+import { endLabels } from '../../services/steps'
+import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Radio, RadioGroup, Select, Stack, TextField, Typography } from '@mui/material'
 // Each choice is a whole row to tap, and the chosen one is marked by border and background.
-const choice = { m: 0, px: 0.5, minHeight: 48, border: '1px solid', borderColor: 'brand.control', borderRadius: '12px', '&:has(:checked)': { borderColor: 'primary.main', bgcolor: 'brand.redSoft' } }
+const choice = { m: 0, px: 0.5, minHeight: 52, border: '2px solid', borderColor: 'brand.control', borderRadius: '4px',
+  '& .MuiFormControlLabel-label': { fontWeight: 600, fontSize: '1.05rem', overflowWrap: 'anywhere' },
+  '&:has(:checked)': { borderColor: 'primary.main', bgcolor: 'brand.actionSoft' } }
 
 // Keeps what was typed, so that "1." or "-" can be finished, and sends a number once it reads as one.
 function NumberInput({ question, value, onChange, disabled }) {
@@ -49,15 +52,22 @@ function Answer({ question, value, onChange, onUpload, disabled = false }) {
   if (type === 'dropdown') return <Select fullWidth disabled={disabled} inputProps={{ 'aria-label': question.title }} value={value || ''} onChange={(e) => onChange(e.target.value)}><MenuItem value="" disabled>Select an option</MenuItem>{options.map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</Select>
   if (type === 'multiple_select') return <Stack gap={1}>{options.map((v) => <FormControlLabel key={v} label={v} sx={choice} control={<Checkbox disabled={disabled} checked={(value || []).includes(v)} onChange={(e) => onChange(e.target.checked ? [...(value || []), v] : (value || []).filter((x) => x !== v))} />} />)}</Stack>
   if (type === 'checkbox') return <FormControlLabel label="Confirm" sx={choice} control={<Checkbox disabled={disabled} checked={value === true} onChange={(e) => onChange(e.target.checked)} />} />
-  if (type === 'rating_scale') return <Rating disabled={disabled} sx={{ fontSize: '2.75rem', alignSelf: 'flex-start', width: 'fit-content' }} aria-label={question.title} value={value ?? null} max={c.max_rating || 5} onChange={(_, v) => onChange(v)} />
-  if (type === 'linear_scale') return radio(Array.from({ length: (c.max ?? 10) - (c.min ?? 0) + 1 }, (_, i) => {
-    const n = (c.min ?? 0) + i
-    return [String(n), String(n)]
-  }), Number, true)
+  if (type === 'rating_scale' || type === 'linear_scale') {
+    const low = type === 'rating_scale' ? 1 : c.min ?? 0
+    const high = type === 'rating_scale' ? c.max_rating || 5 : c.max ?? 10
+    const numbers = Array.from({ length: high - low + 1 }, (_, i) => low + i)
+    if (numbers.length <= 5) return radio(numbers.map((n) => [String(n), endLabels(question, n, low, high)]), Number)
+    return <Box>
+      {radio(numbers.map((n) => [String(n), String(n)]), Number, true)}
+      {(c.low_label || c.high_label) && <Typography variant="body2" color="text.secondary" mt={1}>
+        {[c.low_label && low + ' means ' + c.low_label, c.high_label && high + ' means ' + c.high_label].filter(Boolean).join('. ') + '.'}
+      </Typography>}
+    </Box>
+  }
   if (type === 'ranking') {
     const items = value || options
     const move = (i, j) => { const next = [...items]; [next[i], next[j]] = [next[j], next[i]]; onChange(next) }
-    return <Stack gap={1}>{items.map((v, i) => <Stack key={v} direction="row" alignItems="center" gap={1} sx={{ minHeight: 48, pl: 1.5, pr: 0.5, border: '1px solid', borderColor: 'brand.control', borderRadius: '12px' }}><Typography flex={1}>{i + 1}. {v}</Typography><Button color="inherit" aria-label={'Move ' + v + ' up'} disabled={disabled || !i} onClick={() => move(i, i - 1)}>Up</Button><Button color="inherit" aria-label={'Move ' + v + ' down'} disabled={disabled || i === items.length - 1} onClick={() => move(i, i + 1)}>Down</Button></Stack>)}
+    return <Stack gap={1}>{items.map((v, i) => <Stack key={v} direction="row" alignItems="center" gap={1} sx={{ minHeight: 52, pl: 1.5, pr: 0.5, border: '2px solid', borderColor: 'brand.control', borderRadius: '4px' }}><Typography flex={1}>{i + 1}. {v}</Typography><Button color="inherit" aria-label={'Move ' + v + ' up'} disabled={disabled || !i} onClick={() => move(i, i - 1)}>Up</Button><Button color="inherit" aria-label={'Move ' + v + ' down'} disabled={disabled || i === items.length - 1} onClick={() => move(i, i + 1)}>Down</Button></Stack>)}
       {!value && <Button variant="outlined" color="inherit" disabled={disabled} onClick={() => onChange(items)}>Confirm order</Button>}
     </Stack>
   }

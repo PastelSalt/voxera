@@ -95,7 +95,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
   const widths = []
   const capture = async (step) => {
     await settle(page)
-    widths.push(Math.round((await page.locator('.MuiCard-root').first().boundingBox()).width))
+    widths.push(Math.round((await page.locator('main > div').first().boundingBox()).width))
     await inspect(page, `${size} participant-${step}`, size, 'public')
     await page.screenshot({ path: join(out, `${size}-participant-${step}.png`), fullPage: true })
   }
@@ -103,13 +103,13 @@ for (const [size, viewport] of Object.entries(sizes)) {
   await capture('1-intro')
   await page.getByRole('checkbox', { name: /consent/i }).check()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByRole('button', { name: 'Review answers' }).waitFor()
+  await page.getByRole('radio', { name: '4', exact: true }).waitFor()
   await capture('2-questions')
-  await page.locator('.MuiRating-root label').nth(3).click()
+  await page.getByRole('radio', { name: '4', exact: true }).check()
   await page.getByRole('button', { name: 'Review answers' }).click()
   await page.getByRole('button', { name: 'Submit answers' }).waitFor()
   await capture('3-review')
-  if (new Set(widths).size > 1) problems.push(size + ' participant card changes width between steps: ' + widths.join(', '))
+  if (new Set(widths).size > 1) problems.push(size + ' participant sheet changes width between steps: ' + widths.join(', '))
   await context.close()
 }
 await browser.close()

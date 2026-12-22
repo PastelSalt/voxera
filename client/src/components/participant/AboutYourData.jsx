@@ -11,11 +11,12 @@ function Entry({ term, children }) {
 const people = (n) => n + (n === 1 ? ' person has' : ' people have')
 
 // What someone should know before answering: who is asking, what is kept, and what they can do about it.
-export default function AboutYourData({ assessment }) {
+export default function AboutYourData({ assessment, bare = false }) {
   const about = assessment.about || {}
   const released = about.min_group_size ? 'Results appear after answering closes, once at least ' + people(about.min_group_size) + ' answered.' : null
-  return <Box component="section" aria-labelledby="about-your-data" sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '12px', p: 2 }}>
-    <Typography id="about-your-data" variant="body2" fontWeight={700} component="h2" gutterBottom>About your data</Typography>
+  // Inside a dialog the dialog carries the heading.
+  return <Box component="section" aria-labelledby={bare ? undefined : 'about-your-data'}>
+    {!bare && <Typography id="about-your-data" variant="h6" component="h2" gutterBottom>About your data</Typography>}
     <Stack component="dl" spacing={1.25} sx={{ m: 0 }}>
       {about.controller_name
         ? <Entry term="Who is asking">{about.controller_name}</Entry>

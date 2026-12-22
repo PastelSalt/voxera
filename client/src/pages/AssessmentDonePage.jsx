@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
-import MinimalParticipantShell from '../components/MinimalParticipantShell'
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material'
+import MinimalParticipantShell, { Foot } from '../components/MinimalParticipantShell'
+import { Stamp } from '../components/ui'
+import { useResource } from '../hooks/useResource'
 import { clearParticipation, participation, publicAssessmentService } from '../services/publicAssessmentService'
 export default function AssessmentDonePage() {
   const { slug } = useParams()
+  const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
   const result = participation(slug).result
   const [email, setEmail] = useState('')
   const [notice, setNotice] = useState('')
@@ -14,10 +16,16 @@ export default function AssessmentDonePage() {
     try { await publicAssessmentService.receipt(slug, result.reference_code, email); setNotice('Receipt request queued.'); setEmail('') }
     catch (err) { setNotice(err.message) }
   }
-  return <MinimalParticipantShell><Card><CardContent><Stack spacing={2}>
-    {result ? <><CheckCircleRoundedIcon aria-hidden="true" sx={{ fontSize: 56, color: 'state.good.fg', alignSelf: 'center' }} /><Typography variant="h5" component="h1" textAlign="center">Submission received</Typography><Alert severity="success">Reference: {result.reference_code}</Alert>
-      {result.receipt_available && <Stack component="form" onSubmit={receipt} spacing={1}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit" variant="outlined" color="inherit">Request receipt</Button></Stack>}
-      {notice && <Alert severity="info">{notice}</Alert>}</> : <Alert severity="warning">No submission receipt is available in this session.</Alert>}
-    <Button variant="contained" component={RouterLink} to="/participate" onClick={() => clearParticipation(slug)}>Finish</Button>
-  </Stack></CardContent></Card></MinimalParticipantShell>
+  return <MinimalParticipantShell assessment={resource.data}><Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
+    {result ? <>
+      <Stamp>Sent</Stamp>
+      <Typography variant="h4" component="h1">Submission received</Typography>
+      <Box sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 1, p: 2 }}>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>Reference: <b>{result.reference_code}</b></Typography>
+      </Box>
+      {result.receipt_available && <Stack component="form" onSubmit={receipt} spacing={1.5}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit" variant="outlined">Request receipt</Button></Stack>}
+      {notice && <Alert severity="info">{notice}</Alert>}
+    </> : <Alert severity="warning">No submission receipt is available in this session.</Alert>}
+    <Foot><Button variant="contained" size="large" component={RouterLink} to="/participate" onClick={() => clearParticipation(slug)}>Finish</Button></Foot>
+  </Stack></MinimalParticipantShell>
 }

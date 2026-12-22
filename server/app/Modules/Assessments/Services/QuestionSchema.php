@@ -16,6 +16,9 @@ class QuestionSchema
     /** `opt_out` on a question offers that answer under one of these labels. */
     public const OPT_OUT_LABELS = ['dont_know' => "I don't know", 'prefer_not' => 'I prefer not to answer'];
 
+    /** What the lowest and highest answers of a scale mean, shown beside them. */
+    private const END_LABELS = ['low_label' => ['sometimes', 'string', 'max:60'], 'high_label' => ['sometimes', 'string', 'max:60']];
+
     public function validateSections(array $sections): void
     {
         Validator::make(['sections' => $sections], [
@@ -58,9 +61,9 @@ class QuestionSchema
                     'short_answer', 'long_answer' => ['min_length' => ['sometimes', 'integer', 'min:0', 'max:'.($question['question_type'] === 'short_answer' ? 500 : 10000)],
                         'max_length' => ['sometimes', 'integer', 'min:1', 'max:'.($question['question_type'] === 'short_answer' ? 500 : 10000)],
                         'pattern_preset' => ['sometimes', Rule::in(['email', 'number'])]],
-                    'rating_scale' => ['max_rating' => ['sometimes', 'integer', 'min:3', 'max:10']],
+                    'rating_scale' => ['max_rating' => ['sometimes', 'integer', 'min:3', 'max:10']] + self::END_LABELS,
                     'likert_scale' => ['scale_points' => ['required', 'array', 'min:3', 'max:7'], 'scale_points.*' => ['required', 'string', 'distinct', 'max:200']],
-                    'linear_scale' => ['min' => ['sometimes', 'integer'], 'max' => ['sometimes', 'integer']],
+                    'linear_scale' => ['min' => ['sometimes', 'integer'], 'max' => ['sometimes', 'integer']] + self::END_LABELS,
                     'date' => ['min_date' => ['sometimes', 'date_format:Y-m-d'], 'max_date' => ['sometimes', 'date_format:Y-m-d']],
                     'file_attachment' => ['max_mb' => ['sometimes', 'integer', 'min:1', 'max:'.intdiv(config('voxera.attachment_max_bytes'), 1048576)], 'max_files' => ['sometimes', 'integer', 'min:1', 'max:5'],
                         'mime_categories' => ['sometimes', 'array', 'min:1'], 'mime_categories.*' => [Rule::in(['image', 'pdf'])]],

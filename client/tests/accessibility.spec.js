@@ -84,12 +84,11 @@ test('a participant can answer using only the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
   await press(page.getByRole('checkbox', { name: /consent/i }), 'Space')
   await press(page.getByRole('button', { name: 'Continue' }), 'Enter')
-  // A rating is one radio group: Tab enters it on the current value and the arrow keys choose.
-  // Left, because Safari does not wrap past the unset value at the end of the group.
-  const unset = page.getByRole('radio', { name: 'Empty' })
-  await expect(unset).toBeAttached()
-  await press(unset, 'ArrowLeft')
-  await expect(page.getByRole('radio', { name: '5 Stars' })).toBeChecked()
+  // A rating is one radio group: Tab enters it, Space chooses and the arrow keys move.
+  await expect(page.getByText('Question 1 of 1')).toBeVisible()
+  await press(page.getByRole('radio', { name: '1', exact: true }), 'Space')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked()
   await press(page.getByRole('button', { name: 'Review answers' }), 'Enter')
   await expect(page.getByRole('button', { name: 'Submit answers' })).toBeVisible()
   await press(page.getByRole('button', { name: 'Submit answers' }), 'Enter')
