@@ -8,6 +8,14 @@
 
 ## Changelog Entries
 
+### 2026-12-22 17:02 PHT — Research and plan: showcase and production (documents only)
+
+- Added `docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md` (audit of what is missing, standards for motion, icons, empty screens and speed) and `docs/plan/PLAN-SHOWCASE-00.md` (phases M0 to M6, four decisions).
+- The audit found misses from the redesign, not yet fixed: old favicon colours, the presentation screen's old font, and one browser title for every page.
+- No application code changed, so lint, build and tests were not rerun.
+
+---
+
 ### 2026-12-22 16:48 PHT — Interface redesign "Ballot", phases U1 to U6 (local, not pushed)
 
 - Built `docs/plan/PLAN-UI-REDESIGN-00.md`, direction A, on `feat/client/ui-redesign`: new colours and self-hosted fonts; one question per screen under a stub that says who is asking; four workspace sections and a dashboard of what needs doing; tally-first results with each grid as one chart; a builder that edits the form as a document; a shorter landing page and one look for public, sign-in and error pages.

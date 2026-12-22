@@ -23,6 +23,7 @@
 - [Production plan](docs/plan/PLAN-PRODUCTION-00.md) tracks what is left before release.
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
 - [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Direction A ("Ballot") is built.
+- [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): what is still missing. Not built.
 
 ### Browser tests
 
