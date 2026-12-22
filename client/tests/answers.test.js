@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OPT_OUT, isAnswered, problemWith } from '../src/services/answers.js'
-import { answerText, chartFor, gridCharts } from '../src/services/resultsView.js'
+import { answerText, chartFor, gridStack } from '../src/services/resultsView.js'
 
 const grid = { question_type: 'matrix', config_json: { rows: ['Pace', 'Room'], columns: ['Poor', 'Good'] } }
 
@@ -22,11 +22,17 @@ test('a grid answer reads row by row in the order asked', () => {
   assert.equal(answerText({}, grid), 'No answer')
 })
 
-test('grid results make one chart for each row, with every column listed', () => {
-  const charts = gridCharts(grid, { Pace: { Good: 3, Poor: 1 } })
-  assert.deepEqual(charts.map((c) => c.title), ['Pace', 'Room'])
-  assert.deepEqual(charts[0].chart.rows.map((r) => [r.label, r.count, r.percent]), [['Poor', 1, 25], ['Good', 3, 75]])
-  assert.deepEqual(charts[1].chart.rows.map((r) => r.count), [0, 0])
+test('grid results are one chart, a bar for each row with every column listed', () => {
+  const stack = gridStack(grid, { Pace: { Good: 3, Poor: 1 } })
+  assert.deepEqual(stack.columns.map((c) => [c.label, c.optOut]), [['Poor', false], ['Good', false]])
+  assert.deepEqual(stack.rows.map((r) => [r.title, r.total]), [['Pace', 4], ['Room', 0]])
+  assert.deepEqual(stack.rows[0].segments.map((c) => [c.label, c.count, c.percent]), [['Poor', 1, 25], ['Good', 3, 75]])
+})
+
+test('declined grid answers are kept apart from the columns', () => {
+  const stack = gridStack({ ...grid, config_json: { ...grid.config_json, opt_out: 'dont_know' } }, { Pace: { Good: 1, [OPT_OUT]: 1 } })
+  assert.deepEqual(stack.columns.map((c) => [c.label, c.optOut]), [['Poor', false], ['Good', false], ["I don't know", true]])
+  assert.equal(stack.rows[0].segments[2].percent, 50)
 })
 
 test('a number is checked before it is sent', () => {

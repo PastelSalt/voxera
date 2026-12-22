@@ -1,5 +1,6 @@
 // Turns the API's answer counts into chart rows, and stored answers into readable text.
 import { OPT_OUT, optOutLabel } from './answers.js'
+import { endLabels } from './steps.js'
 
 const FIXED = { true_false: ['true', 'false'], checkbox: ['true', 'false'], yes_no_na: ['yes', 'no', 'na'] }
 const NUMERIC = ['rating_scale', 'linear_scale']
@@ -10,7 +11,6 @@ function choiceName(value, type) {
   if (type === 'checkbox') return value === 'true' ? 'Checked' : 'Not checked'
   if (type === 'true_false') return value === 'true' ? 'True' : 'False'
   if (type === 'yes_no_na') return value === 'na' ? 'N/A' : value === 'yes' ? 'Yes' : 'No'
-  if (type === 'rating_scale') return value === '1' ? '1 star' : value + ' stars'
   return value
 }
 
@@ -24,9 +24,11 @@ export function chartFor(question, counts, answered) {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
   // One person can tick several boxes, so each bar is a share of the people, not of the ticks.
   const base = type === 'multiple_select' ? answered : total
+  const name = (value) => value === OPT_OUT ? optOutLabel(config)
+    : NUMERIC.includes(type) ? endLabels(question, Number(value), Number(scale[0]), Number(scale.at(-1))) : choiceName(value, type)
   const rows = values.map((value) => {
     const count = counts[value] || 0
-    return { value, label: value === OPT_OUT ? optOutLabel(config) : choiceName(value, type), count, percent: base ? Math.round((count / base) * 100) : 0 }
+    return { value, label: name(value), count, percent: base ? Math.round((count / base) * 100) : 0 }
   })
   // Someone who declined gave no number to average.
   const scored = rows.filter((r) => r.value !== OPT_OUT)
@@ -39,11 +41,36 @@ export function chartFor(question, counts, answered) {
   }
 }
 
-// A grid is charted one row at a time, each row against every column.
-export function gridCharts(question, rowCounts) {
-  const { rows = [], columns = [] } = question?.config_json || {}
-  const row = { question_type: 'multiple_choice', config_json: { options: columns, opt_out: question.config_json.opt_out } }
-  return rows.map((title) => ({ title, chart: chartFor(row, rowCounts?.[title] || {}, 0) }))
+// A grid is one chart: a bar for each row, split by column, so the rows can be compared.
+export function gridStack(question, rowCounts) {
+  const { rows = [], columns = [], opt_out: optOut } = question?.config_json || {}
+  const row = { question_type: 'multiple_choice', config_json: { options: columns, opt_out: optOut } }
+  const declined = rows.some((title) => rowCounts?.[title]?.[OPT_OUT])
+  const heads = [...columns.map((value) => ({ value, label: value, optOut: false })),
+    ...(declined || optOut ? [{ value: OPT_OUT, label: optOutLabel(question.config_json), optOut: true }] : [])]
+  return {
+    columns: heads,
+    rows: rows.map((title) => {
+      const counts = rowCounts?.[title] || {}
+      const chart = chartFor(row, counts, 0)
+      const segments = heads.map((head) => chart.rows.find((r) => r.value === head.value) || { value: head.value, label: head.label, count: 0, percent: 0 })
+      return { title, total: segments.reduce((sum, c) => sum + c.count, 0), segments }
+    }),
+  }
+}
+
+// The few numbers worth reading first. While answers are held back, only how many there are.
+export function tally(data, questions, issued) {
+  const figures = [{ label: 'Accepted responses', value: String(data.accepted_responses_count) }]
+  if (data.weighted_score_avg !== null && data.weighted_score_avg !== undefined) figures.push({ label: 'Average score', value: data.weighted_score_avg + '%' })
+  if (data.suppressed) return figures
+  const rating = questions.find((q) => q.question_type === 'rating_scale' && data.distributions?.[q.id])
+  const chart = rating && chartFor(rating, data.distributions[rating.id], data.accepted_responses_count)
+  if (chart?.average != null) figures.push({ label: 'Average: ' + rating.title, value: chart.average + ' of ' + chart.max })
+  if (issued > 0 && data.accepted_responses_count <= issued) {
+    figures.push({ label: 'Of ' + issued + ' invitations answered', value: Math.round((data.accepted_responses_count / issued) * 100) + '%' })
+  }
+  return figures
 }
 
 export function answerText(value, question) {
@@ -59,6 +86,10 @@ export function answerText(value, question) {
   if (Array.isArray(value)) return value.join(', ')
   if (type === 'checkbox') return value ? 'Confirmed' : 'Not confirmed'
   if (type === 'true_false' || type === 'yes_no_na') return choiceName(String(value), type)
-  if (type === 'rating_scale') return value + ' of ' + (question.config_json?.max_rating || 5)
+  if (type === 'rating_scale') {
+    const high = question.config_json?.max_rating || 5
+    const named = endLabels(question, value, 1, high).slice(String(value).length)
+    return value + ' of ' + high + named
+  }
   return String(value)
 }

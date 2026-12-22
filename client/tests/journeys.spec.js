@@ -368,5 +368,6 @@ test('builder menus make a grid, a declinable number and a follow-up that partic
   await page.goto('/assessments/' + id + '/results')
   await expect(page.getByText('Average 4 from 2 answers')).toBeVisible()
   await expect(page.getByText('1 answered "I prefer not to answer".')).toBeVisible()
-  await expect(page.getByText('Rate the day (Pace)')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Rate the day' })).toBeVisible()
+  await expect(page.getByText('Pace: Poor 0 (0%)')).toBeAttached()
 })

@@ -79,7 +79,7 @@ export function StatTile({ label, value }) {
 }
 
 export function Stats({ children }) {
-  return <Stack direction="row" flexWrap="wrap" columnGap={3} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{children}</Stack>
+  return <Stack direction="row" flexWrap="wrap" columnGap={3} useFlexGap>{children}</Stack>
 }
 
 // Less-used and destructive actions. Each item: { label, onClick | to, danger, disabled }.

@@ -5,13 +5,15 @@ import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import AssessmentTabs from '../components/AssessmentTabs'
 import PageControls from '../components/PageControls'
+import GridChart from '../components/analytics/GridChart'
 import QuestionChartCard from '../components/analytics/QuestionChartCard'
-import { EmptyState, Section, Stats, StatTile, Toolbar } from '../components/ui'
+import { EmptyState, Section, Stamp, Stats, StatTile, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { decryptAnswers, keyVault, unlockBackup } from '../services/cryptoService'
 import { apiRequest } from '../services/api'
 import { optOutLabel } from '../services/answers'
-import { answerText, chartFor, gridCharts } from '../services/resultsView'
+import { label } from '../services/labels'
+import { answerText, chartFor, gridStack, tally } from '../services/resultsView'
 import { downloadBlob } from '../utils/download'
 
 export default function AssessmentResultsPage() {
@@ -59,13 +61,12 @@ export default function AssessmentResultsPage() {
     return items.map((item) => <Button key={item} size="small" onClick={() => download(item)}>Download {rows.data.attachments[item]}</Button>)
   }
   const data = summary.data
-  return <CreatorShell title="Results" subtitle={assessment.data?.title}>
+  return <CreatorShell title="Results" subtitle={assessment.data?.title} actions={assessment.data && <Stamp>{label(assessment.data.status)}</Stamp>}>
     <AssessmentTabs id={id} current="results" />
     <ResourceState resource={summary}>{data && <>
       <Toolbar actions={<Button component={RouterLink} to={'/assessments/' + id + '/exports'} variant="outlined" color="inherit">Reports and exports</Button>} />
       <Stats>
-        <StatTile label="Accepted responses" value={data.accepted_responses_count} />
-        {data.weighted_score_avg !== null && data.weighted_score_avg !== undefined && <StatTile label="Average score" value={data.weighted_score_avg + '%'} />}
+        {tally(data, questions, assessment.data?.issued_credentials_count).map((figure) => <StatTile key={figure.label} label={figure.label} value={figure.value} />)}
       </Stats>
       {data.suppressed ? <Alert severity="info">{data.withheld === 'open'
         ? 'Answers and totals appear after the assessment closes. Watching them change would show who answered what.'
@@ -83,7 +84,12 @@ export default function AssessmentResultsPage() {
               {number.opted_out > 0 && <Typography variant="body2" color="text.secondary">{number.opted_out} answered "{optOutLabel(question.config_json)}".</Typography>}
             </Section>
             if (!data.matrices?.[qid]) return null
-            return gridCharts(question, data.matrices[qid]).map((row) => <QuestionChartCard key={qid + row.title} title={question.title + ' (' + row.title + ')'} chart={row.chart} />)
+            const stack = gridStack(question, data.matrices[qid])
+            const points = stack.columns.filter((c) => !c.optOut).length
+            if (points >= 2 && points <= 5) return <GridChart key={qid} title={question.title} stack={stack} />
+            // Too many columns to tell apart by shade: one chart of bars for each row.
+            return stack.rows.map((row) => <QuestionChartCard key={qid + row.title} title={question.title + ': ' + row.title}
+              chart={{ rows: row.segments, average: null }} />)
           })}
         </ResourceState>
         {data.comments_withheld && data.accepted_responses_count > 0 && <Alert severity="info">{data.e2ee_locked
