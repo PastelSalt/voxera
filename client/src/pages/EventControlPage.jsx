@@ -5,7 +5,7 @@ import AssessmentPicker from '../components/AssessmentPicker'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import { StatusChip } from '../components/AssessmentBadges'
-import { EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
+import { EmptyState, FormDialog, Row, Rows, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 
@@ -31,19 +31,19 @@ export default function EventControlPage() {
     <ResourceState resource={event}>{event.data && <>
       <Toolbar actions={<Button variant="outlined" color="inherit" component={RouterLink} to={'/e/' + event.data.slug}>Public event page</Button>} />
       {error && !open && <Alert severity="error">{error}</Alert>}
-      <SectionCard title="Sessions" actions={add}>
+      <Section title="Sessions" actions={add}>
         <ResourceState resource={sessions}>
           {sessions.data?.length === 0 ? <EmptyState title="No sessions yet">Add one with a live assessment.</EmptyState> :
             <Rows label="Sessions">{sessions.data?.map((s) => <Row key={s.id} title={s.title} meta={<StatusChip status={s.status} />}
               actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/live/' + s.id}>Control room</Button>} />)}</Rows>}
         </ResourceState>
-      </SectionCard>
-      <SectionCard title="Event details">
+      </Section>
+      <Section title="Event details">
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
           <TextField size="small" fullWidth label="Event title" value={eventTitle ?? event.data.title} onChange={(e) => setEventTitle(e.target.value)} />
           <Button variant="outlined" color="inherit" disabled={!eventTitle} onClick={saveEvent} sx={{ flexShrink: 0 }}>Save event</Button>
         </Stack>
-      </SectionCard>
+      </Section>
     </>}</ResourceState>
     <FormDialog open={open} title="New session" submitLabel="Create session" disabled={!title || !assessment} onClose={() => setOpen(false)} onSubmit={create}>
       {error && <Alert severity="error">{error}</Alert>}

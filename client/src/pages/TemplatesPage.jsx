@@ -5,7 +5,7 @@ import CreatorShell from '../components/CreatorShell'
 import OrganizationSelect from '../components/OrganizationSelect'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
-import { EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
+import { EmptyState, FormDialog, Row, Rows, Section, Toolbar } from '../components/ui'
 import { useAuth } from '../context/useAuth'
 import { useResource } from '../hooks/useResource'
 import { label } from '../services/labels'
@@ -40,9 +40,9 @@ export default function TemplatesPage() {
     {error && !open && <Alert severity="error">{error}</Alert>}
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No templates yet" action={add}>Save a set of questions once and reuse it.</EmptyState> :
-        <SectionCard><Rows label="Templates">{resource.data?.data?.map((t) => <Row key={t.id} title={t.title}
+        <Section><Rows label="Templates">{resource.data?.data?.map((t) => <Row key={t.id} title={t.title}
           meta={<><span>{label(t.scope)}</span><span>Version {String(t.latest_version).replace(/^v/, '')}</span></>}
-          actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/templates/' + t.id}>View history</Button>} />)}</Rows></SectionCard>}
+          actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/templates/' + t.id}>View history</Button>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />
     </ResourceState>
     <FormDialog open={open} title="New template" submitLabel="Create template" onClose={() => setOpen(false)} onSubmit={() => create()}

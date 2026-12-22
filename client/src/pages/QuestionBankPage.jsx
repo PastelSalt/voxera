@@ -4,7 +4,7 @@ import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import ConfirmActionDialog from '../components/ConfirmActionDialog'
-import { ActionMenu, EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
+import { ActionMenu, EmptyState, FormDialog, Row, Rows, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { bankConfig, defaultConfig, questionTypes } from '../services/builderService'
 import { cleanConfig } from '../services/builderRules'
@@ -52,7 +52,7 @@ export default function QuestionBankPage() {
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? (query ? <EmptyState title="No questions match your search" />
         : <EmptyState title="No saved questions yet" action={addButton}>Save wording you use often and add it from the builder.</EmptyState>) :
-        <SectionCard><Rows label="Questions">{resource.data?.data?.map((q) => <Row key={q.id} title={q.title}
+        <Section><Rows label="Questions">{resource.data?.data?.map((q) => <Row key={q.id} title={q.title}
           meta={<><span>{label(q.question_type)}</span><span>Used {q.usage_count} {q.usage_count === 1 ? 'time' : 'times'}</span>{tagList(q.tags).map((tag) => <Chip key={tag} size="small" label={tag} />)}</>}
           actions={<>
             <Button size="small" variant="outlined" color="inherit" onClick={() => edit(q)}>Edit</Button>
@@ -60,7 +60,7 @@ export default function QuestionBankPage() {
               { label: 'Archive', onClick: () => run('/v1/questions/' + q.id, 'PATCH', { archived: true }) },
               { label: 'Delete', danger: true, onClick: () => setRemoving(q) },
             ]} />
-          </>} />)}</Rows></SectionCard>}
+          </>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />
     </ResourceState>
     <FormDialog open={open} title={editing ? 'Edit question' : 'New question'} submitLabel={editing ? 'Update definition' : 'Save definition'} disabled={!title.trim()} onClose={() => setOpen(false)} onSubmit={save}>

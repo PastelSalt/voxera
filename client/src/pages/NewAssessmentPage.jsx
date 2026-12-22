@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
-import { SectionCard } from '../components/ui'
+import { Section } from '../components/ui'
 import { assessmentService } from '../services/assessmentService'
 import { label } from '../services/labels'
 
@@ -19,7 +19,7 @@ export default function NewAssessmentPage() {
     catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   return <CreatorShell title="New assessment" width="form" back={{ to: '/assessments', label: 'Back to my assessments' }}>
-    <SectionCard description={params.get('template') ? 'The questions come from the template you chose.' : 'You add the questions next. Nothing is visible to anyone until you publish.'}>
+    <Section description={params.get('template') ? 'The questions come from the template you chose.' : 'You add the questions next. Nothing is visible to anyone until you publish.'}>
       <Box component="form" onSubmit={submit}><Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
         <TextField label="Title" required {...field('title')} />
@@ -35,6 +35,6 @@ export default function NewAssessmentPage() {
           <Button component={RouterLink} to="/assessments" color="inherit">Cancel</Button>
         </Stack>
       </Stack></Box>
-    </SectionCard>
+    </Section>
   </CreatorShell>
 }

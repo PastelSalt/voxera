@@ -7,6 +7,6 @@ export default function CapacityMeter({ label, current = 0, maximum }) {
       <Typography variant="body2" color="text.secondary">{maximum > 0 ? current + ' of ' + maximum : current + ', no limit'}</Typography>
     </Stack>
     {maximum > 0 && <LinearProgress variant="determinate" value={ratio} aria-label={label} color={ratio >= 90 ? 'error' : 'primary'}
-      sx={{ height: 8, borderRadius: 999, bgcolor: 'brand.redSoft' }} />}
+      sx={{ height: 8, bgcolor: 'brand.ground' }} />}
   </Box>
 }

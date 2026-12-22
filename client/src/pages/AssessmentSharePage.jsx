@@ -6,7 +6,7 @@ import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import AssessmentTabs from '../components/AssessmentTabs'
 import CopyableField from '../components/CopyableField'
-import { EmptyState, SectionCard } from '../components/ui'
+import { EmptyState, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 
 export default function AssessmentSharePage() {
@@ -24,9 +24,9 @@ export default function AssessmentSharePage() {
     <AssessmentTabs id={id} current="share" />
     <ResourceState resource={resource}>{item && (item.status === 'draft'
       ? <EmptyState title="Publish before sharing" action={<Button component={RouterLink} to={'/assessments/' + id + '/builder'} variant="contained">Edit questions</Button>}>A link and QR code appear once the assessment is published.</EmptyState>
-      : <SectionCard title="Participant link" description="Anyone with this link or code can open the assessment.">
+      : <Section title="Participant link" description="Anyone with this link or code can open the assessment.">
         <CopyableField label="Participant link" value={url} />
         {qr && <Box component="img" src={qr} alt="QR code for participant link" sx={{ width: 240, maxWidth: '100%', alignSelf: 'center' }} />}
-      </SectionCard>)}</ResourceState>
+      </Section>)}</ResourceState>
   </CreatorShell>
 }

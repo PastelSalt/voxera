@@ -6,7 +6,7 @@ import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import ConfirmActionDialog from '../components/ConfirmActionDialog'
 import { StatusChip } from '../components/AssessmentBadges'
-import { ActionMenu, EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
+import { ActionMenu, EmptyState, FormDialog, Row, Rows, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { label } from '../services/labels'
@@ -25,7 +25,7 @@ function Members({ id }) {
     try { await jsonRequest('/v1/organizations/' + id + '/members', method, body); resource.reload(); setError(''); setEmail(''); setOpen(false) }
     catch (err) { setError(err.message) }
   }
-  return <SectionCard title="Members" actions={<Button size="small" variant="contained" onClick={() => { setError(''); setOpen(true) }}>Add member</Button>}>
+  return <Section title="Members" actions={<Button size="small" variant="contained" onClick={() => { setError(''); setOpen(true) }}>Add member</Button>}>
     {error && !open && <Alert severity="error">{error}</Alert>}
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No members yet" /> :
@@ -46,7 +46,7 @@ function Members({ id }) {
       onConfirm={() => run('PATCH', { member_id: removing.id, status: 'revoked' })}>
       {removing?.name} can no longer see this organization’s work.
     </ConfirmActionDialog>
-  </SectionCard>
+  </Section>
 }
 
 export default function OrganizationPage() {

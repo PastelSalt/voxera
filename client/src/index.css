@@ -15,11 +15,12 @@ html {
   .MuiAppBar-root, .public-footer, .MuiButton-root { display: none !important; }
   body, #root { background: #fff !important; }
   .print-paper { border: 0 !important; box-shadow: none !important; }
+  .no-print { display: none !important; }
 }
 
 body {
   margin: 0;
-  background-color: #fffdf9;
-  color: #1f1a17;
+  background-color: #e8ebf5;
+  color: #17204d;
   -webkit-font-smoothing: antialiased;
 }

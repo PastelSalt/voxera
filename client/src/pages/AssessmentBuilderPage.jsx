@@ -7,7 +7,7 @@ import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import AssessmentTabs from '../components/AssessmentTabs'
 import { AssessmentStatusChip } from '../components/AssessmentBadges'
-import { ActionMenu, EmptyState, SectionCard } from '../components/ui'
+import { ActionMenu, EmptyState, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
 import { e2eeEnabled } from '../services/features'
@@ -200,16 +200,16 @@ function Editor({ initial, onTitle }) {
 
     <Box sx={{ display: 'grid', gap: 2.5, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 340px' } }}>
       <Stack spacing={2} sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}>
-        <SectionCard title="Details">
+        <Section title="Details">
           <TextField size="small" label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} />
           <TextField size="small" label="Description" multiline value={draft.description || ''} onChange={(e) => set('description', e.target.value)} />
-        </SectionCard>
-        <SectionCard title="What participants are told" description="Shown before anyone answers. All four are needed to publish.">
+        </Section>
+        <Section title="What participants are told" description="Shown before anyone answers. All four are needed to publish.">
           <TextField size="small" label="Who is asking" helperText="Your name or organisation." disabled={answered && Boolean(savedName)} inputProps={{ maxLength: 200 }} value={settings.controller_name || ''} onChange={(e) => config('controller_name', e.target.value)} />
           <TextField size="small" label="Contact for participants" helperText="An email or phone number for questions about their answers." inputProps={{ maxLength: 200 }} value={settings.controller_contact || ''} onChange={(e) => config('controller_contact', e.target.value)} />
           {numberField('retention_days', 'Days to keep answers', answered, 'Counted from when answering closes.')}
           <TextField size="small" label="Consent notice" disabled={answered} multiline minRows={2} helperText="People agree to this before they answer." value={settings.consent_notice || ''} onChange={(e) => config('consent_notice', e.target.value)} />
-        </SectionCard>
+        </Section>
         <Box>
           <Group title="Privacy" summary={label(draft.participation_mode) + ', minimum group ' + (settings.min_group_size ?? 'not set')}>
             <TextField select size="small" label="Privacy mode" disabled={locked} value={draft.participation_mode} onChange={(e) => set('participation_mode', e.target.value)}>{['fully_anonymous', 'anonymous_visible_membership'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
@@ -236,7 +236,7 @@ function Editor({ initial, onTitle }) {
       </Stack>
 
       <Stack spacing={2} sx={{ gridColumn: { lg: 1 }, gridRow: { lg: 1 }, minWidth: 0 }}>
-        {draft.sections.map((section, si) => <SectionCard key={section.id}>
+        {draft.sections.map((section, si) => <Section key={section.id}>
           <TextField size="small" label="Section title" disabled={locked} value={section.title} onChange={(e) => change((v) => { v.sections[si].title = e.target.value; return v })} />
           {section.questions.length === 0 && <EmptyState title="No questions in this section">Add one, or take one from your question bank.</EmptyState>}
           {section.questions.map((q, qi) => <Question key={q.id} question={q} number={draft.sections.slice(0, si).reduce((n, s) => n + s.questions.length, qi + 1)}
@@ -254,7 +254,7 @@ function Editor({ initial, onTitle }) {
             }}><MenuItem value="" disabled>Select question</MenuItem>{bank.data?.data?.map((q) => <MenuItem key={q.id} value={q.id}>{q.title}</MenuItem>)}</TextField>
             <PageControls data={bank.data} onPage={setBankPage} />
           </Stack>}
-        </SectionCard>)}
+        </Section>)}
         {!locked && <Button color="inherit" variant="outlined" sx={{ alignSelf: 'flex-start' }} onClick={() => change((v) => { v.sections.push({ id: crypto.randomUUID(), title: 'New section', questions: [] }); return v })}>Add section</Button>}
       </Stack>
     </Box>

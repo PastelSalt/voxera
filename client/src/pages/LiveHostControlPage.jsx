@@ -4,7 +4,7 @@ import { Alert, Button, Chip, Skeleton, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ConfirmActionDialog from '../components/ConfirmActionDialog'
 import { StatusChip } from '../components/AssessmentBadges'
-import { SectionCard, Stats, StatTile, Toolbar } from '../components/ui'
+import { Section, Stats, StatTile, Toolbar } from '../components/ui'
 import { useLiveState } from '../hooks/useLiveState'
 import { jsonRequest } from '../services/api'
 
@@ -36,7 +36,7 @@ export default function LiveHostControlPage() {
         <StatTile label="Join code" value={session.code} />
         <StatTile label="Responses" value={results.accepted_responses_count} />
       </Stats>
-      {results.suppressed && <SectionCard><Typography color="text.secondary">{results.withheld === 'open' ? 'Answers appear on the results page after the session closes.' : 'Too few people answered to show results.'}</Typography></SectionCard>}
+      {results.suppressed && <Section><Typography color="text.secondary">{results.withheld === 'open' ? 'Answers appear on the results page after the session closes.' : 'Too few people answered to show results.'}</Typography></Section>}
     </>}
     <ConfirmActionDialog open={closing} title="Close this session?" confirmLabel="Close session" variant="destructive" onClose={() => setClosing(false)} onConfirm={() => action('close')}>
       No more answers are accepted, and it cannot be reopened.

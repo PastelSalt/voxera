@@ -4,7 +4,7 @@ import { Alert, Box, Stack, ToggleButton, ToggleButtonGroup, Typography } from '
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import QuestionRenderer from '../components/participant/QuestionRenderer'
-import { SectionCard, Toolbar } from '../components/ui'
+import { Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 
 export default function AssessmentPreviewPage() {
@@ -19,10 +19,10 @@ export default function AssessmentPreviewPage() {
       </ToggleButtonGroup>} />
       {resource.data && <Stack spacing={2} sx={{ maxWidth: mobile ? 390 : 600, width: '100%', mx: 'auto' }}>
         <Alert severity="info">Preview only. Answers are not submitted.</Alert>
-        <SectionCard title={resource.data.title}>
+        <Section title={resource.data.title}>
           {resource.data.sections?.flatMap((s) => s.questions).map((q) => <Box key={q.id}><Typography fontWeight={700} mb={1}>{q.title}{!q.required && <Typography component="span" color="text.secondary"> (optional)</Typography>}</Typography>
             <QuestionRenderer question={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} /></Box>)}
-        </SectionCard>
+        </Section>
       </Stack>}
     </ResourceState>
   </CreatorShell>

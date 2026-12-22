@@ -4,7 +4,7 @@ import CreatorShell from '../components/CreatorShell'
 import OrganizationSelect from '../components/OrganizationSelect'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
-import { EmptyState, FormDialog, Row, Rows, SectionCard } from '../components/ui'
+import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 
@@ -36,8 +36,8 @@ export default function FrameworksPage() {
     <Alert severity="info">Framework mappings are informational aids. They do not establish certification or legal compliance.</Alert>
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No frameworks yet">Add the criteria you report against.</EmptyState> :
-        <SectionCard><Rows label="Frameworks">{resource.data?.data?.map((f) => <Row key={f.id} title={f.name} meta={f.code}
-          actions={<Button size="small" variant="outlined" color="inherit" onClick={() => edit(f)}>Edit</Button>} />)}</Rows></SectionCard>}
+        <Section><Rows label="Frameworks">{resource.data?.data?.map((f) => <Row key={f.id} title={f.name} meta={f.code}
+          actions={<Button size="small" variant="outlined" color="inherit" onClick={() => edit(f)}>Edit</Button>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />
     </ResourceState>
     <FormDialog open={open} title={editing ? 'Edit framework' : 'New framework'} submitLabel="Save framework" disabled={!name || !code} onClose={() => setOpen(false)} onSubmit={save}>

@@ -17,8 +17,8 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
-    "@fontsource/inter": "^5.2.5",
-    "@fontsource/plus-jakarta-sans": "^5.2.5",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@mui/icons-material": "^6.4.8",
     "@mui/material": "^6.4.8",
     "pusher-js": "^8.6.0",

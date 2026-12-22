@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { SectionCard } from '../ui'
+import { Section } from '../ui'
 
 // One question's answers as labelled bars, with the same numbers as a table.
 export default function QuestionChartCard({ title, chart }) {
   const [table, setTable] = useState(false)
   const top = Math.max(1, ...chart.rows.map((row) => row.count))
-  return <SectionCard title={title} description={chart.average === null ? undefined : `Average ${chart.average} of ${chart.max}`}
+  return <Section title={title} description={chart.average === null ? undefined : `Average ${chart.average} of ${chart.max}`}
     actions={<Button size="small" color="inherit" variant="outlined" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</Button>}>
     {table ? <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', '& th, & td': { textAlign: 'left', py: 0.75, borderBottom: '1px solid', borderColor: 'divider' }, '& td + td, & th + th': { textAlign: 'right' } }}>
       <thead><tr><th scope="col">Answer</th><th scope="col">People</th><th scope="col">Share</th></tr></thead>
@@ -21,5 +21,5 @@ export default function QuestionChartCard({ title, chart }) {
         <Typography variant="body2" color="text.secondary" sx={{ gridArea: 'count', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.count} · {row.percent}%</Typography>
       </Box>)}
     </Stack>}
-  </SectionCard>
+  </Section>
 }

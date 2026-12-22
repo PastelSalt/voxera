@@ -4,7 +4,7 @@ import { Alert, Button, TextField } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
-import { EmptyState, FormDialog, Row, Rows, SectionCard } from '../components/ui'
+import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 
@@ -23,8 +23,8 @@ export default function EventsListPage() {
   return <CreatorShell title="Events" subtitle="Group live sessions under one public page" width="read" actions={add}>
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No events yet">Create one to run live sessions.</EmptyState> :
-        <SectionCard><Rows label="Events">{resource.data?.data?.map((event) => <Row key={event.id} title={event.title}
-          actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/events/' + event.id}>Manage event</Button>} />)}</Rows></SectionCard>}
+        <Section><Rows label="Events">{resource.data?.data?.map((event) => <Row key={event.id} title={event.title}
+          actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/events/' + event.id}>Manage event</Button>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />
     </ResourceState>
     <FormDialog open={open} title="New event" submitLabel="Create event" disabled={!title.trim()} onClose={() => setOpen(false)} onSubmit={create}>

@@ -4,7 +4,7 @@ import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import { StatusChip } from '../components/AssessmentBadges'
-import { EmptyState, FormDialog, LinkTabs, Row, Rows, SectionCard, Stats, StatTile } from '../components/ui'
+import { EmptyState, FormDialog, LinkTabs, Row, Rows, Section, Stats, StatTile } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { label } from '../services/labels'
@@ -46,7 +46,7 @@ export default function AdminPage({ section }) {
     <ResourceState resource={resource}>
       {section === 'overview' ? <Stats>{Object.entries(resource.data || {}).map(([key, value]) => <StatTile key={key} label={label(key)} value={typeof value === 'number' ? value : label(value)} />)}</Stats>
         : rows.length === 0 ? <EmptyState title="Nothing here yet" />
-          : <SectionCard><Rows label={TABS.find(([key]) => key === section)?.[1]}>{rows.map(row)}</Rows></SectionCard>}
+          : <Section><Rows label={TABS.find(([key]) => key === section)?.[1]}>{rows.map(row)}</Rows></Section>}
       <PageControls data={resource.data} onPage={(next) => setPagination({ section, page: next })} />
     </ResourceState>
     <FormDialog open={Boolean(target)} title={section === 'users' ? verb + ' ' + (target?.name || '') : 'Resolve report'}

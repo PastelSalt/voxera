@@ -6,7 +6,7 @@ import ResourceState from '../components/ResourceState'
 import AssessmentTabs from '../components/AssessmentTabs'
 import PageControls from '../components/PageControls'
 import QuestionChartCard from '../components/analytics/QuestionChartCard'
-import { EmptyState, SectionCard, Stats, StatTile, Toolbar } from '../components/ui'
+import { EmptyState, Section, Stats, StatTile, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { decryptAnswers, keyVault, unlockBackup } from '../services/cryptoService'
 import { apiRequest } from '../services/api'
@@ -78,10 +78,10 @@ export default function AssessmentResultsPage() {
             const counts = data.distributions?.[qid]
             if (counts) return <QuestionChartCard key={qid} title={question.title} chart={chartFor(question, counts, data.accepted_responses_count)} />
             const number = data.numbers?.[qid]
-            if (number) return <SectionCard key={qid} title={question.title}>
+            if (number) return <Section key={qid} title={question.title}>
               <Typography>{number.count ? 'Average ' + number.average + ' from ' + number.count + (number.count === 1 ? ' answer' : ' answers') : 'No numbers given'}</Typography>
               {number.opted_out > 0 && <Typography variant="body2" color="text.secondary">{number.opted_out} answered "{optOutLabel(question.config_json)}".</Typography>}
-            </SectionCard>
+            </Section>
             if (!data.matrices?.[qid]) return null
             return gridCharts(question, data.matrices[qid]).map((row) => <QuestionChartCard key={qid + row.title} title={question.title + ' (' + row.title + ')'} chart={row.chart} />)
           })}
@@ -92,14 +92,14 @@ export default function AssessmentResultsPage() {
         {data.accepted_responses_count === 0 ? <EmptyState title="No responses">This assessment closed without any answers.</EmptyState> :
           !(data.comments_withheld && data.e2ee_locked) && <Box><Button variant="outlined" color="inherit" onClick={() => { setShow(!show); setDecoded([]); setPage(1) }}>{show ? 'Hide responses' : 'View responses'}</Button></Box>}
         {show && <ResourceState resource={rows}>{rows.data && <>
-          {data.e2ee_locked && <SectionCard title="Decrypt responses">
+          {data.e2ee_locked && <Section title="Decrypt responses">
             <TextField type="password" label="Backup passphrase" value={pass} onChange={(e) => setPass(e.target.value)} />
             <Stack direction="row" flexWrap="wrap" gap={1}>
               {[...new Set(rows.data.data.map((r) => r.encryption_key_version))].map((v) => <Button key={v} variant="outlined" color="inherit" disabled={!pass} onClick={() => unlock(v)}>Unlock version {v}</Button>)}
               <Button variant="contained" onClick={decrypt}>Decrypt this page</Button>
             </Stack>
-          </SectionCard>}
-          {(data.e2ee_locked ? decoded : rows.data.data.map((r) => r.payload_json)).map((payload, i) => <SectionCard key={i} title={'Response ' + ((page - 1) * (rows.data.per_page || 0) + i + 1)}>
+          </Section>}
+          {(data.e2ee_locked ? decoded : rows.data.data.map((r) => r.payload_json)).map((payload, i) => <Section key={i} title={'Response ' + ((page - 1) * (rows.data.per_page || 0) + i + 1)}>
             <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
               {Object.entries(payload).map(([qid, value]) => {
                 const question = questions.find((q) => q.id === qid)
@@ -109,7 +109,7 @@ export default function AssessmentResultsPage() {
                 </Box>
               })}
             </Stack>
-          </SectionCard>)}
+          </Section>)}
           <PageControls data={rows.data} onPage={(next) => { setDecoded([]); setPage(next) }} />
         </>}</ResourceState>}
       </>}

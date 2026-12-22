@@ -5,7 +5,7 @@ import { createKeyBackup, keyVault, unlockBackup } from '../services/cryptoServi
 import { useResource } from '../hooks/useResource'
 import ResourceState from './ResourceState'
 import { StatusChip } from './AssessmentBadges'
-import { EmptyState, Row, Rows, SectionCard } from './ui'
+import { EmptyState, Row, Rows, Section } from './ui'
 
 export default function KeyManager() {
   const resource = useResource('/v1/settings/keys')
@@ -28,7 +28,7 @@ export default function KeyManager() {
   return <Stack spacing={2.5}>
     <Alert severity="warning">Keep the encrypted backup and passphrase securely. Losing both the backup and the passphrase can make historical responses unrecoverable.</Alert>
     {error && <Alert severity="error">{error}</Alert>}{message && <Alert severity="success">{message}</Alert>}
-    <SectionCard title="Your keys" description="Enter the backup passphrase to unlock or recover a key, or to make a new one.">
+    <Section title="Your keys" description="Enter the backup passphrase to unlock or recover a key, or to make a new one.">
       <TextField label="Backup passphrase" type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} helperText="At least 12 characters for a new key." />
       <ResourceState resource={resource}>
         {resource.data?.keys?.length === 0 ? <EmptyState title="No keys yet">Generate a backup below to start using encryption.</EmptyState> :
@@ -44,8 +44,8 @@ export default function KeyManager() {
             }} /></Typography>
           </Row>)}</Rows>}
       </ResourceState>
-    </SectionCard>
-    <SectionCard title="New key">
+    </Section>
+    <Section title="New key">
       {!pending ? <Button variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={busy || pass.length < 12} onClick={() => run(async () => {
         const next = await createKeyBackup(pass)
         await unlockBackup(next.encrypted_private_key_blob, pass, next.public_key_b64)
@@ -62,6 +62,6 @@ export default function KeyManager() {
           <Button color="inherit" onClick={() => { setPending(null); setSaved(false) }}>Discard</Button>
         </Stack>
       </>}
-    </SectionCard>
+    </Section>
   </Stack>
 }

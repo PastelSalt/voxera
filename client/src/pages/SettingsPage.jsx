@@ -4,7 +4,7 @@ import CreatorShell from '../components/CreatorShell'
 import KeyManager from '../components/KeyManager'
 import ResourceState from '../components/ResourceState'
 import ConfirmActionDialog from '../components/ConfirmActionDialog'
-import { LinkTabs, Row, Rows, SectionCard } from '../components/ui'
+import { LinkTabs, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { useAuth } from '../context/useAuth'
 import { getAccessToken, jsonRequest } from '../services/api'
@@ -31,18 +31,18 @@ function Profile() {
   }
   return <>
     {error && <Alert severity="error">{error}</Alert>}{notice && <Alert severity="success">{notice}</Alert>}
-    <SectionCard title="Your details">
+    <Section title="Your details">
       <Box component="form" onSubmit={save}><Stack spacing={2}>
         <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {email !== user.email && <TextField label="Current password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
         <Button variant="contained" type="submit" sx={{ alignSelf: 'flex-start' }}>Save profile</Button>
       </Stack></Box>
-    </SectionCard>
-    <SectionCard title="Delete account" description="This removes your account and signs you out everywhere. It cannot be undone.">
+    </Section>
+    <Section title="Delete account" description="This removes your account and signs you out everywhere. It cannot be undone.">
       <TextField label="Password for account deletion" type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
       <Button variant="outlined" color="error" disabled={!deletePassword} onClick={() => setConfirming(true)} sx={{ alignSelf: 'flex-start' }}>Delete account</Button>
-    </SectionCard>
+    </Section>
     <ConfirmActionDialog open={confirming} title="Delete your account?" confirmLabel="Delete account" variant="destructive" onClose={() => setConfirming(false)} onConfirm={remove}>
       Your account is removed permanently and every session is signed out.
     </ConfirmActionDialog>
@@ -61,11 +61,11 @@ function Sessions() {
     } catch (err) { setError(err.message) }
   }
   return <>{error && <Alert severity="error">{error}</Alert>}<ResourceState resource={resource}>
-    <SectionCard title="Signed-in sessions" actions={<Button size="small" variant="outlined" color="inherit" onClick={() => revoke({ others_only: true })}>Revoke other sessions</Button>}>
+    <Section title="Signed-in sessions" actions={<Button size="small" variant="outlined" color="inherit" onClick={() => revoke({ others_only: true })}>Revoke other sessions</Button>}>
       <Rows label="Sessions">{resource.data?.sessions?.map((s) => <Row key={s.id} title={String(s.id) === current ? 'This browser' : s.name}
         meta={'Signed in ' + new Date(s.created_at).toLocaleString()}
         actions={<Button size="small" variant="outlined" color="error" onClick={() => revoke({ token_id: s.id })}>Revoke session</Button>} />)}</Rows>
-    </SectionCard>
+    </Section>
   </ResourceState></>
 }
 export default function SettingsPage({ section }) {

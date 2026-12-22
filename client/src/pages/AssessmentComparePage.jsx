@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Alert, Button, Stack } from '@mui/material'
 import AssessmentPicker from '../components/AssessmentPicker'
 import CreatorShell from '../components/CreatorShell'
-import { Row, Rows, SectionCard } from '../components/ui'
+import { Row, Rows, Section } from '../components/ui'
 import { apiRequest } from '../services/api'
 
 export default function AssessmentComparePage() {
@@ -21,16 +21,16 @@ export default function AssessmentComparePage() {
     } catch (err) { setError(err.message) }
   }
   return <CreatorShell title="Compare runs" width="read" back={{ to: '/assessments/' + id, label: 'Back to the assessment' }}>
-    <SectionCard description="Choose up to four other assessments made from the same template.">
+    <Section description="Choose up to four other assessments made from the same template.">
       <Stack spacing={2}>
         <AssessmentPicker multiple label="Compare with" value={chosen} onChange={(next) => setChosen(next.filter((item) => item.id !== id).slice(0, 4))} />
         <Button variant="contained" disabled={!chosen.length} onClick={compare} sx={{ alignSelf: 'flex-start' }}>Compare</Button>
       </Stack>
-    </SectionCard>
+    </Section>
     {error && <Alert severity="error">{error}</Alert>}
-    {results.length > 0 && <SectionCard title="Comparison"><Rows label="Comparison">{results.map((r) => <Row key={r.assessment_id}
+    {results.length > 0 && <Section title="Comparison"><Rows label="Comparison">{results.map((r) => <Row key={r.assessment_id}
       title={chosen.find((item) => item.id === r.assessment_id)?.title || 'This assessment'}
       meta={r.suppressed ? <span>{r.withheld === 'open' ? 'Shown after it closes.' : 'Too few people answered to show results.'}</span>
-        : <><span>Responses {r.accepted_responses_count}</span><span>Score {r.weighted_score_avg ?? 'not available'}</span></>} />)}</Rows></SectionCard>}
+        : <><span>Responses {r.accepted_responses_count}</span><span>Score {r.weighted_score_avg ?? 'not available'}</span></>} />)}</Rows></Section>}
   </CreatorShell>
 }

@@ -4,7 +4,7 @@ import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import { AssessmentStatusChip, PrivacyModeBadge } from '../components/AssessmentBadges'
-import { EmptyState, Row, Rows, SectionCard } from '../components/ui'
+import { EmptyState, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { label } from '../services/labels'
 
@@ -38,13 +38,13 @@ export default function AssessmentsPage() {
       {resource.data?.data?.length === 0 ? (filtered
         ? <EmptyState title="No assessments match your filters" action={<Button variant="outlined" color="inherit" onClick={() => setParams({}, { replace: true })}>Clear filters</Button>} />
         : <EmptyState title="No assessments yet" action={create}>Create one, add questions, then share its link or code.</EmptyState>) :
-        <SectionCard><Rows label="Assessments">{resource.data?.data?.map((item) => <Row key={item.id}
+        <Section><Rows label="Assessments">{resource.data?.data?.map((item) => <Row key={item.id}
           title={<Link component={RouterLink} to={'/assessments/' + item.id} color="text.primary" underline="hover">{item.title}</Link>}
           meta={<><AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} /><span>{item.accepted_responses_count} {item.accepted_responses_count === 1 ? 'response' : 'responses'}</span></>}
           actions={<>
             <Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/assessments/' + item.id}>Open</Button>
             <Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/assessments/' + item.id + '/share'}>Share</Button>
-          </>} />)}</Rows></SectionCard>}
+          </>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={(page) => change('page', page)} />
     </ResourceState>
   </CreatorShell>

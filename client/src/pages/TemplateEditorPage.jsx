@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, MenuItem, TextField } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
-import { SectionCard } from '../components/ui'
+import { Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { parseJson, templateService } from '../services/templateService'
 function Editor({ template }) {
@@ -17,13 +17,13 @@ function Editor({ template }) {
     try { await templateService.version(template.id, { version_bump: bump, change_summary: summary, snapshot_json: JSON.parse(snapshot) }); navigate('/templates/' + template.id) }
     catch (err) { setError(err.message) }
   }
-  return <SectionCard description="A published version cannot be changed. Publish another one to correct it.">
+  return <Section description="A published version cannot be changed. Publish another one to correct it.">
     {error && <Alert severity="error">{error}</Alert>}
     <TextField select label="Version bump" value={bump} onChange={(e) => setBump(e.target.value)}><MenuItem value="minor">Minor</MenuItem><MenuItem value="major">Major</MenuItem></TextField>
     <TextField label="Snapshot JSON" multiline minRows={12} maxRows={24} value={snapshot} onChange={(e) => setSnapshot(e.target.value)} InputProps={{ sx: { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
     <TextField label="Change summary" value={summary} onChange={(e) => setSummary(e.target.value)} />
     <Button variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={!summary.trim()} onClick={save}>Publish version</Button>
-  </SectionCard>
+  </Section>
 }
 export default function TemplateEditorPage() {
   const { id } = useParams()

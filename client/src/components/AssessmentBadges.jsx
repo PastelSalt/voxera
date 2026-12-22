@@ -17,5 +17,5 @@ export function AssessmentStatusChip({ status }) {
 }
 
 export function PrivacyModeBadge({ mode }) {
-  return <Chip size="small" variant="outlined" label={label(mode || 'fully_anonymous')} sx={{ borderColor: 'brand.control' }} />
+  return <Chip size="small" variant="outlined" label={label(mode || 'fully_anonymous')} sx={{ borderColor: 'divider' }} />
 }

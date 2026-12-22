@@ -6,7 +6,7 @@ import ResourceState from '../components/ResourceState'
 import AssessmentTabs from '../components/AssessmentTabs'
 import CapacityMeter from '../components/CapacityMeter'
 import { AssessmentStatusChip, PrivacyModeBadge } from '../components/AssessmentBadges'
-import { ActionMenu, SectionCard, Toolbar } from '../components/ui'
+import { ActionMenu, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
 import { jsonRequest } from '../services/api'
@@ -62,11 +62,11 @@ export default function AssessmentControlPage() {
         <AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} />
       </Toolbar>
       {notice && <Alert severity="success">{notice}</Alert>}
-      <SectionCard title="Capacity">
+      <Section title="Capacity">
         <CapacityMeter label="Accepted responses" current={item.accepted_responses_count} maximum={item.configuration?.response_capacity} />
         <CapacityMeter label="Issued invitations" current={item.issued_credentials_count} maximum={item.configuration?.participant_capacity} />
-      </SectionCard>
-      {item.description && <SectionCard title="Description"><Typography>{item.description}</Typography></SectionCard>}
+      </Section>
+      {item.description && <Section title="Description"><Typography>{item.description}</Typography></Section>}
     </>}</ResourceState>
     <Dialog open={Boolean(action)} onClose={() => setAction('')} fullWidth maxWidth="xs">
       <DialogTitle>{CONFIRM[action]?.title}</DialogTitle>
