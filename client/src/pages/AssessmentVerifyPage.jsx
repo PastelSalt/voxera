@@ -17,7 +17,8 @@ export default function AssessmentVerifyPage() {
     catch (err) { setError(invitationError(err)) } finally { setBusy(false) }
   }
   return <MinimalParticipantShell><Card><CardContent><Stack component="form" onSubmit={submit} spacing={2}>
-    <Typography variant="h5">Verify your invitation</Typography>{error && <Alert severity="error">{error}</Alert>}
+    <Typography variant="h5" component="h1">Verify your invitation</Typography>
+    <Typography variant="body2" color="text.secondary">Enter the code the organiser sent you.</Typography>{error && <Alert severity="error">{error}</Alert>}
     <TextField label="Invitation code" value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="off" />
     <Button variant="contained" type="submit" disabled={busy}>Verify and continue</Button>
   </Stack></CardContent></Card></MinimalParticipantShell>

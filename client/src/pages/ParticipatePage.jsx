@@ -10,8 +10,8 @@ export default function ParticipatePage() {
     const slug = code.trim().split('/').filter(Boolean).pop()
     if (slug) navigate('/a/' + encodeURIComponent(slug))
   }}>
-    <Typography variant="h4">Join an assessment</Typography>
-    <Typography>No account is required to participate.</Typography>
+    <Typography variant="h5" component="h1">Join an assessment</Typography>
+    <Typography variant="body2" color="text.secondary">No account is required to participate.</Typography>
     <TextField label="Assessment code or link" value={code} onChange={(e) => setCode(e.target.value)} required />
     <Button variant="contained" type="submit">Continue to assessment</Button>
   </Stack></CardContent></Card></MinimalParticipantShell>

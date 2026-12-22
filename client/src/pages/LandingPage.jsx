@@ -8,7 +8,6 @@ import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded'
 import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import {
   Alert,
@@ -164,8 +163,8 @@ export function LandingPage() {
       {/* Hero Section */}
       <Box
         sx={{
-          pt: { xs: 6, md: 10 },
-          pb: { xs: 7, md: 10 },
+          pt: { xs: 3, md: 10 },
+          pb: { xs: 4, md: 10 },
           background:
             'radial-gradient(circle at 85% 15%, rgba(245, 183, 0, 0.16), transparent 42%), radial-gradient(circle at 12% 20%, rgba(211, 47, 47, 0.10), transparent 38%)',
         }}
@@ -173,21 +172,10 @@ export function LandingPage() {
         <Container maxWidth="lg">
           <Grid container spacing={{ xs: 4, md: 6 }} alignItems="center">
             <Grid size={{ xs: 12, md: 7 }}>
-              <Chip
-                icon={<LockRoundedIcon sx={{ fontSize: 16 }} />}
-                label="Privacy-First Assessment Infrastructure"
-                sx={{
-                  mb: 2.5,
-                  bgcolor: '#FFF1F1',
-                  color: 'primary.dark',
-                  border: '1px solid #FAD1D1',
-                  px: 0.75,
-                }}
-              />
               <Typography
                 variant="h1"
                 sx={{
-                  fontSize: { xs: '2.35rem', sm: '3.1rem', md: '3.6rem' },
+                  fontSize: { xs: '1.9rem', sm: '3rem', md: '3.4rem' },
                   color: 'text.primary',
                   mb: 2.5,
                 }}
@@ -200,11 +188,11 @@ export function LandingPage() {
               <Typography
                 variant="body1"
                 sx={{
-                  fontSize: { xs: '1.05rem', md: '1.15rem' },
+                  fontSize: { xs: '1rem', md: '1.15rem' },
                   color: 'text.secondary',
                   lineHeight: 1.7,
                   maxWidth: 600,
-                  mb: 4,
+                  mb: { xs: 2.5, md: 4 },
                 }}
               >
                 Voxera is a modular assessment and surveying platform built so participants can
@@ -249,13 +237,13 @@ export function LandingPage() {
                 <Stack direction="row" spacing={1} alignItems="center">
                   <CheckCircleRoundedIcon sx={{ fontSize: 18, color: 'secondary.dark' }} />
                   <Typography variant="body2" fontWeight={600}>
-                    Built with React, MUI, Laravel & Neon
+                    Results open after the assessment closes
                   </Typography>
                 </Stack>
               </Stack>
             </Grid>
 
-            <Grid size={{ xs: 12, md: 5 }}>
+            <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', sm: 'block' } }}>
               <Card
                 sx={{
                   p: { xs: 1, sm: 1.5 },
@@ -271,7 +259,7 @@ export function LandingPage() {
                     mb={2.5}
                   >
                     <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
-                      PEER EVALUATION PREVIEW
+                      Peer evaluation preview
                     </Typography>
                     <Chip
                       label="Anonymous Mode"
@@ -281,7 +269,7 @@ export function LandingPage() {
                   </Stack>
 
                   <Typography variant="h6" mb={0.75}>
-                    CS 401 — Group Peer Review
+                    CS 401 group peer review
                   </Typography>
                   <Typography variant="body2" color="text.secondary" mb={2.5}>
                     Visible membership shows who has submitted, not which ratings are theirs.
@@ -332,7 +320,7 @@ export function LandingPage() {
                     }}
                   >
                     <Typography variant="caption" fontWeight={700} color="primary.dark">
-                      HOW IT IS BUILT
+                      How it is built
                     </Typography>
                     <Typography variant="body2" color="text.secondary" mt={0.25}>
                       No stored link between a member and a response. Small groups and free text can still identify someone.
@@ -351,11 +339,6 @@ export function LandingPage() {
       <Box id="features" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
         <Container maxWidth="lg">
           <Box sx={{ maxWidth: 660, mb: 5 }}>
-            <Chip
-              label="Platform Capabilities"
-              size="small"
-              sx={{ mb: 1.5, bgcolor: '#FFF9E6', color: '#7A5800' }}
-            />
             <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
               Designed around participation, trust, and privacy.
             </Typography>
@@ -365,47 +348,21 @@ export function LandingPage() {
             </Typography>
           </Box>
 
-          <Grid container spacing={3}>
-            {FEATURES.map((feature) => {
-              const isRed = feature.tone === 'red'
-              return (
-                <Grid key={feature.title} size={{ xs: 12, sm: 6, md: 4 }}>
-                  <Card
-                    sx={{
-                      height: '100%',
-                      transition: 'transform 160ms ease, box-shadow 160ms ease',
-                      '&:hover': {
-                        transform: 'translateY(-3px)',
-                        boxShadow: '0 14px 32px rgba(31, 26, 23, 0.06)',
-                      },
-                    }}
-                  >
-                    <CardContent sx={{ p: 3 }}>
-                      <Box
-                        sx={{
-                          width: 48,
-                          height: 48,
-                          borderRadius: '16px',
-                          display: 'grid',
-                          placeItems: 'center',
-                          mb: 2.25,
-                          bgcolor: isRed ? '#FFF1F1' : '#FFF9E6',
-                          color: isRed ? 'primary.main' : 'secondary.dark',
-                        }}
-                      >
-                        {feature.icon}
-                      </Box>
-                      <Typography variant="h6" mb={1}>
-                        {feature.title}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" lineHeight={1.65}>
-                        {feature.description}
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              )
-            })}
+          <Grid container spacing={{ xs: 3, md: 4 }}>
+            {FEATURES.map((feature) => (
+              <Grid key={feature.title} size={{ xs: 12, sm: 6, md: 4 }}>
+                <Stack direction="row" spacing={2}>
+                  <Box aria-hidden="true" sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: 3, display: 'grid', placeItems: 'center',
+                    bgcolor: feature.tone === 'red' ? 'brand.redSoft' : 'brand.yellowSoft', color: feature.tone === 'red' ? 'primary.main' : 'secondary.dark' }}>
+                    {feature.icon}
+                  </Box>
+                  <Box>
+                    <Typography variant="h6" component="h3" sx={{ fontSize: '1.05rem' }} mb={0.5}>{feature.title}</Typography>
+                    <Typography variant="body2" color="text.secondary" lineHeight={1.65}>{feature.description}</Typography>
+                  </Box>
+                </Stack>
+              </Grid>
+            ))}
           </Grid>
         </Container>
       </Box>
@@ -416,11 +373,6 @@ export function LandingPage() {
       <Box id="privacy" sx={{ py: { xs: 7, md: 10 }, bgcolor: 'background.default' }}>
         <Container maxWidth="lg">
           <Box sx={{ maxWidth: 680, mb: 5 }}>
-            <Chip
-              label="Participation Modes"
-              size="small"
-              sx={{ mb: 1.5, bgcolor: '#FFF1F1', color: 'primary.dark' }}
-            />
             <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
               Three clear privacy levels—never ambiguous.
             </Typography>
@@ -496,21 +448,10 @@ export function LandingPage() {
         </Container>
       </Box>
 
-      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 3 }}>Frequently asked questions</Typography>{[
-        ['Is an anonymous response impossible to identify?', 'No. Separation controls reduce direct linkage, but network metadata, small groups, compromised devices, or identifiable free-text details can still reveal identity.'],
-        ['Can organizers see who has submitted?', 'In visible-membership anonymous mode, organizers may see completion status without a response link.'],
-        ['How do participants join?', 'Use the shared link, scan a QR code, or enter a short code above. An account is not required for many assessments.'],
-      ].map(([question, answer]) => <Accordion key={question} variant="outlined" sx={{ mb: 1 }}><AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}><Typography fontWeight={700}>{question}</Typography></AccordionSummary><AccordionDetails><Typography color="text.secondary">{answer}</Typography></AccordionDetails></Accordion>)}</Container></Box>
-
       {/* How It Works Section */}
       <Box id="how-it-works" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
         <Container maxWidth="lg">
           <Box sx={{ maxWidth: 620, mb: 5 }}>
-            <Chip
-              label="Workflow"
-              size="small"
-              sx={{ mb: 1.5, bgcolor: '#FFF9E6', color: '#7A5800' }}
-            />
             <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
               From creation to verified insight in three steps.
             </Typography>
@@ -550,6 +491,12 @@ export function LandingPage() {
         </Container>
       </Box>
 
+      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 3 }}>Frequently asked questions</Typography>{[
+        ['Is an anonymous response impossible to identify?', 'No. Separation controls reduce direct linkage, but network metadata, small groups, compromised devices, or identifiable free-text details can still reveal identity.'],
+        ['Can organizers see who has submitted?', 'In visible-membership anonymous mode, organizers may see completion status without a response link.'],
+        ['How do participants join?', 'Use the shared link, scan a QR code, or enter a short code above. An account is not required for many assessments.'],
+      ].map(([question, answer]) => <Accordion key={question} variant="outlined" sx={{ mb: 1 }}><AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}><Typography fontWeight={700}>{question}</Typography></AccordionSummary><AccordionDetails><Typography color="text.secondary">{answer}</Typography></AccordionDetails></Accordion>)}</Container></Box>
+
       {/* Bottom CTA Banner */}
       <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}>
         <Container maxWidth="lg">
@@ -572,8 +519,8 @@ export function LandingPage() {
                 Ready to build privacy-first assessments?
               </Typography>
               <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.88)' }}>
-                Explore the Creator Workspace scaffold or test the participant entry flow while the
-                API modules are developed.
+                Write the questions, share a link or a code, and read the results once
+                the assessment closes.
               </Typography>
             </Box>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexShrink: 0 }}>

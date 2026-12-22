@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
+import { answerText } from '../services/resultsView'
 import { missingRequired, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
 export default function AssessmentReviewPage() {
   const { slug } = useParams()
@@ -33,11 +34,16 @@ export default function AssessmentReviewPage() {
     finally { setBusy(false) }
   }
   return <MinimalParticipantShell><ResourceState resource={resource}>{resource.data && <Card><CardContent><Stack spacing={2}>
-    <Typography variant="h5">Review your answers</Typography>
-    {visibleQuestions(resource.data, session.answers).map((q) => <Alert key={q.id} severity="info">{q.title}: {String(session.answers[q.id] ?? 'No answer')}</Alert>)}
+    <Typography variant="h5" component="h1">Review your answers</Typography>
+    <Stack component="dl" sx={{ m: 0, '& > div + div': { borderTop: '1px solid', borderColor: 'divider' } }}>
+      {visibleQuestions(resource.data, session.answers).map((q) => <Box key={q.id} py={1.25}>
+        <Typography component="dt" variant="body2" color="text.secondary">{q.title}</Typography>
+        <Typography component="dd" sx={{ m: 0, fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{answerText(session.answers[q.id], q)}</Typography>
+      </Box>)}
+    </Stack>
     {error && <Alert severity="error">{error}</Alert>}
-    {error && resource.data.requires_credential && !session.token && <Button onClick={() => navigate('/a/' + slug + '/verify')}>Verify invitation again</Button>}
-    <Button disabled={busy || Boolean(session.payload)} onClick={() => navigate('/a/' + slug + '/take')}>Back to answers</Button>
+    {error && resource.data.requires_credential && !session.token && <Button variant="outlined" color="inherit" onClick={() => navigate('/a/' + slug + '/verify')}>Verify invitation again</Button>}
     <Button variant="contained" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit answers'}</Button>
+    <Button color="inherit" disabled={busy || Boolean(session.payload)} onClick={() => navigate('/a/' + slug + '/take')}>Back to answers</Button>
   </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>
 }

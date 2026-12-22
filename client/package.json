@@ -10,6 +10,8 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "test:crypto": "node --test tests/crypto.test.js",
+    "test:unit": "node --test tests/*.test.js",
+    "screenshots": "node scripts/screenshots.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

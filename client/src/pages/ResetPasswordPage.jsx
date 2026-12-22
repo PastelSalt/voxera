@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
         !link.token || !link.email ? <Button component={RouterLink} to="/forgot-password">Request a new reset link</Button> : <>
           <TextField label="New password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           <TextField label="Confirm password" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          <Button type="submit" disabled={busy}>Update password</Button></>}
+          <Button type="submit" variant="contained" disabled={busy}>Update password</Button></>}
     </Stack>
   </CardContent></Card></Box>
 }

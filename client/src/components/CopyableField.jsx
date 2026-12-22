@@ -7,5 +7,5 @@ export default function CopyableField({ value, label = 'Value' }) {
     try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1800) }
     catch { setCopied(false) }
   }
-  return <Stack direction="row" gap={1} alignItems="center"><TextField label={label} value={value} fullWidth slotProps={{ input: { readOnly: true } }} /><Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></Stack>
+  return <Stack direction="row" gap={1} alignItems="center"><TextField label={label} value={value} fullWidth slotProps={{ input: { readOnly: true } }} /><Button variant="outlined" color="inherit" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></Stack>
 }

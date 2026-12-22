@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material'
 import AssessmentPicker from '../components/AssessmentPicker'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
+import AssessmentTabs from '../components/AssessmentTabs'
+import { StatusChip } from '../components/AssessmentBadges'
+import { EmptyState, Row, Rows, SectionCard } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { apiRequest, jsonRequest } from '../services/api'
+import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
+
 function Reports({ id }) {
   const reports = useResource('/v1/assessments/' + id + '/reports')
   const privacy = useResource('/v1/assessments/' + id + '/analytics')
@@ -24,31 +29,38 @@ function Reports({ id }) {
   }
   if (privacy.loading || privacy.error) return <ResourceState resource={privacy} />
   if (privacy.data?.suppressed || privacy.data?.e2ee_locked) return <Alert severity="info">Exports open after the assessment closes, once enough people have answered. Encrypted answers are never exported by the server.</Alert>
-  return <Stack spacing={2}>
+  return <>
     {error && <Alert severity="error">{error}</Alert>}{notice && <Alert severity="info">{notice}</Alert>}
-    <TextField select label="Format" value={format} onChange={(e) => setFormat(e.target.value)}>{['csv', 'xlsx', 'pdf', 'json_codebook'].map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>
-    <Button variant="contained" onClick={create}>Queue report</Button><Button onClick={reports.reload}>Refresh reports</Button>
-    <ResourceState resource={reports}>{reports.data?.map((r) => <Card key={r.id}><CardContent>
-      <Typography>{r.format} · {r.status} {r.expires_at && '· Expires ' + r.expires_at}</Typography>
-      <Button disabled={r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => download(r)}>Download</Button>
-    </CardContent></Card>)}</ResourceState>
-  </Stack>
+    <SectionCard title="New report">
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
+        <TextField select size="small" label="Format" value={format} onChange={(e) => setFormat(e.target.value)} sx={{ minWidth: 220 }}>{['csv', 'xlsx', 'pdf', 'json_codebook'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
+        <Button variant="contained" onClick={create}>Queue report</Button>
+      </Stack>
+    </SectionCard>
+    <SectionCard title="Reports" actions={<Button size="small" color="inherit" variant="outlined" onClick={reports.reload}>Refresh reports</Button>}>
+      <ResourceState resource={reports}>
+        {reports.data?.length === 0 ? <EmptyState title="No reports yet">Queue one above.</EmptyState> :
+          <Rows label="Reports">{reports.data?.map((r) => <Row key={r.id} title={label(r.format) + ' report'}
+            meta={<><StatusChip status={r.status} />{r.expires_at && <span>Expires {new Date(r.expires_at).toLocaleString()}</span>}</>}
+            actions={<Button size="small" variant="outlined" color="inherit" disabled={r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => download(r)}>Download</Button>} />)}</Rows>}
+      </ResourceState>
+    </SectionCard>
+  </>
 }
 function Recent({ onOpen }) {
   const reports = useResource('/v1/reports')
-  return <Stack spacing={1}><Typography variant="h6">Recent exports</Typography>
-    <ResourceState resource={reports}>{reports.data && (reports.data.length === 0 ? <Typography color="text.secondary">No exports yet.</Typography>
-      : reports.data.map((r) => <Card key={r.id}><CardContent>
-        <Typography>{r.assessment_title} · {r.format} · {r.status}</Typography>
-        <Button onClick={() => onOpen({ id: r.assessment_id, title: r.assessment_title })}>Open</Button>
-      </CardContent></Card>))}</ResourceState>
-  </Stack>
+  return <SectionCard title="Recent exports">
+    <ResourceState resource={reports}>{reports.data && (reports.data.length === 0 ? <EmptyState title="No exports yet">Choose an assessment to queue its first report.</EmptyState>
+      : <Rows label="Recent exports">{reports.data.map((r) => <Row key={r.id} title={r.assessment_title}
+        meta={<><span>{label(r.format)}</span><StatusChip status={r.status} /></>}
+        actions={<Button size="small" variant="outlined" color="inherit" onClick={() => onOpen({ id: r.assessment_id, title: r.assessment_title })}>Open</Button>} />)}</Rows>)}</ResourceState>
+  </SectionCard>
 }
 export default function ReportsExportsPage() {
   const { id } = useParams()
   const [selected, setSelected] = useState(null)
-  return <CreatorShell title="Reports and exports">{id ? <Reports id={id} /> : <Stack spacing={2}>
+  return <CreatorShell title="Reports and exports" width="read">{id ? <><AssessmentTabs id={id} current="exports" /><Reports id={id} /></> : <>
     <AssessmentPicker label="Assessment" value={selected} onChange={setSelected} />
     {selected ? <Reports key={selected.id} id={selected.id} /> : <Recent onOpen={setSelected} />}
-  </Stack>}</CreatorShell>
+  </>}</CreatorShell>
 }

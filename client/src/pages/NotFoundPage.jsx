@@ -22,10 +22,10 @@ export function NotFoundPage() {
               Page not found
             </Typography>
             <Typography variant="body2" color="text.secondary" mb={3}>
-              The Voxera route you requested does not exist or has moved.
+              The page you asked for does not exist or has moved.
             </Typography>
             <Button component={RouterLink} to="/" variant="contained" color="primary">
-              Return to Landing Page
+              Go to the home page
             </Button>
           </CardContent>
         </Card>

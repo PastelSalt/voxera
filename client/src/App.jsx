@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { Box, CircularProgress, Stack, Typography } from '@mui/material'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const ParticipatePage = lazy(() => import('./pages/ParticipatePage'))
@@ -55,10 +56,16 @@ const OrganizationPage = lazy(() => import('./pages/OrganizationPage'))
 const FrameworksPage = lazy(() => import('./pages/FrameworksPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 
+function PageLoading() {
+  return <Box role="status" minHeight="100vh" display="grid" sx={{ placeItems: 'center' }}><Stack alignItems="center" spacing={2}>
+    <CircularProgress aria-hidden="true" /><Typography color="text.secondary">Loading page…</Typography>
+  </Stack></Box>
+}
+
 export function App() {
   return (
     <ErrorBoundary><BrowserRouter><AuthProvider><ToastProvider><OfflineBanner /><SessionExpiredModal />
-      <Suspense fallback={<div role="status">Loading page…</div>}><Routes>
+      <Suspense fallback={<PageLoading />}><Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/privacy-architecture" element={<PrivacyArchitecturePage />} />
         <Route path="/help" element={<HelpPage />} />

@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const signIn = async (page) => {
+const signIn = async (page, email = 'creator@demo.voxera.test') => {
   await page.goto('/login')
-  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('creator@demo.voxera.test')
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await page.locator('input[type=password]').fill('VoxeraDemo123!')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
-  await expect(page.getByText('Creator Dashboard')).toBeVisible()
+  // The first sign-in waits for the dev server to compile the workspace, which is slow on a small machine.
+  await expect(page.getByText('Creator Dashboard')).toBeVisible({ timeout: 30000 })
 }
 
 // Reports rather than stops at the first page, so one run lists everything to fix.
@@ -38,14 +39,31 @@ test('creator pages have no serious accessibility problems at any width', async 
   test.setTimeout(240000)
   await signIn(page)
   const token = await page.evaluate(() => sessionStorage.getItem('voxera.access-token'))
-  const list = await (await page.request.get('/api/v1/assessments', { headers: { Authorization: 'Bearer ' + token } })).json()
+  const read = async (path) => (await page.request.get('/api/v1' + path, { headers: { Authorization: 'Bearer ' + token } })).json()
+  const list = await read('/assessments')
+  const event = (await read('/events')).data.find((item) => item.title === 'Demo Conference').id
+  const session = (await read('/events/' + event + '/sessions'))[0].id
+  const template = (await read('/templates')).data[0].id
   const closed = list.data.find((item) => item.status === 'closed').id
   const draft = list.data.find((item) => item.status === 'draft').id
   const problems = []
   for (const path of ['/dashboard', '/assessments', '/assessments/new', '/assessments/' + draft + '/builder', '/assessments/' + closed + '/results',
-    '/assessments/' + closed + '/participants', '/templates', '/question-bank', '/frameworks', '/events', '/organization', '/reports', '/settings/profile']) {
+    '/assessments/' + closed + '/participants', '/templates', '/question-bank', '/frameworks', '/events', '/organization', '/reports', '/settings/profile',
+    '/assessments/' + closed, '/assessments/' + closed + '/share', '/templates/' + template, '/events/' + event, '/live', '/live/' + session,
+    '/live/' + session + '/present', '/settings/keys', '/settings/sessions']) {
     await page.goto(path)
     await check(page, path.replace(/[0-9a-f-]{36}/, ':id'), problems)
+  }
+  expect(problems).toEqual([])
+})
+
+test('admin pages have no serious accessibility problems at any width', async ({ page }) => {
+  test.setTimeout(240000)
+  await signIn(page, 'admin@demo.voxera.test')
+  const problems = []
+  for (const path of ['/admin/overview', '/admin/users', '/admin/abuse', '/admin/catalog', '/admin/audit-logs']) {
+    await page.goto(path)
+    await check(page, path, problems)
   }
   expect(problems).toEqual([])
 })

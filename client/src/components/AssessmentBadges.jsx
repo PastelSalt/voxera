@@ -1,5 +1,21 @@
 import { Chip } from '@mui/material'
-export function PrivacyModeBadge({ mode }) { const label = mode === 'identified' ? 'Identified' : mode === 'anonymous_visible_membership' ? 'Anonymous · visible membership' : 'Fully anonymous'; return <Chip size="small" label={label} sx={{ bgcolor: mode === 'identified' ? '#FFF1F1' : '#FFF9E6', color: '#1F1A17' }} /> }
-export function AssessmentStatusChip({ status }) { return <Chip size="small" label={status} color={status === 'published' ? 'success' : status === 'closed' ? 'default' : 'warning'} variant="outlined"
-  // The theme's orange and green are too pale for small text on white.
-  sx={{ color: status === 'published' ? '#1B5E20' : status === 'closed' ? '#1F1A17' : '#8A4B00' }} /> }
+import { label } from '../services/labels'
+
+const TONES = {
+  good: ['published', 'active', 'submitted', 'ready', 'open', 'resolved'],
+  waiting: ['draft', 'scheduled', 'pending', 'queued', 'processing', 'waiting', 'paused', 'upcoming'],
+  bad: ['failed', 'suspended'],
+}
+
+export function StatusChip({ status }) {
+  const tone = Object.keys(TONES).find((key) => TONES[key].includes(status)) || 'neutral'
+  return <Chip size="small" label={label(status)} sx={{ bgcolor: `state.${tone}.bg`, color: `state.${tone}.fg` }} />
+}
+
+export function AssessmentStatusChip({ status }) {
+  return <StatusChip status={status} />
+}
+
+export function PrivacyModeBadge({ mode }) {
+  return <Chip size="small" variant="outlined" label={label(mode || 'fully_anonymous')} sx={{ borderColor: 'brand.control' }} />
+}

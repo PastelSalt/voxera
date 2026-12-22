@@ -28,6 +28,14 @@ export const theme = createTheme({
       redSoft: '#FFF1F1',
       yellowSoft: '#FFF9E6',
       borderWarm: '#F2E5DF',
+      control: '#E0CCC3',
+    },
+    // Soft background and readable text for each kind of state.
+    state: {
+      good: { bg: '#E8F4E9', fg: '#1B5E20' },
+      waiting: { bg: '#FFF3DC', fg: '#7A4A00' },
+      neutral: { bg: '#F1ECEA', fg: '#3D3431' },
+      bad: { bg: '#FDEBEB', fg: '#8E1B1B' },
     },
   },
   shape: {
@@ -92,6 +100,18 @@ export const theme = createTheme({
           fontSize: '0.975rem',
         },
       },
+      // Secondary actions: outlined and neutral, so the one filled red button stands out.
+      variants: [
+        { props: { variant: 'outlined', color: 'inherit' }, style: { borderColor: '#E0CCC3', backgroundColor: '#FFFFFF' } },
+      ],
+    },
+    MuiCardContent: {
+      styleOverrides: {
+        root: { padding: 20, '&:last-child': { paddingBottom: 20 } },
+      },
+    },
+    MuiLink: {
+      defaultProps: { underline: 'always' },
     },
     MuiPaper: {
       defaultProps: {

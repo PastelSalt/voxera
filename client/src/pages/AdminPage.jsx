@@ -1,11 +1,18 @@
 import { useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, MenuItem, TextField } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
+import { StatusChip } from '../components/AssessmentBadges'
+import { EmptyState, FormDialog, LinkTabs, Row, Rows, SectionCard, Stats, StatTile } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
+import { label } from '../services/labels'
+
+const TABS = [['overview', 'Overview'], ['users', 'Users'], ['abuse', 'Abuse reports'], ['catalog', 'Global templates'], ['audit-logs', 'Audit log']]
+  .map(([key, text]) => [key, text, '/admin/' + key])
+const when = (value) => value ? new Date(value).toLocaleString() : ''
+
 export default function AdminPage({ section }) {
   const [pagination, setPagination] = useState({ section, page: 1 })
   const page = pagination.section === section ? pagination.page : 1
@@ -14,24 +21,39 @@ export default function AdminPage({ section }) {
   const [error, setError] = useState('')
   const [reason, setReason] = useState('')
   const [action, setAction] = useState('dismiss')
-  const run = async (path, method, body) => {
-    try { await jsonRequest(path, method, body); setError(''); resource.reload() } catch (err) { setError(err.message) }
+  // The user or report being acted on; the reason is asked for at that point.
+  const [target, setTarget] = useState(null)
+  const open = (row) => { setTarget(row); setReason(''); setAction('dismiss'); setError('') }
+  const run = async () => {
+    const [url, method, body] = section === 'users'
+      ? ['/v1/admin/users/' + target.id, 'PATCH', { status: target.status === 'active' ? 'suspended' : 'active', reason }]
+      : ['/v1/admin/abuse', 'POST', { case_id: target.id, action, resolution_note: reason }]
+    try { await jsonRequest(url, method, body); setTarget(null); setError(''); resource.reload() } catch (err) { setError(err.message) }
   }
   const rows = resource.data?.data || []
-  return <CreatorShell title={'Platform admin · ' + section}><Stack spacing={2}>
-    <Stack direction="row" flexWrap="wrap">{['overview', 'users', 'abuse', 'catalog', 'audit-logs'].map((s) =>
-      <Button key={s} component={RouterLink} to={'/admin/' + s}>{s}</Button>)}</Stack>
-    {error && <Alert severity="error">{error}</Alert>}
-    {['users', 'abuse'].includes(section) && <TextField label="Reason or resolution note" multiline value={reason} onChange={(e) => setReason(e.target.value)} />}
-    {section === 'abuse' && <TextField select label="Resolution" value={action} onChange={(e) => setAction(e.target.value)}>{['dismiss', 'close_assessment', 'suspend_creator'].map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}</TextField>}
+  const verb = target?.status === 'active' ? 'Suspend' : 'Reactivate'
+  const row = (r) => {
+    if (section === 'users') return <Row key={r.id} title={r.name} meta={<><span>{r.email}</span><span>{label(r.role)}</span><StatusChip status={r.status} /></>}
+      actions={<Button size="small" variant="outlined" color={r.status === 'active' ? 'error' : 'inherit'} onClick={() => open(r)}>{r.status === 'active' ? 'Suspend' : 'Reactivate'}</Button>} />
+    if (section === 'abuse') return <Row key={r.id} title={r.reason} meta={<><StatusChip status={r.status} /><span>{when(r.created_at)}</span></>}
+      actions={r.status === 'open' && <Button size="small" variant="outlined" color="inherit" onClick={() => open(r)}>Resolve</Button>} />
+    if (section === 'audit-logs') return <Row key={r.id} title={label(String(r.action).replaceAll('.', ' '))} meta={<><span>{when(r.created_at)}</span>{r.reason && <span>{r.reason}</span>}</>} />
+    return <Row key={r.id} title={r.title} meta={r.latest_version && 'Version ' + String(r.latest_version).replace(/^v/, '')} />
+  }
+  return <CreatorShell title="Platform admin" width="read">
+    <LinkTabs label="Admin pages" current={section} tabs={TABS} />
+    {error && !target && <Alert severity="error">{error}</Alert>}
     <ResourceState resource={resource}>
-      {section === 'overview' && <Card><CardContent>{Object.entries(resource.data || {}).map(([k, v]) => <Typography key={k}>{k.replaceAll('_', ' ')} · {String(v)}</Typography>)}</CardContent></Card>}
-      {rows.map((r) => <Card key={r.id}><CardContent>
-        <Typography>{r.name || r.title || r.action || r.id} · {r.status || r.created_at || ''}</Typography>
-        {section === 'users' && <Button disabled={reason.length < 10} onClick={() => run('/v1/admin/users/' + r.id, 'PATCH', { status: r.status === 'active' ? 'suspended' : 'active', reason })}>Change status</Button>}
-        {section === 'abuse' && r.status === 'open' && <Button disabled={reason.length < 10} onClick={() => run('/v1/admin/abuse', 'POST', { case_id: r.id, action, resolution_note: reason })}>Resolve</Button>}
-      </CardContent></Card>)}
+      {section === 'overview' ? <Stats>{Object.entries(resource.data || {}).map(([key, value]) => <StatTile key={key} label={label(key)} value={typeof value === 'number' ? value : label(value)} />)}</Stats>
+        : rows.length === 0 ? <EmptyState title="Nothing here yet" />
+          : <SectionCard><Rows label={TABS.find(([key]) => key === section)?.[1]}>{rows.map(row)}</Rows></SectionCard>}
       <PageControls data={resource.data} onPage={(next) => setPagination({ section, page: next })} />
     </ResourceState>
-  </Stack></CreatorShell>
+    <FormDialog open={Boolean(target)} title={section === 'users' ? verb + ' ' + (target?.name || '') : 'Resolve report'}
+      submitLabel={section === 'users' ? verb : 'Resolve'} disabled={reason.length < 10} onClose={() => setTarget(null)} onSubmit={run}>
+      {error && <Alert severity="error">{error}</Alert>}
+      {section === 'abuse' && <TextField select label="Resolution" value={action} onChange={(e) => setAction(e.target.value)}>{['dismiss', 'close_assessment', 'suspend_creator'].map((a) => <MenuItem key={a} value={a}>{label(a)}</MenuItem>)}</TextField>}
+      <TextField autoFocus label="Reason or resolution note" multiline minRows={3} value={reason} onChange={(e) => setReason(e.target.value)} helperText="At least 10 characters. It is kept in the audit log." />
+    </FormDialog>
+  </CreatorShell>
 }

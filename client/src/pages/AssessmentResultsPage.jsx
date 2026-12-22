@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
+import AssessmentTabs from '../components/AssessmentTabs'
+import PageControls from '../components/PageControls'
+import QuestionChartCard from '../components/analytics/QuestionChartCard'
+import { EmptyState, SectionCard, Stats, StatTile, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { decryptAnswers, keyVault, unlockBackup } from '../services/cryptoService'
 import { apiRequest } from '../services/api'
+import { answerText, chartFor } from '../services/resultsView'
 import { downloadBlob } from '../utils/download'
 
 export default function AssessmentResultsPage() {
@@ -47,38 +52,55 @@ export default function AssessmentResultsPage() {
     catch (err) { setError(err.message) }
   }
   // An upload answer is a list of file ids; show those as downloads and everything else as text.
-  const answer = (value) => {
+  const answer = (value, question) => {
     const items = [value].flat()
-    if (!items.some((item) => rows.data?.attachments?.[item])) return items.join(', ')
+    if (!items.some((item) => rows.data?.attachments?.[item])) return answerText(value, question)
     return items.map((item) => <Button key={item} size="small" onClick={() => download(item)}>Download {rows.data.attachments[item]}</Button>)
   }
-  return <CreatorShell title="Results and analytics"><ResourceState resource={summary}>{summary.data && <>
-    <Typography variant="h5">Accepted responses {summary.data.accepted_responses_count}</Typography>
-    {summary.data.suppressed ? <Alert severity="info">{summary.data.withheld === 'open'
-      ? 'Answers and totals appear after the assessment closes. Watching them change would show who answered what.'
-      : 'Results stay hidden because fewer than ' + summary.data.min_group_size + ' people answered.'}</Alert> : <>
-      {summary.data.e2ee_locked && <Alert severity="info">Encrypted answers can only be decrypted in this browser with the matching key.</Alert>}
-      {Object.entries(summary.data.distributions || {}).map(([qid, values]) => <Card key={qid}><CardContent>
-        <Typography variant="h6">{questions.find((q) => q.id === qid)?.title || qid}</Typography>
-        {Object.entries(values).map(([label, count]) => <Typography key={label}>{label} · {count}</Typography>)}
-      </CardContent></Card>)}
-      <Button onClick={() => { setShow(!show); setDecoded([]); setPage(1) }}>{show ? 'Hide responses' : 'View responses'}</Button>
-      <Button component={RouterLink} to={'/assessments/' + id + '/exports'}>Reports and exports</Button>
-      {show && <ResourceState resource={rows}>{rows.data && <>
-        <Stack direction="row" gap={1}>
-          <Button disabled={!rows.data.prev_page_url} onClick={() => { setDecoded([]); setPage(page - 1) }}>Previous</Button>
-          <Button disabled={!rows.data.next_page_url} onClick={() => { setDecoded([]); setPage(page + 1) }}>Next</Button>
-        </Stack>
-        {summary.data.e2ee_locked && <Stack spacing={1}>
-          <TextField type="password" label="Backup passphrase" value={pass} onChange={(e) => setPass(e.target.value)} />
-          {[...new Set(rows.data.data.map((r) => r.encryption_key_version))].map((v) => <Button key={v} disabled={!pass} onClick={() => unlock(v)}>Unlock version {v}</Button>)}
-          <Button onClick={decrypt}>Decrypt this page</Button>
-        </Stack>}
-        {(summary.data.e2ee_locked ? decoded : rows.data.data.map((r) => r.payload_json)).map((payload, i) => <Card key={i}><CardContent>
-          {Object.entries(payload).map(([qid, value]) => <Typography key={qid} component="div">{questions.find((q) => q.id === qid)?.title || qid} · {answer(value)}</Typography>)}
-        </CardContent></Card>)}
-      </>}</ResourceState>}
-    </>}
-    {error && <Alert severity="error">{error}</Alert>}
-  </>}</ResourceState></CreatorShell>
+  const data = summary.data
+  return <CreatorShell title="Results" subtitle={assessment.data?.title}>
+    <AssessmentTabs id={id} current="results" />
+    <ResourceState resource={summary}>{data && <>
+      <Toolbar actions={<Button component={RouterLink} to={'/assessments/' + id + '/exports'} variant="outlined" color="inherit">Reports and exports</Button>} />
+      <Stats>
+        <StatTile label="Accepted responses" value={data.accepted_responses_count} />
+        {data.weighted_score_avg !== null && data.weighted_score_avg !== undefined && <StatTile label="Average score" value={data.weighted_score_avg + '%'} />}
+      </Stats>
+      {data.suppressed ? <Alert severity="info">{data.withheld === 'open'
+        ? 'Answers and totals appear after the assessment closes. Watching them change would show who answered what.'
+        : 'Results stay hidden because fewer than ' + data.min_group_size + ' people answered.'}</Alert> : <>
+        {data.e2ee_locked && <Alert severity="info">Encrypted answers can only be decrypted in this browser with the matching key.</Alert>}
+        <ResourceState resource={assessment}>
+          {Object.entries(data.distributions || {}).map(([qid, counts]) => {
+            const question = questions.find((q) => q.id === qid)
+            return <QuestionChartCard key={qid} title={question?.title || qid} chart={chartFor(question, counts, data.accepted_responses_count)} />
+          })}
+        </ResourceState>
+        {data.accepted_responses_count === 0 ? <EmptyState title="No responses">This assessment closed without any answers.</EmptyState> :
+          <Box><Button variant="outlined" color="inherit" onClick={() => { setShow(!show); setDecoded([]); setPage(1) }}>{show ? 'Hide responses' : 'View responses'}</Button></Box>}
+        {show && <ResourceState resource={rows}>{rows.data && <>
+          {data.e2ee_locked && <SectionCard title="Decrypt responses">
+            <TextField type="password" label="Backup passphrase" value={pass} onChange={(e) => setPass(e.target.value)} />
+            <Stack direction="row" flexWrap="wrap" gap={1}>
+              {[...new Set(rows.data.data.map((r) => r.encryption_key_version))].map((v) => <Button key={v} variant="outlined" color="inherit" disabled={!pass} onClick={() => unlock(v)}>Unlock version {v}</Button>)}
+              <Button variant="contained" onClick={decrypt}>Decrypt this page</Button>
+            </Stack>
+          </SectionCard>}
+          {(data.e2ee_locked ? decoded : rows.data.data.map((r) => r.payload_json)).map((payload, i) => <SectionCard key={i} title={'Response ' + ((page - 1) * (rows.data.per_page || 0) + i + 1)}>
+            <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
+              {Object.entries(payload).map(([qid, value]) => {
+                const question = questions.find((q) => q.id === qid)
+                return <Box key={qid}>
+                  <Typography component="dt" variant="body2" color="text.secondary">{question?.title || qid}</Typography>
+                  <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>{answer(value, question)}</Typography>
+                </Box>
+              })}
+            </Stack>
+          </SectionCard>)}
+          <PageControls data={rows.data} onPage={(next) => { setDecoded([]); setPage(next) }} />
+        </>}</ResourceState>}
+      </>}
+      {error && <Alert severity="error">{error}</Alert>}
+    </>}</ResourceState>
+  </CreatorShell>
 }

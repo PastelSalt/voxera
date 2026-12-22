@@ -22,13 +22,13 @@ function Session({ code, assessment }) {
     if (missing) throw new Error('Answer the required question: ' + missing.title)
     await publicAssessmentService.submit(assessment.slug, assessment, session, code); redraw((n) => n + 1)
   })
-  return <Stack spacing={2}><Typography variant="h5">{assessment.title}</Typography>
+  return <Stack spacing={2}><Typography variant="h5" component="h1">{assessment.title}</Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {session.result ? <Alert severity="success">Submitted. Reference {session.result.reference_code}</Alert> : !session.consent ?
       <><Alert severity="info">{assessment.consent_notice}</Alert><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; saveParticipation(session); redraw((n) => n + 1) }} /></> :
       assessment.requires_credential && !session.token ? <>
         <TextField label="Invitation code" value={invitation} onChange={(e) => setInvitation(e.target.value)} />
-        <Button disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; saveParticipation(session); redraw((n) => n + 1) })}>Verify</Button>
+        <Button variant="contained" disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; saveParticipation(session); redraw((n) => n + 1) })}>Verify</Button>
       </> : <>
         {visibleQuestions(assessment, session.answers).map((q) => <Stack key={q.id}><Typography fontWeight={700}>{q.title}</Typography>
           <QuestionRenderer question={q} value={session.answers[q.id]} disabled={Boolean(session.payload)}
@@ -46,9 +46,10 @@ export default function LiveParticipantPage() {
   const resource = useResource(code ? '/v1/public/live/' + encodeURIComponent(code) : null)
   return <MinimalParticipantShell><Card><CardContent>{code ? <ResourceState resource={resource}>
     {resource.data && <Session key={code} code={code} assessment={resource.data} />}
-    <Button onClick={() => { clearParticipation('live:' + code); navigate('/live/join') }}>Leave session</Button>
+    <Button color="inherit" sx={{ mt: 1 }} onClick={() => { clearParticipation('live:' + code); navigate('/live/join') }}>Leave session</Button>
   </ResourceState> : <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); navigate('/l/' + value.toUpperCase()) }}>
-    <TextField label="Session code" required value={value} inputProps={{ maxLength: 6, minLength: 6 }} onChange={(e) => setValue(e.target.value.replace(/[^a-z0-9]/gi, ''))} />
-    <Button type="submit">Join session</Button>
+    <Typography variant="h5" component="h1">Join a live session</Typography>
+    <TextField label="Session code" helperText="Six characters, shown on the presenter’s screen." required value={value} inputProps={{ maxLength: 6, minLength: 6 }} onChange={(e) => setValue(e.target.value.replace(/[^a-z0-9]/gi, ''))} />
+    <Button type="submit" variant="contained">Join session</Button>
   </Stack>}</CardContent></Card></MinimalParticipantShell>
 }

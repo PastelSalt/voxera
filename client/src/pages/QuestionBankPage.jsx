@@ -1,19 +1,28 @@
 import { useState } from 'react'
-import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Chip, MenuItem, TextField } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
+import ConfirmActionDialog from '../components/ConfirmActionDialog'
+import { ActionMenu, EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { questionTypes } from '../services/builderService'
+import { label } from '../services/labels'
 import { jsonRequest } from '../services/api'
+
+const OPTION_TYPES = ['multiple_choice', 'multiple_select', 'dropdown', 'ranking', 'likert_scale']
+const tagList = (tags) => typeof tags === 'string' ? JSON.parse(tags) : tags || []
+
 export default function QuestionBankPage() {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
+  const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [type, setType] = useState(questionTypes[0])
   const [options, setOptions] = useState('')
   const [tags, setTags] = useState('')
   const [editing, setEditing] = useState(null)
+  const [removing, setRemoving] = useState(null)
   const [error, setError] = useState('')
   const resource = useResource('/v1/questions?q=' + encodeURIComponent(query) + '&page=' + page)
   const run = async (path, method, data) => {
@@ -25,30 +34,45 @@ export default function QuestionBankPage() {
         title, question_type: type, default_options_json: { options: options.split('\n').filter(Boolean) },
         tags: tags.split(',').map((v) => v.trim()).filter(Boolean),
       })
-      resource.reload(); setTitle(''); setOptions(''); setTags(''); setEditing(null); setError('')
+      resource.reload(); setOpen(false); setError('')
     } catch (err) { setError(err.message) }
   }
+  const add = () => { setEditing(null); setTitle(''); setType(questionTypes[0]); setOptions(''); setTags(''); setError(''); setOpen(true) }
   const edit = (q) => {
     let config = q.default_options_json || {}
     if (typeof config === 'string') config = JSON.parse(config)
-    let nextTags = q.tags || []
-    if (typeof nextTags === 'string') nextTags = JSON.parse(nextTags)
-    setEditing(q.id); setTitle(q.title); setType(q.question_type); setOptions((config.options || []).join('\n')); setTags(nextTags.join(', '))
+    setEditing(q.id); setTitle(q.title); setType(q.question_type); setOptions((config.options || []).join('\n')); setTags(tagList(q.tags).join(', ')); setError(''); setOpen(true)
   }
-  return <CreatorShell title="Question bank"><Stack spacing={2}>
-    {error && <Alert severity="error">{error}</Alert>}
-    <TextField label="Search questions" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} />
-    <TextField label="Question wording" value={title} onChange={(e) => setTitle(e.target.value)} />
-    <TextField select label="Question type" value={type} onChange={(e) => setType(e.target.value)}>{questionTypes.map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>
-    <TextField label="Options, one per line" multiline value={options} onChange={(e) => setOptions(e.target.value)} />
-    <TextField label="Tags, comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />
-    <Button disabled={!title.trim()} onClick={save}>{editing ? 'Update definition' : 'Save definition'}</Button>
-    {editing && <Button onClick={() => { setEditing(null); setTitle(''); setOptions(''); setTags('') }}>Cancel edit</Button>}
-    <ResourceState resource={resource}>{resource.data?.data?.map((q) => <Card key={q.id}><CardContent>
-      <Typography>{q.title} · {q.question_type} · Used {q.usage_count} times</Typography>
-      <Button onClick={() => edit(q)}>Edit</Button>
-      <Button onClick={() => run('/v1/questions/' + q.id, 'PATCH', { archived: true })}>Archive</Button>
-      <Button color="error" onClick={() => run('/v1/questions/' + q.id, 'DELETE')}>Delete</Button>
-    </CardContent></Card>)}<PageControls data={resource.data} onPage={setPage} /></ResourceState>
-  </Stack></CreatorShell>
+  const addButton = <Button variant="contained" onClick={add}>New question</Button>
+  return <CreatorShell title="Question bank" subtitle="Questions you can add to any assessment">
+    <Toolbar actions={addButton}>
+      <TextField size="small" label="Search questions" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} sx={{ minWidth: { xs: 260, sm: 320 } }} />
+    </Toolbar>
+    {error && !open && <Alert severity="error">{error}</Alert>}
+    <ResourceState resource={resource}>
+      {resource.data?.data?.length === 0 ? (query ? <EmptyState title="No questions match your search" />
+        : <EmptyState title="No saved questions yet" action={addButton}>Save wording you use often and add it from the builder.</EmptyState>) :
+        <SectionCard><Rows label="Questions">{resource.data?.data?.map((q) => <Row key={q.id} title={q.title}
+          meta={<><span>{label(q.question_type)}</span><span>Used {q.usage_count} {q.usage_count === 1 ? 'time' : 'times'}</span>{tagList(q.tags).map((tag) => <Chip key={tag} size="small" label={tag} />)}</>}
+          actions={<>
+            <Button size="small" variant="outlined" color="inherit" onClick={() => edit(q)}>Edit</Button>
+            <ActionMenu label={'More actions for ' + q.title} items={[
+              { label: 'Archive', onClick: () => run('/v1/questions/' + q.id, 'PATCH', { archived: true }) },
+              { label: 'Delete', danger: true, onClick: () => setRemoving(q) },
+            ]} />
+          </>} />)}</Rows></SectionCard>}
+      <PageControls data={resource.data} onPage={setPage} />
+    </ResourceState>
+    <FormDialog open={open} title={editing ? 'Edit question' : 'New question'} submitLabel={editing ? 'Update definition' : 'Save definition'} disabled={!title.trim()} onClose={() => setOpen(false)} onSubmit={save}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <TextField autoFocus label="Question wording" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <TextField select label="Question type" value={type} onChange={(e) => setType(e.target.value)}>{questionTypes.map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
+      {OPTION_TYPES.includes(type) && <TextField label="Options, one per line" multiline minRows={3} value={options} onChange={(e) => setOptions(e.target.value)} />}
+      <TextField label="Tags, comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />
+    </FormDialog>
+    <ConfirmActionDialog open={Boolean(removing)} title="Delete this question?" confirmLabel="Delete question" variant="destructive"
+      onClose={() => setRemoving(null)} onConfirm={() => run('/v1/questions/' + removing.id, 'DELETE')}>
+      “{removing?.title}” is removed from your bank. Assessments that already use it keep their copy.
+    </ConfirmActionDialog>
+  </CreatorShell>
 }
