@@ -8,6 +8,7 @@ import ResourceState from './ResourceState'
 export default function KeyManager() {
   const resource = useResource('/v1/settings/keys')
   const [pass, setPass] = useState('')
+  const [password, setPassword] = useState('')
   const [pending, setPending] = useState(null)
   const [saved, setSaved] = useState(false)
   const [message, setMessage] = useState('')
@@ -47,9 +48,10 @@ export default function KeyManager() {
     })}>Generate and verify encrypted backup</Button> : <>
       <Button onClick={download}>Download encrypted backup</Button>
       <FormControlLabel control={<Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)} />} label="I have securely saved the backup and passphrase" />
-      <Button variant="contained" disabled={!saved || busy} onClick={() => run(async () => {
-        await jsonRequest('/v1/settings/keys', 'POST', pending)
-        setPending(null); setPass(''); resource.reload(); setMessage('New key activated. Historical keys remain available.')
+      <TextField type="password" label="Account password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <Button variant="contained" disabled={!saved || !password || busy} onClick={() => run(async () => {
+        await jsonRequest('/v1/settings/keys', 'POST', { ...pending, current_password: password })
+        setPending(null); setPass(''); setPassword(''); resource.reload(); setMessage('New key activated. Historical keys remain available.')
       })}>Activate key</Button>
       <Button onClick={() => { setPending(null); setSaved(false) }}>Discard</Button>
     </>}

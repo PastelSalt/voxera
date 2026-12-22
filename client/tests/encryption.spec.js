@@ -13,7 +13,7 @@ test('encrypted responses remain decryptable after key rotation', async ({ page 
     return createKeyBackup('a long browser passphrase')
   })
   const first = await makeBackup()
-  const key = await page.request.post('/api/v1/settings/keys', { headers, data: first })
+  const key = await page.request.post('/api/v1/settings/keys', { headers, data: { ...first, current_password: 'VoxeraDemo123!' } })
   expect(key.ok()).toBeTruthy()
   const version = (await key.json()).key.key_version
   const created = await page.request.post('/api/v1/assessments', { headers, data: {
@@ -39,8 +39,10 @@ test('encrypted responses remain decryptable after key rotation', async ({ page 
   await page.getByRole('button', { name: 'Review answers' }).click()
   await page.getByRole('button', { name: 'Submit answers' }).click()
   await expect(page.getByText(/Reference:/)).toBeVisible()
-  const rotated = await page.request.post('/api/v1/settings/keys', { headers, data: await makeBackup() })
+  const rotated = await page.request.post('/api/v1/settings/keys', { headers, data: { ...await makeBackup(), current_password: 'VoxeraDemo123!' } })
   expect(rotated.ok()).toBeTruthy()
+  // Results are released after closing.
+  expect((await page.request.post(root + '/close', { headers })).ok()).toBeTruthy()
   const rows = await (await page.request.get(root + '/responses', { headers })).json()
   expect(rows.data[0].is_encrypted).toBeTruthy()
   expect(JSON.stringify(rows)).not.toContain('Private answer')

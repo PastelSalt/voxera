@@ -19,7 +19,9 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { auth = true, signal, timeout = 15000, responseType = 'json', headers: extraHeaders, ...init } = options
+  const { auth = true, signal, timeout: limit, responseType = 'json', headers: extraHeaders, ...init } = options
+  // Files take far longer than ordinary requests on a slow connection.
+  const timeout = limit ?? (init.body instanceof FormData || responseType === 'blob' ? 180000 : 15000)
   const controller = new AbortController()
   const abort = () => controller.abort()
   if (signal?.aborted) abort()

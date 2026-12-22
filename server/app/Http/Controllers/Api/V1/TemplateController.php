@@ -41,13 +41,13 @@ class TemplateController extends Controller
         }
         $request->boolean('archived') ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at');
         if ($request->filled('q')) {
-            $query->where('title', 'like', '%'.$request->input('q').'%');
+            $query->whereLike('title', '%'.$request->input('q').'%');
         }
         if ($request->filled('category')) {
             $query->where('category', $request->input('category'));
         }
 
-        return response()->json($query->selectSub(DB::table('template_versions')->select('version')->whereColumn('template_id', 'templates.id')->orderByDesc('published_at')->limit(1), 'latest_version')->orderByDesc('created_at')->paginate(20));
+        return response()->json($query->select('templates.*')->selectSub(DB::table('template_versions')->select('version')->whereColumn('template_id', 'templates.id')->orderByDesc('published_at')->limit(1), 'latest_version')->orderByDesc('created_at')->paginate(20));
     }
 
     public function store(Request $request, QuestionSchema $schema)
@@ -172,7 +172,7 @@ class TemplateController extends Controller
             $query->whereNull('archived_at');
         }
         if (! empty($filters['q'])) {
-            $query->where('title', 'like', '%'.$filters['q'].'%');
+            $query->whereLike('title', '%'.$filters['q'].'%');
         }
         if (! empty($filters['type'])) {
             $query->where('question_type', $filters['type']);
@@ -181,7 +181,7 @@ class TemplateController extends Controller
             $query->whereJsonContains('tags', $filters['tag']);
         }
 
-        return response()->json($query->selectSub(DB::table('assessment_questions')->selectRaw('count(*)')
+        return response()->json($query->select('question_bank.*')->selectSub(DB::table('assessment_questions')->selectRaw('count(*)')
             ->whereColumn('source_question_id', 'question_bank.id'), 'usage_count')->paginate(20));
     }
 

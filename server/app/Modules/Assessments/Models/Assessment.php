@@ -34,4 +34,10 @@ class Assessment extends Model
             ->orderBy(DB::table('assessment_sections')->select('display_order')->whereColumn('assessment_sections.id', 'assessment_questions.section_id'))
             ->orderBy('assessment_questions.display_order');
     }
+
+    /** Invitation codes are needed once any have been issued, and always when membership is tracked. */
+    public function requiresCredential(): bool
+    {
+        return $this->participation_mode !== 'fully_anonymous' || $this->issued_credentials_count > 0;
+    }
 }

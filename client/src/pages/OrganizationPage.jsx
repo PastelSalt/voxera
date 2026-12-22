@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import OrganizationSelect from '../components/OrganizationSelect'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import { useResource } from '../hooks/useResource'
@@ -29,19 +30,18 @@ function Members({ id }) {
 }
 export default function OrganizationPage() {
   const [name, setName] = useState('')
-  const [id, setId] = useState('')
   const [active, setActive] = useState('')
+  const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
   const create = async () => {
-    try { const result = await jsonRequest('/v1/organizations', 'POST', { name }); setId(result.id); setActive(result.id); setError('') }
+    try { const result = await jsonRequest('/v1/organizations', 'POST', { name }); setName(''); setRevision((n) => n + 1); setActive(result.id); setError('') }
     catch (err) { setError(err.message) }
   }
   return <CreatorShell title="Organization workspace"><Stack spacing={2}>
     {error && <Alert severity="error">{error}</Alert>}
     <TextField label="New organization name" value={name} onChange={(e) => setName(e.target.value)} />
     <Button disabled={!name} onClick={create}>Create organization</Button>
-    <TextField label="Organization ID" value={id} onChange={(e) => setId(e.target.value)} />
-    <Button disabled={!id} onClick={() => setActive(id)}>Open members</Button>
+    <OrganizationSelect label="Your organizations" value={active} onChange={setActive} revision={revision} />
     {active && <Members key={active} id={active} />}
   </Stack></CreatorShell>
 }

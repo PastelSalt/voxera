@@ -107,7 +107,7 @@ class AnswerValidator
                 return false;
             }
             $file = DB::table('response_attachments')->where('id', $id)->where('assessment_id', $assessment->id)->lockForUpdate()->first();
-            if (! $file || ! $file->expires_at || now()->gte($file->expires_at) || $file->size_bytes > min(25, $config['max_mb'] ?? 10) * 1048576) {
+            if (! $file || ! $file->expires_at || now()->gte($file->expires_at) || $file->size_bytes > min(config('voxera.attachment_max_bytes'), ($config['max_mb'] ?? 10) * 1048576)) {
                 return false;
             }
             $categories = $config['mime_categories'] ?? ['image', 'pdf'];

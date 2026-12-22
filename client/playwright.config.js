@@ -8,6 +8,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium', viewport: { width: 1366, height: 900 } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 900 } } },
+    // Safari's engine: run with E2E_WEBKIT=1 after `npx playwright install webkit`.
+    ...(process.env.E2E_WEBKIT ? [{ name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 900 } } }] : []),
   ],
   webServer: [
     { command: 'node scripts/e2e-api.mjs', url: 'http://127.0.0.1:18765/api/v1/health', reuseExistingServer: false, timeout: 120000 },

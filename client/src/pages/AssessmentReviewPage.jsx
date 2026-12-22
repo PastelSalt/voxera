@@ -24,13 +24,19 @@ export default function AssessmentReviewPage() {
       }
       await publicAssessmentService.submit(slug, resource.data, session); navigate('/a/' + slug + '/done')
     }
-    catch (err) { setError(err.message + (session.payload ? ' Retry to send the same submission safely.' : '')) }
+    catch (err) {
+      if (err.status !== 409) setError(err.message + (session.payload ? ' Retry to send the same submission safely.' : ''))
+      else setError(resource.data.requires_credential
+        ? 'Not sent: your invitation check expired or was replaced, or the assessment has closed. Your answers are kept in this tab.'
+        : 'Not sent: this assessment is closed or full. Your answers are kept in this tab.')
+    }
     finally { setBusy(false) }
   }
   return <MinimalParticipantShell><ResourceState resource={resource}>{resource.data && <Card><CardContent><Stack spacing={2}>
     <Typography variant="h5">Review your answers</Typography>
     {visibleQuestions(resource.data, session.answers).map((q) => <Alert key={q.id} severity="info">{q.title}: {String(session.answers[q.id] ?? 'No answer')}</Alert>)}
     {error && <Alert severity="error">{error}</Alert>}
+    {error && resource.data.requires_credential && !session.token && <Button onClick={() => navigate('/a/' + slug + '/verify')}>Verify invitation again</Button>}
     <Button disabled={busy || Boolean(session.payload)} onClick={() => navigate('/a/' + slug + '/take')}>Back to answers</Button>
     <Button variant="contained" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit answers'}</Button>
   </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>

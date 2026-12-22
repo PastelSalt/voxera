@@ -11,7 +11,8 @@ class LimitApiPayload
     {
         $limit = $request->is('api/v1/assessments/*/sections', 'api/v1/templates*') ? 2097152 : 1048576;
         if ($request->is('api/v1/public/assessments/*/attachments')) {
-            $limit = 11010048;
+            // Room for the multipart wrapping around the largest file.
+            $limit = config('voxera.attachment_max_bytes') + 524288;
         }
         $length = (int) $request->server('CONTENT_LENGTH', 0);
         abort_if($length > $limit, 413);

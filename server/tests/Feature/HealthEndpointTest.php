@@ -16,14 +16,15 @@ class HealthEndpointTest extends TestCase
                 'status',
                 'service',
                 'version',
-                'database',
                 'timestamp',
             ])
             ->assertJson([
                 'status' => 'ok',
                 'service' => 'voxera-api',
                 'version' => '0.1.0',
-            ]);
+            ])
+            // Which database is behind the API is nobody's business but the operator's.
+            ->assertJsonMissingPath('database');
     }
 
     public function test_v1_health_endpoint_returns_expected_json(): void
@@ -36,13 +37,14 @@ class HealthEndpointTest extends TestCase
                 'status',
                 'service',
                 'version',
-                'database',
                 'timestamp',
             ])
             ->assertJson([
                 'status' => 'ok',
                 'service' => 'voxera-api',
                 'version' => '0.1.0',
-            ]);
+            ])
+            // Which database is behind the API is nobody's business but the operator's.
+            ->assertJsonMissingPath('database');
     }
 }

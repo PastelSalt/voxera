@@ -20,6 +20,12 @@ class GenerateAssessmentReport implements ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    public array $backoff = [10, 60];
+
+    public int $timeout = 80;
+
     public function __construct(public string $reportId) {}
 
     public function handle(ResultPrivacy $privacy): void
@@ -34,6 +40,7 @@ class GenerateAssessmentReport implements ShouldQueue
 
             return;
         }
+        $included = $assessment->accepted_responses_count;
         $questions = $assessment->questions()->get(['id', 'title', 'question_type', 'config_json', 'weight']);
         if ($report->format === 'json_codebook') {
             $contents = json_encode($questions, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
@@ -64,11 +71,11 @@ class GenerateAssessmentReport implements ShouldQueue
             $book = new Spreadsheet;
             $sheet = $book->getActiveSheet();
             $ids = $questions->pluck('id')->all();
-            $sheet->fromArray(array_merge(['submitted_at'], $ids), null, 'A1');
+            $sheet->fromArray($ids, null, 'A1');
             $rowNumber = 2;
             foreach (DB::table('encrypted_responses')->where('assessment_id', $assessment->id)->where('is_encrypted', false)->orderBy('id')->cursor() as $row) {
                 $answers = json_decode($row->payload_json, true) ?: [];
-                $cells = array_merge([$row->submitted_at], array_map(fn ($id) => $answers[$id] ?? '', $ids));
+                $cells = array_map(fn ($id) => $answers[$id] ?? '', $ids);
                 foreach ($cells as $index => $value) {
                     $value = is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR);
                     $sheet->setCellValueExplicit([$index + 1, $rowNumber], $value, DataType::TYPE_STRING);
@@ -93,10 +100,10 @@ class GenerateAssessmentReport implements ShouldQueue
         } else {
             $stream = fopen('php://temp', 'w+');
             $ids = $questions->pluck('id')->all();
-            fputcsv($stream, array_merge(['submitted_at'], $ids), escape: '');
+            fputcsv($stream, $ids, escape: '');
             foreach (DB::table('encrypted_responses')->where('assessment_id', $assessment->id)->where('is_encrypted', false)->orderBy('id')->cursor() as $row) {
                 $answers = json_decode($row->payload_json, true) ?: [];
-                $cells = [$row->submitted_at];
+                $cells = [];
                 foreach ($ids as $id) {
                     $v = $answers[$id] ?? '';
                     $v = is_scalar($v) ? (string) $v : json_encode($v, JSON_THROW_ON_ERROR);
@@ -111,11 +118,24 @@ class GenerateAssessmentReport implements ShouldQueue
             $extension = 'csv';
         }
         $path = 'reports/'.$this->reportId.'.'.$extension;
-        if (! Storage::disk('local')->put($path, $contents)) {
-            throw new RuntimeException('Report storage failed.');
-        }
-        DB::table('reports')->where('id', $this->reportId)->update(['status' => 'ready', 'storage_key' => $path,
-            'expires_at' => now()->addMinutes(15), 'updated_at' => now()]);
+        // Retention and deletion lock the assessment too: a file built from removed data must not be saved.
+        DB::transaction(function () use ($report, $included, $path, $contents) {
+            $current = Assessment::whereKey($report->assessment_id)->lockForUpdate()->first();
+            $row = DB::table('reports')->where('id', $this->reportId)->lockForUpdate()->first();
+            if (! $row || $row->status !== 'queued') {
+                return;
+            }
+            if (! $current || $current->accepted_responses_count < $included) {
+                DB::table('reports')->where('id', $this->reportId)->update(['status' => 'expired', 'updated_at' => now()]);
+
+                return;
+            }
+            if (! Storage::disk(config('voxera.disk'))->put($path, $contents)) {
+                throw new RuntimeException('Report storage failed.');
+            }
+            DB::table('reports')->where('id', $this->reportId)->update(['status' => 'ready', 'storage_key' => $path,
+                'expires_at' => now()->addMinutes(15), 'updated_at' => now()]);
+        });
     }
 
     public function failed(?Throwable $exception): void

@@ -19,7 +19,8 @@ class BackendFoundationTest extends TestCase
         Mail::fake();
         $this->postJson('/api/v1/auth/register', ['name' => 'Creator', 'email' => 'Creator@example.test',
             'password' => 'StrongPass123!', 'password_confirmation' => 'StrongPass123!'])
-            ->assertCreated()->assertJsonPath('user.email', 'creator@example.test')->assertJsonStructure(['token']);
+            ->assertAccepted();
+        $this->assertDatabaseHas('users', ['email' => 'creator@example.test']);
         $this->postJson('/api/v1/auth/login', ['email' => 'creator@example.test', 'password' => 'wrong'])
             ->assertUnauthorized()->assertJsonPath('code', 'invalid_credentials');
         $this->getJson('/api/v1/missing')->assertNotFound()->assertJsonStructure(['code', 'message', 'errors', 'request_id']);

@@ -45,7 +45,7 @@ const FEATURES = [
     tone: 'yellow',
     title: 'Architectural Anonymity',
     description:
-      'Membership tracking and response storage are designed without direct identity-response foreign keys.',
+      'Who has answered is stored apart from what was answered, with no stored link between the two.',
   },
   {
     icon: <ViewQuiltRoundedIcon />,
@@ -66,7 +66,7 @@ const FEATURES = [
     tone: 'red',
     title: 'Live & Event Mode',
     description:
-      'Run synchronous classroom polls or multi-session conference feedback with per-session QR access.',
+      'Run classroom polls or multi-session conference feedback, joined with a short session code.',
   },
   {
     icon: <InsightsRoundedIcon />,
@@ -80,10 +80,10 @@ const FEATURES = [
 const PRIVACY_MODES = [
   {
     name: 'Identified Participation',
-    badge: 'Attributed',
+    badge: 'Planned',
     featured: false,
     summary:
-      'Participant identity is explicitly associated with the submission for formal evaluations and graded reviews.',
+      'Not available yet. It will attach the participant’s identity to the submission for graded and formal reviews.',
     points: [
       'Clear disclosure before starting',
       'Direct attribution to participant record',
@@ -95,10 +95,10 @@ const PRIVACY_MODES = [
     badge: 'Signature Mode',
     featured: true,
     summary:
-      'Creators see who has submitted (e.g., Student A: Submitted, Student B: Pending) without linking any response.',
+      'Creators see who has submitted (e.g., Student A: Submitted, Student B: Pending), but not which response is theirs.',
     points: [
       'Separate membership and response tables',
-      'Unlinkable participation credential flow',
+      'Invitation code deleted from the answer path on submit',
       'Small-group statistical safeguards',
     ],
   },
@@ -121,13 +121,13 @@ const STEPS = [
     step: '01',
     title: 'Design & Pick Privacy Mode',
     description:
-      'Author questions, select Identified, Visible-Membership Anonymous, or Fully Anonymous rules, and set response caps.',
+      'Author questions, choose Visible-Membership Anonymous or Fully Anonymous, and set response caps.',
   },
   {
     step: '02',
-    title: 'Share Link or Session QR',
+    title: 'Share a Link or Code',
     description:
-      'Publish an assessment link or event session QR code so eligible participants can respond immediately on mobile or desktop.',
+      'Publish a link and QR code, or give a live session’s short code, so participants can respond on mobile or desktop.',
   },
   {
     step: '03',
@@ -145,7 +145,7 @@ export function LandingPage() {
   const useCases = [
     ['Professor & Peer Reviews', 'Collect structured peer feedback while keeping completion tracking separate from anonymous answers.'],
     ['Organizations & Audits', 'Coordinate internal assessments with clear participation rules and aggregate reporting.'],
-    ['Live Classrooms & Events', 'Share a session QR code for quick mobile participation during a class or event.'],
+    ['Live Classrooms & Events', 'Give out a short session code for quick mobile participation during a class or event.'],
     ['Research Surveys', 'Gather survey responses with explicit consent, retention, and privacy expectations.'],
   ]
   const joinAssessment = (event) => {
@@ -284,8 +284,7 @@ export function LandingPage() {
                     CS 401 — Group Peer Review
                   </Typography>
                   <Typography variant="body2" color="text.secondary" mb={2.5}>
-                    Visible membership confirms who submitted while keeping individual ratings
-                    unlinkable.
+                    Visible membership shows who has submitted, not which ratings are theirs.
                   </Typography>
 
                   <Stack spacing={1.25}>
@@ -333,10 +332,10 @@ export function LandingPage() {
                     }}
                   >
                     <Typography variant="caption" fontWeight={700} color="primary.dark">
-                      ARCHITECTURAL GUARANTEE
+                      HOW IT IS BUILT
                     </Typography>
                     <Typography variant="body2" color="text.secondary" mt={0.25}>
-                      Zero direct foreign key between membership status and stored responses.
+                      No stored link between a member and a response. Small groups and free text can still identify someone.
                     </Typography>
                   </Box>
                 </CardContent>

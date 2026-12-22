@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendAccountMail;
 use App\Models\User;
 use App\Modules\Assessments\Services\Audit;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -34,19 +36,41 @@ class AuthController extends Controller
             'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHour(),
         ]);
         $url = rtrim(config('app.frontend_url'), '/').'/verify-email/'.$token;
-        Mail::raw('Verify your Voxera email address: '.$url, fn ($mail) => $mail->to($user->email)->subject('Verify your Voxera email'));
+        SendAccountMail::dispatch($user->email, 'Verify your Voxera email', 'Verify your Voxera email address: '.$url)->afterCommit();
     }
 
     public function register(Request $request)
     {
         $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
         $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'],
-            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->mixedCase()->numbers()->symbols()]]);
-        $user = User::create($data)->refresh();
-        $this->sendVerification($user);
+        // The answer is the same either way, so this form cannot be used to find out who has an account.
+        if (User::where('email', $data['email'])->exists()) {
+            // Same hashing work as the other branch.
+            Hash::make($data['password']);
+            $this->sendAlreadyRegistered($data['email']);
+        } else {
+            try {
+                $this->sendVerification(User::create($data)->refresh());
+            } catch (UniqueConstraintViolationException) {
+                $this->sendAlreadyRegistered($data['email']);
+            }
+        }
 
-        return response()->json(['user' => $this->userData($user), 'token' => $this->issueToken($user)], 201);
+        return response()->json(['message' => 'Check your email to continue.'], 202);
+    }
+
+    private function sendAlreadyRegistered(string $email): void
+    {
+        SendAccountMail::dispatch($email, 'Your Voxera account', 'Someone tried to register with this address, which already has a Voxera account. '
+            .'Sign in, or reset your password: '.rtrim(config('app.frontend_url'), '/').'/forgot-password');
+    }
+
+    /** Checked for unknown emails, so they take as long as known ones. */
+    public static function dummyHash(): string
+    {
+        return Cache::rememberForever('auth.dummy-hash.'.config('hashing.bcrypt.rounds'), fn () => Hash::make(Str::random(32)));
     }
 
     public function login(Request $request)
@@ -54,9 +78,10 @@ class AuthController extends Controller
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'], 'device_name' => ['sometimes', 'string', 'max:100']]);
         $user = User::where('email', Str::lower(trim($data['email'])))->first();
-        // A fixed valid hash keeps the missing-account path close to password verification cost.
-        $hash = $user?->password ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
-        if (! Hash::check($data['password'], $hash) || ! $user) {
+        if (! Hash::check($data['password'], $user?->password ?? self::dummyHash()) || ! $user) {
+            $subject = $user ? (string) $user->id : 'unknown:'.substr(hash_hmac('sha256', Str::lower(trim($data['email'])), (string) config('app.key')), 0, 16);
+            Audit::record($user?->id, 'user.login_failed', $subject);
+
             return response()->json(['code' => 'invalid_credentials', 'message' => 'Email or password is incorrect.'], 401);
         }
         if ($user->status !== 'active') {

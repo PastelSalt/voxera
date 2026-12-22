@@ -6,6 +6,7 @@ import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
 import { decryptAnswers, keyVault, unlockBackup } from '../services/cryptoService'
 import { apiRequest } from '../services/api'
+import { downloadBlob } from '../utils/download'
 
 export default function AssessmentResultsPage() {
   const { id } = useParams()
@@ -40,9 +41,22 @@ export default function AssessmentResultsPage() {
     } catch (err) { setError(err.message || 'Decryption failed. No responses were displayed.') }
   }
   const questions = assessment.data?.sections?.flatMap((s) => s.questions) || []
+  const download = async (file) => {
+    setError('')
+    try { downloadBlob(await apiRequest('/v1/assessments/' + id + '/attachments/' + file, { responseType: 'blob' }), rows.data.attachments[file]) }
+    catch (err) { setError(err.message) }
+  }
+  // An upload answer is a list of file ids; show those as downloads and everything else as text.
+  const answer = (value) => {
+    const items = [value].flat()
+    if (!items.some((item) => rows.data?.attachments?.[item])) return items.join(', ')
+    return items.map((item) => <Button key={item} size="small" onClick={() => download(item)}>Download {rows.data.attachments[item]}</Button>)
+  }
   return <CreatorShell title="Results and analytics"><ResourceState resource={summary}>{summary.data && <>
     <Typography variant="h5">Accepted responses {summary.data.accepted_responses_count}</Typography>
-    {summary.data.suppressed ? <Alert severity="info">Results are suppressed until the minimum group size is reached.</Alert> : <>
+    {summary.data.suppressed ? <Alert severity="info">{summary.data.withheld === 'open'
+      ? 'Answers and totals appear after the assessment closes. Watching them change would show who answered what.'
+      : 'Results stay hidden because fewer than ' + summary.data.min_group_size + ' people answered.'}</Alert> : <>
       {summary.data.e2ee_locked && <Alert severity="info">Encrypted answers can only be decrypted in this browser with the matching key.</Alert>}
       {Object.entries(summary.data.distributions || {}).map(([qid, values]) => <Card key={qid}><CardContent>
         <Typography variant="h6">{questions.find((q) => q.id === qid)?.title || qid}</Typography>
@@ -61,7 +75,7 @@ export default function AssessmentResultsPage() {
           <Button onClick={decrypt}>Decrypt this page</Button>
         </Stack>}
         {(summary.data.e2ee_locked ? decoded : rows.data.data.map((r) => r.payload_json)).map((payload, i) => <Card key={i}><CardContent>
-          {Object.entries(payload).map(([qid, value]) => <Typography key={qid}>{questions.find((q) => q.id === qid)?.title || qid} · {String(value)}</Typography>)}
+          {Object.entries(payload).map(([qid, value]) => <Typography key={qid} component="div">{questions.find((q) => q.id === qid)?.title || qid} · {answer(value)}</Typography>)}
         </CardContent></Card>)}
       </>}</ResourceState>}
     </>}

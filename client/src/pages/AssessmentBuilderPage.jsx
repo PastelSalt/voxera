@@ -41,6 +41,8 @@ function Editor({ initial }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const locked = draft.status !== 'draft'
+  // People agreed to these settings when they answered.
+  const answered = (draft.accepted_responses_count || 0) > 0
   const [bankPage, setBankPage] = useState(1)
   const bank = useResource('/v1/questions?page=' + bankPage)
   useEffect(() => {
@@ -92,7 +94,7 @@ function Editor({ initial }) {
       }
       setMessage(publish ? 'Assessment published or scheduled.' : 'Draft saved.')
     } catch (err) {
-      setError(err.status === 409 ? 'This assessment changed elsewhere. Your edits remain here. Copy them before reloading the latest version.' : err.message)
+      setError(err.status === 409 ? 'Not saved: the assessment changed elsewhere, or a setting is fixed because people have answered. Your edits remain here. Copy them before reloading.' : err.message)
     } finally { setBusy(false) }
   }
   return <Stack spacing={2}>
@@ -104,6 +106,7 @@ function Editor({ initial }) {
     {!locked && <Button component="label">Import draft backup<input hidden type="file" accept=".json,application/json" onChange={(e) => restore(e.target.files?.[0])} /></Button>}
     {message && <Alert severity="success">{message}</Alert>}
     {locked && <Alert severity="info">Structure is locked after publication.</Alert>}
+    {answered && <Alert severity="info">People have answered, so the consent notice, scoring, retention period and start time are fixed. The end time can only move later.</Alert>}
     <Stack direction="row" flexWrap="wrap" gap={1}>
       <Button component={RouterLink} to={'/assessments/' + draft.id + '/preview'} disabled={dirty}>Preview saved version</Button>
       <Button variant="outlined" disabled={busy || !dirty} onClick={() => save()}>Save changes</Button>
@@ -112,11 +115,12 @@ function Editor({ initial }) {
     <Card><CardContent><Stack spacing={2}>
       <TextField label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} />
       <TextField label="Description" multiline value={draft.description || ''} onChange={(e) => set('description', e.target.value)} />
-      <TextField label="Consent notice" multiline value={draft.configuration.consent_notice || ''} onChange={(e) => config('consent_notice', e.target.value)} />
+      <TextField label="Consent notice" disabled={answered} multiline value={draft.configuration.consent_notice || ''} onChange={(e) => config('consent_notice', e.target.value)} />
       <TextField select label="Privacy mode" disabled={locked} value={draft.participation_mode} onChange={(e) => set('participation_mode', e.target.value)}>{['fully_anonymous', 'anonymous_visible_membership'].map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>
-      {['response_capacity', 'participant_capacity', 'min_group_size', 'retention_days'].map((key) => <TextField key={key} type="number" label={key.replaceAll('_', ' ')} value={draft.configuration[key] ?? ''} onChange={(e) => config(key, e.target.value ? Number(e.target.value) : null)} />)}
-      {['e2ee_enabled', 'scoring_enabled'].map((key) => <TextField key={key} select label={key.replaceAll('_', ' ')} disabled={locked || (key === 'e2ee_enabled' && !e2eeEnabled)} value={draft.configuration[key] ? 'yes' : 'no'} onChange={(e) => config(key, e.target.value === 'yes')}><MenuItem value="no">Off</MenuItem><MenuItem value="yes">On</MenuItem></TextField>)}
-      {['starts_at', 'ends_at'].map((key) => <TextField key={key} type="datetime-local" label={key.replaceAll('_', ' ')} value={draft[key]} onChange={(e) => set(key, e.target.value)} InputLabelProps={{ shrink: true }} />)}
+      {['response_capacity', 'participant_capacity', 'min_group_size', 'retention_days'].map((key) => <TextField key={key} type="number" disabled={answered && key === 'retention_days'} label={key.replaceAll('_', ' ')} value={draft.configuration[key] ?? ''} onChange={(e) => config(key, e.target.value ? Number(e.target.value) : null)} />)}
+      <TextField select label="email receipts" disabled={locked} value={draft.configuration.allow_email_receipt ? 'yes' : 'no'} onChange={(e) => config('allow_email_receipt', e.target.value === 'yes')}><MenuItem value="no">Off</MenuItem><MenuItem value="yes">On</MenuItem></TextField>
+      {['e2ee_enabled', 'scoring_enabled'].map((key) => <TextField key={key} select label={key.replaceAll('_', ' ')} disabled={locked || answered || (key === 'e2ee_enabled' && !e2eeEnabled)} value={draft.configuration[key] ? 'yes' : 'no'} onChange={(e) => config(key, e.target.value === 'yes')}><MenuItem value="no">Off</MenuItem><MenuItem value="yes">On</MenuItem></TextField>)}
+      {['starts_at', 'ends_at'].map((key) => <TextField key={key} type="datetime-local" disabled={answered && key === 'starts_at'} label={key.replaceAll('_', ' ')} value={draft[key]} onChange={(e) => set(key, e.target.value)} InputLabelProps={{ shrink: true }} />)}
     </Stack></CardContent></Card>
     {draft.sections.map((section, si) => <Card key={section.id}><CardContent><Stack spacing={2}>
       <TextField label="Section title" disabled={locked} value={section.title} onChange={(e) => change((v) => { v.sections[si].title = e.target.value; return v })} />

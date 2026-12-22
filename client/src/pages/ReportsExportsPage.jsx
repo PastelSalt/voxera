@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import AssessmentPicker from '../components/AssessmentPicker'
 import CreatorShell from '../components/CreatorShell'
 import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
@@ -22,7 +23,7 @@ function Reports({ id }) {
     catch (err) { setError(err.message) }
   }
   if (privacy.loading || privacy.error) return <ResourceState resource={privacy} />
-  if (privacy.data?.suppressed || privacy.data?.e2ee_locked) return <Alert severity="info">Server exports are unavailable for suppressed or encrypted results.</Alert>
+  if (privacy.data?.suppressed || privacy.data?.e2ee_locked) return <Alert severity="info">Exports open after the assessment closes, once enough people have answered. Encrypted answers are never exported by the server.</Alert>
   return <Stack spacing={2}>
     {error && <Alert severity="error">{error}</Alert>}{notice && <Alert severity="info">{notice}</Alert>}
     <TextField select label="Format" value={format} onChange={(e) => setFormat(e.target.value)}>{['csv', 'xlsx', 'pdf', 'json_codebook'].map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>
@@ -33,12 +34,21 @@ function Reports({ id }) {
     </CardContent></Card>)}</ResourceState>
   </Stack>
 }
+function Recent({ onOpen }) {
+  const reports = useResource('/v1/reports')
+  return <Stack spacing={1}><Typography variant="h6">Recent exports</Typography>
+    <ResourceState resource={reports}>{reports.data && (reports.data.length === 0 ? <Typography color="text.secondary">No exports yet.</Typography>
+      : reports.data.map((r) => <Card key={r.id}><CardContent>
+        <Typography>{r.assessment_title} · {r.format} · {r.status}</Typography>
+        <Button onClick={() => onOpen({ id: r.assessment_id, title: r.assessment_title })}>Open</Button>
+      </CardContent></Card>))}</ResourceState>
+  </Stack>
+}
 export default function ReportsExportsPage() {
   const { id } = useParams()
-  const [selected, setSelected] = useState('')
-  const [active, setActive] = useState('')
+  const [selected, setSelected] = useState(null)
   return <CreatorShell title="Reports and exports">{id ? <Reports id={id} /> : <Stack spacing={2}>
-    <TextField label="Assessment ID" value={selected} onChange={(e) => setSelected(e.target.value)} />
-    <Button onClick={() => setActive(selected.trim())}>Open reports</Button>{active && <Reports key={active} id={active} />}
+    <AssessmentPicker label="Assessment" value={selected} onChange={setSelected} />
+    {selected ? <Reports key={selected.id} id={selected.id} /> : <Recent onOpen={setSelected} />}
   </Stack>}</CreatorShell>
 }

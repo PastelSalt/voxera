@@ -7,6 +7,7 @@ use App\Jobs\BroadcastLiveSnapshot;
 use App\Jobs\DeliverSubmissionReceipt;
 use App\Modules\Assessments\Models\Assessment;
 use App\Modules\Assessments\Services\AnswerValidator;
+use App\Modules\Assessments\Services\CoarseClock;
 use App\Modules\Assessments\Services\WeightedScoring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -47,7 +48,7 @@ class PublicAssessmentController extends Controller
             'status' => $status === 'published' ? 'open' : $status, 'participation_mode' => $item->participation_mode, 'starts_at' => $item->starts_at, 'ends_at' => $item->ends_at,
             'consent_notice' => $config->consent_notice, 'e2ee_enabled' => $config->e2ee_enabled,
             'encryption_public_key' => $config->encryption_public_key, 'key_version' => $config->encryption_key_version,
-            'requires_credential' => $item->participation_mode !== 'fully_anonymous' || $item->issued_credentials_count > 0,
+            'requires_credential' => $item->requiresCredential(),
             'sections' => $sections]);
     }
 
@@ -60,27 +61,27 @@ class PublicAssessmentController extends Controller
 
         return DB::transaction(function () use ($request, $slug, $key, $payload, $payloadHash, $liveSessionId) {
             $item = Assessment::where('slug', $slug)->lockForUpdate()->firstOrFail();
+            // Automatic timestamps would record the exact moment this person answered.
+            $item->timestamps = false;
+            $bucket = CoarseClock::quarterHour();
             abort_if($item->execution_mode === 'live' && ! $liveSessionId, 409);
             $prior = DB::table('idempotency_keys')->where('assessment_id', $item->id)->where('key_hash', hash('sha256', $key))->first();
             if ($prior) {
                 abort_unless(hash_equals($prior->payload_hash, $payloadHash), 409);
 
-                return response()->json(['reference_code' => $prior->reference_code, 'replayed' => true]);
+                return response()->json(['reference_code' => $prior->reference_code, 'replayed' => true,
+                    'receipt_available' => (bool) $item->configuration->allow_email_receipt]);
             }
             $config = $item->configuration;
             if ($item->status === 'scheduled' && $item->starts_at && ! $item->starts_at->isFuture() && ! $item->ends_at?->isPast()) {
-                $item->update(['status' => 'published']);
+                $item->forceFill(['status' => 'published', 'updated_at' => $bucket])->save();
             }
             abort_if($item->status !== 'published' || $item->starts_at?->isFuture() || $item->ends_at?->isPast(), 409);
             abort_if($config->response_capacity !== null && $item->accepted_responses_count >= $config->response_capacity, 409);
-            $requiresToken = $item->participation_mode !== 'fully_anonymous' || $item->issued_credentials_count > 0;
-            if ($requiresToken) {
+            if ($item->requiresCredential()) {
                 $token = $request->attributes->get('submission_token');
                 abort_unless($token, 401);
-                $consumed = DB::table('unlinked_submission_tokens')->where('assessment_id', $item->id)
-                    ->where('token_hash', ParticipationController::credentialHash($token))->whereNull('consumed_at')
-                    ->where('expires_at', '>', now())->update(['consumed_at' => now()]);
-                abort_unless($consumed, 409);
+                $this->redeem($item->id, $token);
             }
             if ($config->e2ee_enabled) {
                 $envelope = $payload['encrypted_payload'] ?? null;
@@ -97,34 +98,50 @@ class PublicAssessmentController extends Controller
                 $request->validate(['answers' => ['required', 'array']]);
                 $stored = app(AnswerValidator::class)->validate($item, $payload['answers']);
             }
-            $now = now();
             $score = ! $config->e2ee_enabled && $config->scoring_enabled
                 ? app(WeightedScoring::class)->score($item->load('questions')->loadMissing('configuration'), $stored)['overall'] : null;
-            $bucket = $item->participation_mode === 'identified' ? $now : $now->copy()->minute(intdiv($now->minute, 15) * 15)->second(0)->microsecond(0);
+            // Answers are dated to the day only, so their time cannot be matched with a roster change.
+            $day = $bucket->copy()->startOfDay();
             DB::table('encrypted_responses')->insert(['id' => (string) Str::uuid(), 'assessment_id' => $item->id,
                 'respondent_user_id' => null, 'is_encrypted' => $config->e2ee_enabled,
                 'encryption_key_version' => $config->e2ee_enabled ? $config->encryption_key_version : null,
-                'payload_json' => json_encode($stored, JSON_THROW_ON_ERROR), 'score_total' => $score, 'submitted_at' => $bucket]);
+                'payload_json' => json_encode($stored, JSON_THROW_ON_ERROR), 'score_total' => $score, 'submitted_at' => $day]);
             $reference = strtoupper(Str::random(24));
             DB::table('submission_receipts')->insert(['id' => (string) Str::uuid(), 'assessment_id' => $item->id,
-                'reference_code' => $reference, 'submitted_at' => $bucket, 'receipt_requested' => false]);
+                'reference_code' => $reference, 'submitted_at' => $day, 'receipt_requested' => false]);
             DB::table('idempotency_keys')->insert(['id' => (string) Str::uuid(), 'assessment_id' => $item->id,
                 'key_hash' => hash('sha256', $key), 'payload_hash' => $payloadHash, 'reference_code' => $reference,
-                'created_at' => $now, 'expires_at' => $now->copy()->addHours(72)]);
+                'created_at' => $bucket, 'expires_at' => $bucket->copy()->addHours(72)]);
             $count = $item->accepted_responses_count + 1;
-            $item->update(['accepted_responses_count' => $count, 'version' => $item->version + 1,
+            $item->forceFill(['accepted_responses_count' => $count, 'version' => $item->version + 1, 'updated_at' => $bucket,
                 'status' => $config->response_capacity !== null && $count >= $config->response_capacity ? 'closed' : 'published',
-                'closed_at' => $config->response_capacity !== null && $count >= $config->response_capacity ? $now : null]);
+                'closed_at' => $config->response_capacity !== null && $count >= $config->response_capacity ? $bucket : null])->save();
             if ($liveSessionId) {
                 if ($item->status === 'closed') {
                     DB::table('live_sessions')->where('id', $liveSessionId)->update([
-                        'status' => 'closed', 'timer_ends_at' => null, 'updated_at' => $now]);
+                        'status' => 'closed', 'timer_ends_at' => null, 'updated_at' => $bucket]);
                 }
                 BroadcastLiveSnapshot::schedule($liveSessionId);
             }
 
-            return response()->json(['reference_code' => $reference, 'submitted_at' => $bucket], 201);
+            return response()->json(['reference_code' => $reference, 'submitted_at' => $day,
+                'receipt_available' => (bool) $config->allow_email_receipt], 201);
         });
+    }
+
+    /** Uses up the token and the code behind it, and drops the only link between them. No time is recorded. */
+    private function redeem(string $assessment, string $token): void
+    {
+        $row = DB::table('unlinked_submission_tokens')->where('assessment_id', $assessment)
+            ->where('token_hash', ParticipationController::credentialHash($token))->where('expires_at', '>', now())->lockForUpdate()->first();
+        abort_unless($row, 409);
+        DB::table('unlinked_submission_tokens')->where('id', $row->id)->delete();
+        $credential = DB::table('invitation_credentials')->where('id', $row->invitation_credential_id)->lockForUpdate()->first();
+        abort_unless($credential && $credential->status === 'active', 409);
+        DB::table('invitation_credentials')->where('id', $credential->id)->update(['status' => 'redeemed']);
+        if ($credential->membership_id) {
+            DB::table('assessment_memberships')->where('id', $credential->membership_id)->update(['status' => 'submitted']);
+        }
     }
 
     private function validBytes(mixed $value, int $min, ?int $max = null): bool
@@ -150,7 +167,7 @@ class PublicAssessmentController extends Controller
             $recordId = (string) Str::uuid();
             DB::table('receipt_delivery_records')->insert(['id' => $recordId, 'assessment_id' => $item->id,
                 'reference_code' => $data['reference_code'], 'recipient_email_encrypted' => Crypt::encryptString($data['email']),
-                'status' => 'queued', 'purge_after' => now()->addDay(), 'created_at' => now()]);
+                'status' => 'queued', 'purge_after' => CoarseClock::quarterHour()->addDay(), 'created_at' => CoarseClock::quarterHour()]);
             DeliverSubmissionReceipt::dispatch($recordId)->afterCommit();
         });
 

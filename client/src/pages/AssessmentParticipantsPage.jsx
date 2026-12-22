@@ -26,7 +26,7 @@ export default function AssessmentParticipantsPage() {
     setCodes(result.invitations); setIdentifiers('')
   })
   return <CreatorShell title="Participants"><ResourceState resource={item}>{item.data && <>
-    <Alert severity="info">Invitation codes are shown once. Anonymous response content is kept separate from membership records.</Alert>
+    <Alert severity="info">Invitation codes are shown once, and each stays usable until its holder sends answers. Anonymous response content is kept separate from membership records.</Alert>
     {error && <Alert severity="error">{error}</Alert>}
     <Card><CardContent><Stack spacing={2}>
       {item.data.participation_mode === 'fully_anonymous' ? <TextField label="Number of codes" type="number" value={count} onChange={(e) => setCount(e.target.value)} /> :
@@ -37,7 +37,8 @@ export default function AssessmentParticipantsPage() {
         <Button onClick={() => setCodes([])}>Clear codes</Button></>}
     </Stack></CardContent></Card>
     <Typography variant="h6">Membership roster</Typography>
-    <ResourceState resource={members}>{members.data?.data?.map((m) => <Typography key={m.id}>{m.participant_identifier} · {m.status}</Typography>)}<PageControls data={members.data} onPage={setMemberPage} /></ResourceState>
+    <ResourceState resource={members}>{members.data?.data?.map((m) => <Stack key={m.id} direction="row" spacing={2} alignItems="center"><Typography>{m.participant_identifier} · {m.status}</Typography>
+      {m.status === 'pending' && <Button size="small" disabled={busy} onClick={() => run(async () => setCodes((await assessmentService.action(id, 'memberships/' + m.id + '/reissue', {})).invitations))}>New code</Button>}</Stack>)}<PageControls data={members.data} onPage={setMemberPage} /></ResourceState>
     <Typography variant="h6">Invitations</Typography>
     <ResourceState resource={invites}>{invites.data?.data?.map((c) => <Stack key={c.id} direction="row"><Typography>{c.id} · {c.status}</Typography>
       {c.status === 'active' && <Button disabled={busy} onClick={() => run(() => assessmentService.action(id, 'invitations', { credential_id: c.id }, 'DELETE'))}>Revoke</Button>}</Stack>)}<PageControls data={invites.data} onPage={setInvitePage} /></ResourceState>

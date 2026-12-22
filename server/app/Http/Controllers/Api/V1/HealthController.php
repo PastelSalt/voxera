@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class HealthController extends Controller
 {
     /**
-     * Return basic service and active database driver health metadata.
+     * Return basic service health. `?deep=1` also checks that the database answers.
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -27,7 +27,6 @@ class HealthController extends Controller
             'status' => 'ok',
             'service' => 'voxera-api',
             'version' => '0.1.0',
-            'database' => config('database.default'),
             'timestamp' => now()->utc()->toIso8601String(),
         ]);
     }

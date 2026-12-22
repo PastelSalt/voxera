@@ -1,0 +1,75 @@
+# Blueprint only: nothing has been created from it. Read docs/operations/DEPLOYMENT-CHECKLIST.md first.
+# The services do not share a disk, so uploads and exports must go to object storage (VOXERA_DISK=s3).
+services:
+  - type: web
+    name: voxera-api
+    runtime: docker
+    rootDir: server
+    dockerCommand: web
+    healthCheckPath: /api/v1/health?deep=1
+    # Migrations use Neon's direct connection; the running services use the pooled one.
+    preDeployCommand: sh -c 'DATABASE_URL="$MIGRATION_DATABASE_URL" php artisan migrate --force'
+    envVars:
+      - fromGroup: voxera
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+  - type: worker
+    name: voxera-worker
+    runtime: docker
+    rootDir: server
+    dockerCommand: worker
+    envVars:
+      - fromGroup: voxera
+  - type: worker
+    name: voxera-scheduler
+    runtime: docker
+    rootDir: server
+    dockerCommand: scheduler
+    envVars:
+      - fromGroup: voxera
+  - type: web
+    name: voxera-reverb
+    runtime: docker
+    rootDir: server
+    dockerCommand: reverb
+    envVars:
+      - fromGroup: voxera
+
+envVarGroups:
+  - name: voxera
+    envVars:
+      - { key: APP_ENV, value: production }
+      - { key: APP_DEBUG, value: "false" }
+      - { key: LOG_CHANNEL, value: stderr }
+      - { key: LOG_LEVEL, value: warning }
+      # One JSON object per line, so the host's log search can filter by field.
+      - { key: LOG_STDERR_FORMATTER, value: Monolog\Formatter\JsonFormatter }
+      - { key: DB_CONNECTION, value: pgsql }
+      - { key: QUEUE_CONNECTION, value: database }
+      - { key: CACHE_STORE, value: database }
+      - { key: SESSION_DRIVER, value: database }
+      - { key: BROADCAST_CONNECTION, value: reverb }
+      - { key: VOXERA_DISK, value: s3 }
+      - { key: TRUSTED_PROXIES, value: "*" }
+      - { key: APP_KEY, sync: false }
+      - { key: APP_URL, sync: false }
+      - { key: FRONTEND_URL, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: AWS_ACCESS_KEY_ID, sync: false }
+      - { key: AWS_SECRET_ACCESS_KEY, sync: false }
+      - { key: AWS_DEFAULT_REGION, sync: false }
+      - { key: AWS_BUCKET, sync: false }
+      - { key: AWS_ENDPOINT, sync: false }
+      - { key: MAIL_MAILER, value: smtp }
+      - { key: MAIL_HOST, sync: false }
+      - { key: MAIL_PORT, sync: false }
+      - { key: MAIL_USERNAME, sync: false }
+      - { key: MAIL_PASSWORD, sync: false }
+      - { key: MAIL_FROM_ADDRESS, sync: false }
+      - { key: REVERB_APP_ID, sync: false }
+      - { key: REVERB_APP_KEY, sync: false }
+      - { key: REVERB_APP_SECRET, sync: false }
+      - { key: REVERB_HOST, sync: false }
+      - { key: REVERB_PORT, value: "443" }
+      - { key: REVERB_SCHEME, value: https }
+      - { key: REVERB_ALLOWED_ORIGINS, sync: false }

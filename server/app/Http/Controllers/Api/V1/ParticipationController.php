@@ -28,13 +28,13 @@ class ParticipationController extends Controller
         $this->owned($request, $id);
         $query = DB::table('assessment_memberships')->where('assessment_id', $id);
         if ($request->filled('q')) {
-            $query->where('participant_identifier', 'like', '%'.$request->string('q').'%');
+            $query->whereLike('participant_identifier', '%'.$request->string('q').'%');
         }
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
         }
 
-        return response()->json($query->select(['id', 'participant_identifier', 'display_label', 'status', 'invited_at', 'submitted_bucket_at'])->orderBy('participant_identifier')->paginate(50));
+        return response()->json($query->select(['id', 'participant_identifier', 'display_label', 'status', 'invited_at'])->orderBy('participant_identifier')->paginate(50));
     }
 
     public function issue(Request $request, string $id, bool $anonymous = false)
@@ -65,15 +65,39 @@ class ParticipationController extends Controller
                         'participant_identifier' => $identifier, 'display_label' => $row['display_label'] ?? null,
                         'status' => 'pending', 'invited_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
                 }
-                $code = Str::random(48);
-                $credentialId = (string) Str::uuid();
-                DB::table('invitation_credentials')->insert(['id' => $credentialId, 'assessment_id' => $id, 'membership_id' => $membership,
-                    'credential_hash' => self::credentialHash($code), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
-                $codes[] = ['credential_id' => $credentialId, 'credential_code' => $code, 'membership_id' => $membership];
+                $codes[] = $this->newCredential($id, $membership);
             }
             $locked->increment('issued_credentials_count', $count);
 
             return response()->json(['invitations' => $codes], 201);
+        });
+    }
+
+    /** The code is returned once; only its hash is kept. */
+    private function newCredential(string $assessment, ?string $membership): array
+    {
+        $code = Str::random(48);
+        $id = (string) Str::uuid();
+        DB::table('invitation_credentials')->insert(['id' => $id, 'assessment_id' => $assessment, 'membership_id' => $membership,
+            'credential_hash' => self::credentialHash($code), 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+
+        return ['credential_id' => $id, 'credential_code' => $code, 'membership_id' => $membership];
+    }
+
+    public function reissue(Request $request, string $id, string $member)
+    {
+        $this->owned($request, $id);
+
+        return DB::transaction(function () use ($id, $member) {
+            Assessment::whereKey($id)->lockForUpdate()->firstOrFail();
+            $membership = DB::table('assessment_memberships')->where('assessment_id', $id)->where('id', $member)->first();
+            abort_unless($membership, 404);
+            abort_if($membership->status === 'submitted', 409);
+            $old = DB::table('invitation_credentials')->where('membership_id', $member)->where('status', 'active')->pluck('id');
+            DB::table('unlinked_submission_tokens')->whereIn('invitation_credential_id', $old)->delete();
+            DB::table('invitation_credentials')->whereIn('id', $old)->update(['status' => 'revoked', 'revoked_at' => now(), 'updated_at' => now()]);
+
+            return response()->json(['invitations' => [$this->newCredential($id, $member)]], 201);
         });
     }
 
@@ -88,9 +112,13 @@ class ParticipationController extends Controller
     {
         $this->owned($request, $id);
         $request->validate(['credential_id' => ['required', 'uuid']]);
-        $updated = DB::table('invitation_credentials')->where('assessment_id', $id)->where('id', $request->input('credential_id'))
-            ->where('status', 'active')->update(['status' => 'revoked', 'revoked_at' => now(), 'updated_at' => now()]);
-        abort_unless($updated, 409);
+        DB::transaction(function () use ($request, $id) {
+            Assessment::whereKey($id)->lockForUpdate()->firstOrFail();
+            $updated = DB::table('invitation_credentials')->where('assessment_id', $id)->where('id', $request->input('credential_id'))
+                ->where('status', 'active')->update(['status' => 'revoked', 'revoked_at' => now(), 'updated_at' => now()]);
+            abort_unless($updated, 409);
+            DB::table('unlinked_submission_tokens')->where('invitation_credential_id', $request->input('credential_id'))->delete();
+        });
 
         return response()->noContent();
     }
@@ -107,14 +135,12 @@ class ParticipationController extends Controller
             abort_unless($credential, 401);
             abort_if($credential->status === 'revoked' || ($credential->expires_at && now()->greaterThan($credential->expires_at)), 410);
             abort_if($credential->status !== 'active', 409);
+            // The code stays usable until answers are submitted, and only the newest token works. Nothing is
+            // written to the code or the roster here, so verifying does not record when someone took part.
             $token = Str::random(64);
+            DB::table('unlinked_submission_tokens')->where('invitation_credential_id', $credential->id)->delete();
             DB::table('unlinked_submission_tokens')->insert(['id' => (string) Str::uuid(), 'assessment_id' => $item->id,
-                'token_hash' => self::credentialHash($token), 'expires_at' => now()->addMinutes(30)]);
-            DB::table('invitation_credentials')->where('id', $credential->id)->update(['status' => 'redeemed', 'redeemed_at' => now(), 'updated_at' => now()]);
-            if ($credential->membership_id) {
-                $bucket = now()->minute(intdiv(now()->minute, 15) * 15)->second(0)->microsecond(0);
-                DB::table('assessment_memberships')->where('id', $credential->membership_id)->update(['status' => 'submitted', 'submitted_bucket_at' => $bucket, 'updated_at' => $bucket]);
-            }
+                'invitation_credential_id' => $credential->id, 'token_hash' => self::credentialHash($token), 'expires_at' => now()->addMinutes(30)]);
 
             return response()->json(['submission_token' => $token, 'expires_at' => now()->addMinutes(30)]);
         });

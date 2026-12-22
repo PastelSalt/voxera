@@ -51,17 +51,39 @@ class SubmissionConcurrencyTest extends TestCase
         $this->assertSame(1, DB::table('encrypted_responses')->where('assessment_id', $id)->count());
     }
 
-    public function test_an_invitation_code_is_redeemed_once(): void
+    public function test_verifying_one_code_many_times_leaves_one_token(): void
     {
         [$id, $slug] = $this->publishedAssessment();
-        $code = $this->postJson("/api/v1/assessments/$id/invitations", ['count' => 1])
-            ->assertCreated()->json('invitations.0.credential_code');
+        $code = $this->invitationCode($id);
         $verify = ['uri' => "/api/v1/public/assessments/$slug/verify", 'headers' => [], 'body' => ['credential_code' => $code]];
 
         $results = $this->race($id, array_fill(0, 4, $verify));
 
-        $this->assertStatuses([200, 409, 409, 409], $results);
+        $this->assertStatuses([200, 200, 200, 200], $results);
         $this->assertSame(1, DB::table('unlinked_submission_tokens')->where('assessment_id', $id)->count());
+    }
+
+    public function test_one_token_submits_once(): void
+    {
+        [$id, $slug, $question] = $this->publishedAssessment();
+        $token = $this->postJson("/api/v1/public/assessments/$slug/verify", ['credential_code' => $this->invitationCode($id)])
+            ->assertOk()->json('submission_token');
+
+        $results = $this->race($id, array_map(function () use ($slug, $question, $token) {
+            $request = $this->submission($slug, $question, (string) Str::uuid());
+            $request['headers']['Authorization'] = 'Bearer '.$token;
+
+            return $request;
+        }, range(1, 4)));
+
+        $this->assertStatuses([201, 409, 409, 409], $results);
+        $this->assertSame(1, DB::table('encrypted_responses')->where('assessment_id', $id)->count());
+    }
+
+    private function invitationCode(string $assessment): string
+    {
+        return $this->postJson("/api/v1/assessments/$assessment/invitations", ['count' => 1])
+            ->assertCreated()->json('invitations.0.credential_code');
     }
 
     /** @return array{string, string, string} assessment id, slug, question id */

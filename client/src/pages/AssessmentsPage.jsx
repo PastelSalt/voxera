@@ -16,10 +16,10 @@ export default function AssessmentsPage() {
   }
   return <CreatorShell title="My Assessments" subtitle="Search and manage your assessment workspace">
     <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} flexWrap="wrap" gap={1}>
         <TextField label="Search assessments" value={params.get('q') || ''} onChange={(e) => change('q', e.target.value)} />
         {[['status', ['all', 'draft', 'scheduled', 'published', 'closed', 'archived']], ['mode', ['all', 'identified', 'anonymous_visible_membership', 'fully_anonymous']], ['sort', ['newest', 'responses', 'title', 'closing']]].map(([key, values]) =>
-          <TextField key={key} select label={key} value={params.get(key) || values[0]} onChange={(e) => change(key, e.target.value)}>{values.map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}</TextField>)}
+          <TextField key={key} select label={key} sx={{ minWidth: 150 }} value={params.get(key) || values[0]} onChange={(e) => change(key, e.target.value)}>{values.map((v) => <MenuItem key={v} value={v}>{v.replaceAll('_', ' ')}</MenuItem>)}</TextField>)}
         <Button component={RouterLink} to="/assessments/new">Create assessment</Button>
       </Stack>
       <ResourceState resource={resource}>

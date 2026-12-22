@@ -5,7 +5,7 @@ import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import QuestionRenderer from '../components/participant/QuestionRenderer'
 import { useResource } from '../hooks/useResource'
-import { clearParticipation, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
+import { clearParticipation, participation, publicAssessmentService, saveParticipation, visibleQuestions } from '../services/publicAssessmentService'
 import { e2eeEnabled } from '../services/features'
 function Session({ code, assessment }) {
   const session = participation('live:' + code)
@@ -25,15 +25,15 @@ function Session({ code, assessment }) {
   return <Stack spacing={2}><Typography variant="h5">{assessment.title}</Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {session.result ? <Alert severity="success">Submitted. Reference {session.result.reference_code}</Alert> : !session.consent ?
-      <><Alert severity="info">{assessment.consent_notice}</Alert><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; redraw((n) => n + 1) }} /></> :
+      <><Alert severity="info">{assessment.consent_notice}</Alert><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; saveParticipation(session); redraw((n) => n + 1) }} /></> :
       assessment.requires_credential && !session.token ? <>
         <TextField label="Invitation code" value={invitation} onChange={(e) => setInvitation(e.target.value)} />
-        <Button disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; redraw((n) => n + 1) })}>Verify</Button>
+        <Button disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; saveParticipation(session); redraw((n) => n + 1) })}>Verify</Button>
       </> : <>
         {visibleQuestions(assessment, session.answers).map((q) => <Stack key={q.id}><Typography fontWeight={700}>{q.title}</Typography>
           <QuestionRenderer question={q} value={session.answers[q.id]} disabled={Boolean(session.payload)}
-            onUpload={!assessment.e2ee_enabled ? (file) => publicAssessmentService.upload(assessment.slug, file) : undefined}
-            onChange={(v) => { session.answers[q.id] = v; const ids = new Set(visibleQuestions(assessment, session.answers).map((x) => x.id)); Object.keys(session.answers).forEach((id) => { if (!ids.has(id)) delete session.answers[id] }); redraw((n) => n + 1) }} />
+            onUpload={!assessment.e2ee_enabled ? (file) => publicAssessmentService.upload(assessment.slug, file, session.token) : undefined}
+            onChange={(v) => { session.answers[q.id] = v; const ids = new Set(visibleQuestions(assessment, session.answers).map((x) => x.id)); Object.keys(session.answers).forEach((id) => { if (!ids.has(id)) delete session.answers[id] }); saveParticipation(session); redraw((n) => n + 1) }} />
         </Stack>)}
         <Button variant="contained" disabled={busy} onClick={submit}>Submit or retry</Button>
       </>}

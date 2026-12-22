@@ -56,6 +56,7 @@ class BackendModulesTest extends TestCase
         for ($i = 0; $i < 4; $i++) {
             $this->postJson("/api/v1/public/assessments/$slug/submit", ['answers' => [$q => 3]], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
         }
+        $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         $this->getJson("/api/v1/assessments/$id/analytics")->assertOk()->assertJsonPath('suppressed', false);
         $report = $this->postJson("/api/v1/assessments/$id/exports", ['format' => 'csv'])->assertStatus(202)->json('report_id');
         Queue::assertPushed(GenerateAssessmentReport::class);
@@ -84,7 +85,7 @@ class BackendModulesTest extends TestCase
     {
         Queue::fake();
         $this->creator();
-        [$id, $slug, $q] = $this->assessment('identified', 'live');
+        [$id, $slug, $q] = $this->assessment('fully_anonymous', 'live');
         $event = $this->postJson('/api/v1/events', ['title' => 'Conference'])->assertCreated()->json('id');
         $session = $this->postJson("/api/v1/events/$event/sessions", ['assessment_id' => $id, 'title' => 'Talk'])
             ->assertCreated()->json();
@@ -106,7 +107,8 @@ class BackendModulesTest extends TestCase
         Queue::fake();
         $this->creator();
         $key = random_bytes(32);
-        $this->postJson('/api/v1/settings/keys', ['public_key_b64' => base64_encode($key), 'fingerprint' => hash('sha256', $key)])->assertCreated();
+        $this->postJson('/api/v1/settings/keys', ['public_key_b64' => base64_encode($key), 'fingerprint' => hash('sha256', $key),
+            'current_password' => 'password'])->assertCreated();
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Encrypted', 'participation_mode' => 'fully_anonymous'])->assertCreated()->json('id');
         $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['e2ee_enabled' => true, 'consent_notice' => 'Consent']])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [
@@ -130,7 +132,8 @@ class BackendModulesTest extends TestCase
         Queue::fake();
         Storage::fake('local');
         $this->creator();
-        [$id] = $this->assessment('identified');
+        [$id] = $this->assessment();
+        $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         foreach (['pdf', 'xlsx', 'json_codebook'] as $format) {
             $report = $this->postJson("/api/v1/assessments/$id/exports", ['format' => $format])->assertStatus(202)->json('report_id');
             (new GenerateAssessmentReport($report))->handle(app(ResultPrivacy::class));
@@ -148,22 +151,24 @@ class BackendModulesTest extends TestCase
         Storage::fake('local');
         $this->creator();
         $bank = $this->postJson('/api/v1/questions', ['title' => 'Upload', 'question_type' => 'file_attachment'])->assertCreated()->json('id');
-        $id = $this->postJson('/api/v1/assessments', ['title' => 'Evidence', 'participation_mode' => 'identified'])->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Consent']])->assertOk();
+        $id = $this->postJson('/api/v1/assessments', ['title' => 'Evidence', 'participation_mode' => 'anonymous_visible_membership'])->assertCreated()->json('id');
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Consent', 'min_group_size' => 1]])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [['title' => 'Section',
             'questions' => [['title' => 'Upload', 'question_type' => 'file_attachment', 'source_question_id' => $bank, 'required' => true]]]]])->assertOk();
         $this->deleteJson("/api/v1/questions/$bank")->assertStatus(409);
         $slug = $this->postJson("/api/v1/assessments/$id/publish")->assertOk()->json('slug');
         $url = "/api/v1/public/assessments/$slug";
-        $this->postJson("$url/attachments", ['file' => UploadedFile::fake()->createWithContent('fake.jpg', 'not an image')])->assertStatus(415);
         $file = UploadedFile::fake()->createWithContent('document.pdf', "%PDF-1.4\nTest document\n%%EOF");
-        $attachment = $this->postJson("$url/attachments", ['file' => $file])->assertCreated()->json('attachment_id');
-        $question = DB::table('assessment_questions')->where('assessment_id', $id)->value('id');
         $code = $this->postJson("/api/v1/assessments/$id/memberships", ['memberships' => [['participant_identifier' => 'participant']]])
             ->assertCreated()->json('invitations.0.credential_code');
         $token = $this->postJson("$url/verify", ['credential_code' => $code])->assertOk()->json('submission_token');
+        $this->postJson("$url/attachments", ['file' => UploadedFile::fake()->createWithContent('fake.jpg', 'not an image')],
+            ['Authorization' => 'Bearer '.$token])->assertStatus(415);
+        $attachment = $this->postJson("$url/attachments", ['file' => $file], ['Authorization' => 'Bearer '.$token])->assertCreated()->json('attachment_id');
+        $question = DB::table('assessment_questions')->where('assessment_id', $id)->value('id');
         $this->postJson("$url/submit", ['answers' => [$question => [$attachment]]],
             ['Idempotency-Key' => (string) Str::uuid(), 'Authorization' => 'Bearer '.$token])->assertCreated();
+        $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         $this->get("/api/v1/assessments/$id/attachments/$attachment")->assertOk();
     }
 

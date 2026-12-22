@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 $uuid = '[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}';
 Route::pattern('id', $uuid);
 Route::pattern('attachment', $uuid);
+Route::pattern('member', $uuid);
 
 Route::get('/health', HealthController::class);
 Route::post('/broadcasting/auth', fn (Request $request) => Broadcast::auth($request))
@@ -62,6 +63,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('{id}/duplicate', [AssessmentController::class, 'duplicate']);
         Route::get('{id}/memberships', [ParticipationController::class, 'memberships']);
         Route::post('{id}/memberships', [ParticipationController::class, 'issue']);
+        Route::post('{id}/memberships/{member}/reissue', [ParticipationController::class, 'reissue']);
         Route::get('{id}/invitations', [ParticipationController::class, 'invitations']);
         Route::post('{id}/invitations', fn (Request $request, string $id, ParticipationController $controller) => $controller->issue($request, $id, true));
         Route::delete('{id}/invitations', [ParticipationController::class, 'revoke']);
@@ -85,6 +87,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('questions', [TemplateController::class, 'storeQuestion']);
         Route::patch('questions/{id}', [TemplateController::class, 'updateQuestion']);
         Route::delete('questions/{id}', [TemplateController::class, 'deleteQuestion']);
+        Route::get('reports', [ResultsController::class, 'mine']);
         Route::get('reports/{id}/download', [ResultsController::class, 'download']);
         Route::get('events', [LiveController::class, 'events']);
         Route::post('events', [LiveController::class, 'store']);
@@ -95,6 +98,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('sessions/{id}/activate', [LiveController::class, 'activate']);
         Route::post('sessions/{id}/close', [LiveController::class, 'close']);
         Route::get('sessions/{id}/state', [LiveController::class, 'state']);
+        Route::get('organizations', [GovernanceController::class, 'organizations']);
         Route::post('organizations', [GovernanceController::class, 'createOrganization']);
         Route::get('organizations/{id}/members', [GovernanceController::class, 'members']);
         Route::post('organizations/{id}/members', [GovernanceController::class, 'addMember']);

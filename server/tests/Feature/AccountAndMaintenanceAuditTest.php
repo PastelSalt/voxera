@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\QueuedResetPassword;
 use Database\Seeders\DemoDataSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -26,14 +26,15 @@ class AccountAndMaintenanceAuditTest extends TestCase
         $registered = $this->postJson('/api/v1/auth/register', [
             'name' => 'Audit Creator', 'email' => 'audit@example.test',
             'password' => 'OriginalPass123!', 'password_confirmation' => 'OriginalPass123!',
-        ])->assertCreated()->json();
+        ])->assertAccepted();
         $this->assertNotNull($verification);
+        $registered = $this->postJson('/api/v1/auth/login', ['email' => 'audit@example.test', 'password' => 'OriginalPass123!'])->assertOk()->json();
         $this->postJson('/api/v1/auth/email/verify/'.$verification)->assertOk();
         $this->postJson('/api/v1/auth/email/verify/'.$verification)->assertGone();
         $this->postJson('/api/v1/auth/password/forgot', ['email' => 'audit@example.test'])->assertAccepted();
         $user = User::where('email', 'audit@example.test')->firstOrFail();
         $reset = null;
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use (&$reset) {
+        Notification::assertSentTo($user, QueuedResetPassword::class, function ($notification) use (&$reset) {
             $reset = $notification->token;
 
             return true;

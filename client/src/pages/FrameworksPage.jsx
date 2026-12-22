@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import OrganizationSelect from '../components/OrganizationSelect'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import { useResource } from '../hooks/useResource'
@@ -27,7 +28,7 @@ export default function FrameworksPage() {
     {error && <Alert severity="error">{error}</Alert>}
     <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
     <TextField label="Code" value={code} onChange={(e) => setCode(e.target.value)} />
-    <TextField label="Organization ID, if applicable" value={org} onChange={(e) => setOrg(e.target.value)} />
+    <OrganizationSelect label="Share with an organization" emptyLabel="Only me" value={org} onChange={setOrg} />
     <TextField label="Criteria JSON" multiline value={criteria} onChange={(e) => setCriteria(e.target.value)} />
     <Button disabled={!name || !code} onClick={save}>Save framework</Button>
     <ResourceState resource={resource}>{resource.data?.data?.map((f) => <Card key={f.id}><CardContent><Typography>{f.name} · {f.code}</Typography>

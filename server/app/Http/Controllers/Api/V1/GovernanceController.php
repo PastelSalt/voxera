@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Assessments\Models\Assessment;
 use App\Modules\Assessments\Services\Audit;
+use App\Modules\Assessments\Services\CreatorShutdown;
 use App\Modules\Assessments\Services\OrganizationSafety;
 use App\Modules\Assessments\Services\TemplateAccess;
 use Illuminate\Http\Request;
@@ -19,6 +20,13 @@ class GovernanceController extends Controller
     {
         abort_unless(DB::table('organization_members')->where('organization_id', $id)
             ->where('user_id', $request->user()->id)->where('org_role', 'org_admin')->where('status', 'active')->exists(), 403);
+    }
+
+    public function organizations(Request $request)
+    {
+        return response()->json(DB::table('organizations')->join('organization_members', 'organization_members.organization_id', '=', 'organizations.id')
+            ->where('organization_members.user_id', $request->user()->id)->where('organization_members.status', 'active')
+            ->orderBy('organizations.name')->get(['organizations.id', 'organizations.name', 'organization_members.org_role']));
     }
 
     public function createOrganization(Request $request)
@@ -162,6 +170,7 @@ class GovernanceController extends Controller
             $user->forceFill(['status' => $data['status']])->save();
             if ($data['status'] === 'suspended') {
                 $user->tokens()->delete();
+                app(CreatorShutdown::class)->close($user->id);
             }
             Audit::record($request->user()->id, 'user.'.$data['status'], (string) $id, $data['reason']);
 
@@ -204,6 +213,7 @@ class GovernanceController extends Controller
                 $user = User::whereKey($item->creator_id)->lockForUpdate()->firstOrFail();
                 $user->forceFill(['status' => 'suspended'])->save();
                 $user->tokens()->delete();
+                app(CreatorShutdown::class)->close($user->id);
             }
             DB::table('abuse_cases')->where('id', $case->id)->update(['status' => 'resolved', 'resolution_note' => $data['resolution_note'], 'updated_at' => now()]);
             Audit::record($request->user()->id, 'abuse.'.$data['action'], $case->id, $data['resolution_note']);

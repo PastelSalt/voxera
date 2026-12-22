@@ -76,6 +76,7 @@ class DemoDataSeeder extends Seeder
                 'feedback' => ['Workshop Feedback', 'structured', 'fully_anonymous', 'published', 6],
                 'draft' => ['Course Review Draft', 'structured', 'anonymous_visible_membership', 'draft', 0],
                 'live' => ['Conference Live Poll', 'live', 'fully_anonymous', 'published', 0],
+                'closed' => ['Orientation Feedback (closed)', 'structured', 'fully_anonymous', 'closed', 6],
             ] as $key => [$title, $execution, $mode, $status, $count]) {
                 $assessment = $this->id('assessment-'.$key);
                 $inserted = DB::table('assessments')->insertOrIgnore([
@@ -83,7 +84,8 @@ class DemoDataSeeder extends Seeder
                     'title' => $title, 'slug' => 'demo-'.$key, 'description' => 'Local demonstration assessment.',
                     'execution_mode' => $execution, 'participation_mode' => $mode, 'status' => $status,
                     'accepted_responses_count' => $count, 'issued_credentials_count' => 0, 'version' => 1,
-                    'published_at' => $status === 'published' ? now()->subDay() : null, 'created_at' => now(), 'updated_at' => now(),
+                    'published_at' => $status === 'draft' ? null : now()->subDays(2), 'closed_at' => $status === 'closed' ? now()->subDay() : null,
+                    'created_at' => now(), 'updated_at' => now(),
                 ]);
                 if (! $inserted) {
                     continue;
@@ -103,7 +105,7 @@ class DemoDataSeeder extends Seeder
                     DB::table('encrypted_responses')->insert(['id' => $this->id('response-'.$key.'-'.$i),
                         'assessment_id' => $assessment, 'respondent_user_id' => null, 'is_encrypted' => false,
                         'payload_json' => json_encode([$question => $rating]), 'score_total' => ($rating - 1) * 25,
-                        'submitted_at' => now()->subDay()->startOfHour()]);
+                        'submitted_at' => now()->subDay()->startOfDay()]);
                 }
             }
 

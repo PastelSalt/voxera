@@ -5,7 +5,7 @@ import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
 import { e2eeEnabled } from '../services/features'
-import { participation } from '../services/publicAssessmentService'
+import { participation, saveParticipation } from '../services/publicAssessmentService'
 export default function AssessmentIntroPage() {
   const { slug } = useParams()
   const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
@@ -18,7 +18,7 @@ export default function AssessmentIntroPage() {
       <Alert severity="info">{a.consent_notice}</Alert>
       <Typography variant="body2">Participation mode: {a.participation_mode.replaceAll('_', ' ')}. Free text can identify you. Small groups and operational metadata can limit anonymity.</Typography>
       <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="I understand and consent to participate" />
-      <Button variant="contained" disabled={!consent} onClick={() => { participation(slug).consent = true; navigate('/a/' + slug + (a.requires_credential ? '/verify' : '/take')) }}>Continue</Button>
+      <Button variant="contained" disabled={!consent} onClick={() => { const session = participation(slug); session.consent = true; saveParticipation(session); navigate('/a/' + slug + (a.requires_credential ? '/verify' : '/take')) }}>Continue</Button>
     </>}
     <Button component={RouterLink} to="/participate">Use another code</Button>
   </Stack></CardContent></Card>}</ResourceState></MinimalParticipantShell>

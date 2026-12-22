@@ -29,6 +29,7 @@ export default function QuestionRenderer({ question, value, onChange, onUpload, 
     </Stack>
   }
   if (type === 'file_attachment') return <Stack gap={1}>
+    {(!c.mime_categories || c.mime_categories.includes('pdf')) && <Typography variant="body2" color="text.secondary">A PDF can carry your name in its document properties or pages. Check before uploading.</Typography>}
     {onUpload ? <input aria-label={question.title} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={disabled || uploading} onChange={async (e) => {
       const file = e.target.files?.[0]; if (!file) return
       setError(''); setUploading(true)

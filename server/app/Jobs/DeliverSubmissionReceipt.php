@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Modules\Assessments\Services\CoarseClock;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Crypt;
@@ -11,6 +12,12 @@ use Illuminate\Support\Facades\Mail;
 class DeliverSubmissionReceipt implements ShouldQueue
 {
     use Queueable;
+
+    public int $tries = 5;
+
+    public array $backoff = [30, 120, 600, 1800];
+
+    public int $timeout = 30;
 
     public function __construct(public string $recordId) {}
 
@@ -25,6 +32,6 @@ class DeliverSubmissionReceipt implements ShouldQueue
             $message->to($email)->subject('Your Voxera submission receipt');
         });
         DB::table('receipt_delivery_records')->where('id', $this->recordId)->update([
-            'status' => 'sent', 'sent_at' => now(), 'recipient_email_encrypted' => null]);
+            'status' => 'sent', 'sent_at' => CoarseClock::quarterHour(), 'recipient_email_encrypted' => null]);
     }
 }

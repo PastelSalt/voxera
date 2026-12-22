@@ -14,6 +14,12 @@ class BroadcastLiveSnapshot implements ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    public array $backoff = [1, 5];
+
+    public int $timeout = 15;
+
     public function __construct(public string $sessionId) {}
 
     public static function schedule(string $sessionId): void

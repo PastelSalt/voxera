@@ -17,6 +17,7 @@ import {
   Drawer,
   IconButton,
   List,
+  ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemText,
@@ -68,8 +69,8 @@ function SidebarContent({ pathname, onNavigate }) {
           {NAV_ITEMS.filter((item) => !item.admin || user?.roles?.includes('platform_admin')).map((item) => {
             const isActive = item.to && pathname === item.to
             return (
+              <ListItem key={item.label} disablePadding>
               <ListItemButton
-                key={item.label}
                 component={item.ready ? RouterLink : 'div'}
                 to={item.ready ? item.to : undefined}
                 disabled={!item.ready}
@@ -108,6 +109,7 @@ function SidebarContent({ pathname, onNavigate }) {
                   />
                 )}
               </ListItemButton>
+              </ListItem>
             )
           })}
         </List>

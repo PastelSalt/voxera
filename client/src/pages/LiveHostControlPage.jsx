@@ -19,7 +19,8 @@ export default function LiveHostControlPage() {
     {(error || state.error) && <Alert severity="warning">{error || state.error}</Alert>}
     {!session ? <Typography>Loading session state…</Typography> : <Card><CardContent><Stack spacing={2}>
       <Typography variant="h4">{session.title}</Typography><Typography>Code {session.code} · {session.status}</Typography>
-      <Typography>{state.data.results.suppressed ? 'Results suppressed' : 'Responses ' + state.data.results.accepted_responses_count}</Typography>
+      <Typography>Responses {state.data.results.accepted_responses_count}</Typography>
+      {state.data.results.suppressed && <Typography color="text.secondary">{state.data.results.withheld === 'open' ? 'Answers appear on the results page after the session closes.' : 'Too few people answered to show results.'}</Typography>}
       <Typography>{state.connected ? 'Connected to live updates' : 'Polling for updates'}</Typography>
       {['waiting', 'paused'].includes(session.status) && <Button disabled={busy} onClick={() => action('activate')}>Activate</Button>}
       {session.status !== 'closed' && <Button color="error" disabled={busy} onClick={() => action('close')}>Close session</Button>}

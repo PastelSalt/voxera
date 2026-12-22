@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Assessments\Services\Audit;
+use App\Modules\Assessments\Services\CreatorShutdown;
 use App\Modules\Assessments\Services\OrganizationSafety;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,10 +16,12 @@ class SettingsController extends Controller
     public function profile(Request $request, AuthController $auth)
     {
         $user = $request->user();
+        // Compare and store one spelling, so the unique rule sees what will be saved.
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
         $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'current_password' => ['nullable', 'string']]);
-        $email = Str::lower(trim($data['email']));
+        $email = $data['email'];
         $emailChanged = $email !== $user->email;
         if ($emailChanged && ! Hash::check($data['current_password'] ?? '', $user->password)) {
             abort(403);
@@ -44,6 +47,7 @@ class SettingsController extends Controller
         abort_unless(Hash::check($request->input('current_password'), $user->password), 403);
         DB::transaction(function () use ($user) {
             app(OrganizationSafety::class)->ensureCanDeactivate($user->id);
+            app(CreatorShutdown::class)->close($user->id, delete: true);
             $user->tokens()->delete();
             DB::table('organization_members')->where('user_id', $user->id)->delete();
             DB::table('user_encryption_keys')->where('user_id', $user->id)->delete();
@@ -85,6 +89,8 @@ class SettingsController extends Controller
     public function rotateKey(Request $request)
     {
         abort_unless($request->user()->email_verified_at, 403);
+        // A stolen session must not be able to redirect future answers to another key.
+        abort_unless(Hash::check((string) $request->input('current_password'), $request->user()->password), 403);
         $data = $request->validate(['public_key_b64' => ['required', 'string', 'max:256'],
             'fingerprint' => ['required', 'regex:/^[a-f0-9]{64}$/'],
             'encrypted_private_key_blob' => ['nullable', 'array']]);

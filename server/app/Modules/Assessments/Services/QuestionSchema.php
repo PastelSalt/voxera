@@ -56,7 +56,7 @@ class QuestionSchema
                     'likert_scale' => ['scale_points' => ['required', 'array', 'min:3', 'max:7'], 'scale_points.*' => ['required', 'string', 'distinct', 'max:200']],
                     'linear_scale' => ['min' => ['sometimes', 'integer'], 'max' => ['sometimes', 'integer']],
                     'date' => ['min_date' => ['sometimes', 'date_format:Y-m-d'], 'max_date' => ['sometimes', 'date_format:Y-m-d']],
-                    'file_attachment' => ['max_mb' => ['sometimes', 'integer', 'min:1', 'max:25'], 'max_files' => ['sometimes', 'integer', 'min:1', 'max:5'],
+                    'file_attachment' => ['max_mb' => ['sometimes', 'integer', 'min:1', 'max:'.intdiv(config('voxera.attachment_max_bytes'), 1048576)], 'max_files' => ['sometimes', 'integer', 'min:1', 'max:5'],
                         'mime_categories' => ['sometimes', 'array', 'min:1'], 'mime_categories.*' => [Rule::in(['image', 'pdf'])]],
                     default => [],
                 };

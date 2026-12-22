@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import CreatorShell from '../components/CreatorShell'
+import OrganizationSelect from '../components/OrganizationSelect'
 import ResourceState from '../components/ResourceState'
 import PageControls from '../components/PageControls'
 import { useAuth } from '../context/useAuth'
@@ -29,8 +30,8 @@ export default function TemplatesPage() {
       <MenuItem value="personal">Personal</MenuItem><MenuItem value="organization">Organization</MenuItem>
       {user?.roles?.includes('platform_admin') && <MenuItem value="global">Global</MenuItem>}
     </TextField>
-    {scope === 'organization' && <TextField label="Organization ID" value={organization} onChange={(e) => setOrganization(e.target.value)} />}
-    <Button disabled={!title.trim()} onClick={() => create()}>Create template</Button>
+    {scope === 'organization' && <OrganizationSelect value={organization} onChange={setOrganization} />}
+    <Button disabled={!title.trim() || (scope === 'organization' && !organization)} onClick={() => create()}>Create template</Button>
     <Button component="label">Import template JSON<input hidden type="file" accept=".json,application/json" onChange={async (e) => {
       const file = e.target.files?.[0]; if (!file) return
       try { if (file.size > 2097152) throw new Error('File is too large.'); const data = parseJson(await file.text()); await create(data) }

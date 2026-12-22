@@ -99,9 +99,8 @@ jobs:
       - run: npm run lint
       - run: npm run test:crypto
       - run: npm run build
-      # Report only until Phase 3 upgrades React Router.
+      - run: npm run check:bundle
       - run: npm audit
-        continue-on-error: true
 
   e2e:
     name: End-to-end (Chromium, Firefox)

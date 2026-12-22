@@ -6,15 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Modules\Assessments\Models\Assessment;
 use App\Modules\Assessments\Services\Audit;
 use App\Modules\Assessments\Services\QuestionSchema;
+use App\Modules\Assessments\Services\ResultPrivacy;
 use App\Modules\Assessments\Services\TemplateAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AssessmentController extends Controller
 {
+    // `identified` is not offered until attribution is implemented end to end.
+    private const MODES = ['anonymous_visible_membership', 'fully_anonymous'];
+
     private function owned(Request $request, string $id): Assessment
     {
         $assessment = Assessment::findOrFail($id);
@@ -27,13 +32,17 @@ class AssessmentController extends Controller
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'status' => ['nullable', Rule::in(['draft', 'scheduled', 'published', 'closed', 'archived'])],
             'mode' => ['nullable', Rule::in(['identified', 'anonymous_visible_membership', 'fully_anonymous'])],
+            'execution_mode' => ['nullable', Rule::in(['structured', 'live'])],
             'sort' => ['nullable', Rule::in(['newest', 'responses', 'title', 'closing'])], 'per_page' => ['nullable', 'integer', 'min:1', 'max:50']]);
         $query = Assessment::where('creator_id', $request->user()->id)->with('configuration');
         if (! empty($filters['q'])) {
-            $query->where('title', 'like', '%'.$filters['q'].'%');
+            $query->whereLike('title', '%'.$filters['q'].'%');
         }
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+        if (! empty($filters['execution_mode'])) {
+            $query->where('execution_mode', $filters['execution_mode']);
         }
         if (! empty($filters['mode'])) {
             $query->where('participation_mode', $filters['mode']);
@@ -55,7 +64,7 @@ class AssessmentController extends Controller
         abort_unless($request->user()->email_verified_at, 403);
         $data = $request->validate(['title' => ['required', 'string', 'max:200'], 'description' => ['nullable', 'string', 'max:10000'],
             'execution_mode' => ['sometimes', Rule::in(['structured', 'live'])],
-            'participation_mode' => ['required', Rule::in(['identified', 'anonymous_visible_membership', 'fully_anonymous'])],
+            'participation_mode' => ['required', Rule::in(self::MODES)],
             'template_version_id' => ['nullable', 'uuid']]);
         $item = DB::transaction(function () use ($data, $request, $schema) {
             $snapshot = null;
@@ -101,26 +110,34 @@ class AssessmentController extends Controller
     public function update(Request $request, string $id)
     {
         $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'title' => ['sometimes', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:10000'], 'participation_mode' => ['sometimes', Rule::in(['identified', 'anonymous_visible_membership', 'fully_anonymous'])],
+            'description' => ['nullable', 'string', 'max:10000'], 'participation_mode' => ['sometimes', Rule::in(self::MODES)],
             'execution_mode' => ['sometimes', Rule::in(['structured', 'live'])], 'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'], 'configuration' => ['sometimes', 'array'],
             'configuration.response_capacity' => ['nullable', 'integer', 'min:1'], 'configuration.participant_capacity' => ['nullable', 'integer', 'min:1'],
             'configuration.min_group_size' => ['sometimes', 'integer', 'min:1'], 'configuration.consent_notice' => ['nullable', 'string', 'max:10000'],
             'configuration.retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
-            'configuration.e2ee_enabled' => ['sometimes', 'boolean'], 'configuration.scoring_enabled' => ['sometimes', 'boolean']]);
+            'configuration.e2ee_enabled' => ['sometimes', 'boolean'], 'configuration.scoring_enabled' => ['sometimes', 'boolean'],
+            'configuration.allow_email_receipt' => ['sometimes', 'boolean']]);
 
         return DB::transaction(function () use ($request, $id, $data) {
             $item = $this->owned($request, $id);
             $item = Assessment::whereKey($item->id)->lockForUpdate()->firstOrFail();
             abort_if($item->version != $data['version'], 409);
+            // Stored times have no offset, so convert before comparing or saving.
+            foreach (['starts_at', 'ends_at'] as $field) {
+                if (! empty($data[$field])) {
+                    $data[$field] = Carbon::parse($data[$field])->utc();
+                }
+            }
             abort_if($item->status !== 'draft' && (isset($data['participation_mode']) || isset($data['execution_mode']) || isset($data['configuration']['e2ee_enabled'])), 409);
             $start = array_key_exists('starts_at', $data) ? $data['starts_at'] : $item->starts_at;
             $end = array_key_exists('ends_at', $data) ? $data['ends_at'] : $item->ends_at;
-            abort_if($start && $end && strtotime((string) $end) <= strtotime((string) $start), 422);
-            $config = Arr::only($data['configuration'] ?? [], ['response_capacity', 'participant_capacity', 'min_group_size', 'consent_notice', 'e2ee_enabled', 'scoring_enabled', 'retention_days']);
+            abort_if($start && $end && Carbon::parse($end)->lte(Carbon::parse($start)), 422);
+            $config = Arr::only($data['configuration'] ?? [], ['response_capacity', 'participant_capacity', 'min_group_size', 'consent_notice', 'e2ee_enabled', 'scoring_enabled', 'retention_days', 'allow_email_receipt']);
             abort_if($item->status !== 'draft' && isset($config['min_group_size']) && $config['min_group_size'] < $item->configuration->min_group_size, 409);
             abort_if(isset($config['response_capacity']) && $config['response_capacity'] < $item->accepted_responses_count, 422);
             abort_if(isset($config['participant_capacity']) && $config['participant_capacity'] < $item->issued_credentials_count, 422);
+            $this->keepAgreedTerms($item, $data, $config);
             unset($data['configuration'], $data['version']);
             $item->update($data + ['version' => $item->version + 1]);
             if ($config) {
@@ -131,12 +148,32 @@ class AssessmentController extends Controller
         });
     }
 
+    /** What people agreed to when answering cannot change underneath them, and released results stay closed. */
+    private function keepAgreedTerms(Assessment $item, array $data, array $config): void
+    {
+        // The builder sends times to the minute.
+        $minute = fn ($time) => $time ? Carbon::parse($time)->startOfMinute()->getTimestamp() : null;
+        $changed = fn (string $field) => array_key_exists($field, $data) && $minute($data[$field]) !== $minute($item->$field);
+        $answered = $item->accepted_responses_count > 0;
+        abort_if(($changed('starts_at') || $changed('ends_at')) && ($item->status === 'closed' ||
+            ($answered && app(ResultPrivacy::class)->answeringEnded($item))), 409);
+        if (! $answered) {
+            return;
+        }
+        abort_if($changed('starts_at'), 409);
+        abort_if($changed('ends_at') && ! empty($data['ends_at']) && (! $item->ends_at || $data['ends_at']->lt($item->ends_at)), 409);
+        foreach (['consent_notice', 'scoring_enabled', 'retention_days'] as $term) {
+            abort_if(array_key_exists($term, $config) && $config[$term] != $item->configuration->$term, 409);
+        }
+    }
+
     public function publish(Request $request, string $id)
     {
         return DB::transaction(function () use ($request, $id) {
             $item = $this->owned($request, $id);
             $item = Assessment::whereKey($item->id)->lockForUpdate()->firstOrFail();
             abort_if($item->status !== 'draft', 409);
+            abort_unless(in_array($item->participation_mode, self::MODES, true), 422);
             $config = $item->configuration;
             abort_unless($item->questions()->exists() && filled($config->consent_notice), 422);
             if ($config->e2ee_enabled) {
@@ -168,7 +205,10 @@ class AssessmentController extends Controller
     {
         $item = $this->owned($request, $id);
         abort_if($item->accepted_responses_count > 0 && $request->input('confirm_title') !== $item->title, 409);
-        $item->delete();
+        DB::transaction(function () use ($item) {
+            Assessment::whereKey($item->id)->whereIn('status', ['published', 'scheduled'])->update(['status' => 'closed', 'closed_at' => now()]);
+            $item->delete();
+        });
 
         return response()->noContent();
     }
@@ -205,7 +245,8 @@ class AssessmentController extends Controller
         $item = $this->owned($request, $id);
         $data = $request->validate(['version' => ['required', 'integer'], 'sections' => ['required', 'array', 'max:100'],
             'sections.*.title' => ['required', 'string', 'max:200'], 'sections.*.description' => ['nullable', 'string'],
-            'sections.*.questions' => ['array', 'max:200'], 'sections.*.questions.*.title' => ['required', 'string', 'max:500'],
+            'sections.*.questions' => ['array', 'max:200'], 'sections.*.questions.*.id' => ['sometimes', 'string', 'max:64', 'distinct'],
+            'sections.*.questions.*.title' => ['required', 'string', 'max:500'],
             'sections.*.questions.*.question_type' => ['required', 'string'], 'sections.*.questions.*.required' => ['sometimes', 'boolean'],
             'sections.*.questions.*.source_question_id' => ['nullable', 'uuid'],
             'sections.*.questions.*.config_json' => ['nullable', 'array'], 'sections.*.questions.*.visibility_rule' => ['nullable', 'array'],

@@ -7,6 +7,7 @@ use App\Jobs\GenerateAssessmentReport;
 use App\Modules\Assessments\Models\Assessment;
 use App\Modules\Assessments\Services\ResultPrivacy;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -39,7 +40,7 @@ class ResultsController extends Controller
             $questionIds = $section->questions()->pluck('id')->all();
         }
         $rows = DB::table('encrypted_responses')->where('assessment_id', $id)
-            ->select(['id', 'is_encrypted', 'encryption_key_version', 'payload_json', 'submitted_at'])->orderBy('id')->paginate($data['per_page'] ?? 50);
+            ->select(['id', 'is_encrypted', 'encryption_key_version', 'payload_json'])->orderBy('id')->paginate($data['per_page'] ?? 50);
         $rows->getCollection()->transform(function ($row) use ($questionIds) {
             $payload = json_decode($row->payload_json, true);
             $row->payload_json = $questionIds === null ? $payload : array_intersect_key($payload ?? [], array_flip($questionIds));
@@ -47,7 +48,17 @@ class ResultsController extends Controller
             return $row;
         });
 
-        return response()->json($rows);
+        return response()->json($rows->toArray() + ['attachments' => (object) $this->attachmentNames($item, $rows->getCollection())]);
+    }
+
+    /** @return array<string, string> file names for the uploads that the answers on this page point to */
+    private function attachmentNames(Assessment $assessment, Collection $rows): array
+    {
+        $ids = $assessment->questions()->where('question_type', 'file_attachment')->pluck('id')
+            ->flatMap(fn ($question) => $rows->flatMap(fn ($row) => (array) ($row->payload_json[$question] ?? [])))->unique();
+
+        return DB::table('response_attachments')->where('assessment_id', $assessment->id)->whereIn('id', $ids)
+            ->pluck('original_filename', 'id')->all();
     }
 
     public function compare(Request $request, string $id, ResultPrivacy $privacy)
@@ -73,6 +84,14 @@ class ResultsController extends Controller
         return response()->json(DB::table('reports')->where('assessment_id', $id)->orderByDesc('created_at')->limit(50)->get());
     }
 
+    public function mine(Request $request)
+    {
+        return response()->json(DB::table('reports')->join('assessments', 'assessments.id', '=', 'reports.assessment_id')
+            ->where('assessments.creator_id', $request->user()->id)->whereNull('assessments.deleted_at')
+            ->orderByDesc('reports.created_at')->limit(50)
+            ->get(['reports.id', 'reports.assessment_id', 'assessments.title as assessment_title', 'reports.format', 'reports.status', 'reports.expires_at', 'reports.created_at']));
+    }
+
     public function export(Request $request, string $id, ResultPrivacy $privacy)
     {
         $item = $this->owned($request, $id);
@@ -93,9 +112,9 @@ class ResultsController extends Controller
         abort_unless($report, 404);
         $this->owned($request, $report->assessment_id);
         abort_if($report->expires_at && now()->gte($report->expires_at), 410);
-        abort_unless($report->status === 'ready' && $report->storage_key && Storage::disk('local')->exists($report->storage_key), 409);
+        abort_unless($report->status === 'ready' && $report->storage_key && Storage::disk(config('voxera.disk'))->exists($report->storage_key), 409);
 
-        return Storage::disk('local')->download($report->storage_key);
+        return Storage::disk(config('voxera.disk'))->download($report->storage_key);
     }
 
     public function attachment(Request $request, string $id, string $attachment, ResultPrivacy $privacy)
@@ -103,10 +122,10 @@ class ResultsController extends Controller
         $item = $this->owned($request, $id);
         abort_if($privacy->suppressed($item) || $item->configuration->e2ee_enabled, 423);
         $file = DB::table('response_attachments')->where('id', $attachment)->where('assessment_id', $id)->whereNull('expires_at')->first();
-        abort_unless($file && Storage::disk('local')->exists($file->storage_key), 404);
+        abort_unless($file && Storage::disk(config('voxera.disk'))->exists($file->storage_key), 404);
         $name = preg_replace('/[^A-Za-z0-9._ -]/', '_', $file->original_filename) ?: 'attachment';
 
-        return Storage::disk('local')->download($file->storage_key, $name, [
+        return Storage::disk(config('voxera.disk'))->download($file->storage_key, $name, [
             'Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

@@ -15,7 +15,7 @@ export default function AssessmentDonePage() {
   }
   return <MinimalParticipantShell><Card><CardContent><Stack spacing={2}>
     {result ? <><Typography variant="h4">Submission received</Typography><Alert severity="success">Reference: {result.reference_code}</Alert>
-      <Stack component="form" onSubmit={receipt} spacing={1}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit">Request receipt</Button></Stack>
+      {result.receipt_available && <Stack component="form" onSubmit={receipt} spacing={1}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit">Request receipt</Button></Stack>}
       {notice && <Alert severity="info">{notice}</Alert>}</> : <Alert severity="warning">No submission receipt is available in this session.</Alert>}
     <Button component={RouterLink} to="/participate" onClick={() => clearParticipation(slug)}>Finish</Button>
   </Stack></CardContent></Card></MinimalParticipantShell>
