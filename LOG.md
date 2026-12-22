@@ -8,6 +8,14 @@
 
 ## Changelog Entries
 
+### 2026-12-22 14:30 PHT — Research and plan: interface redesign (documents only)
+
+- Added `docs/research/UI-DESIGN-RESEARCH-2026-12-22.md` (what is weak in the current interface, what other products and guidelines do, three directions) and `docs/plan/PLAN-UI-REDESIGN-00.md` (phases U1 to U6, waiting for a direction to be chosen).
+- Added static mockups `docs/design/direction-a.html`, `direction-b.html`, `direction-c.html` and a side-by-side image `ui-directions.png`.
+- Took fresh screenshots of the running local app; all layout checks passed. No application code changed, so build and tests were not run.
+
+---
+
 ### 2026-12-22 12:44 PHT — Trust fixes and builder, Phases A and B (local, not pushed)
 
 - Built `docs/plan/PLAN-TRUST-BUILDER-00.md` on `feat/trust/phase-a-b`.

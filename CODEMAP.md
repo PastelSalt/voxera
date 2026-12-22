@@ -22,6 +22,7 @@
 - [Deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md), [runbook](docs/operations/RUNBOOK.md), [threat model](docs/security/THREAT-MODEL.md) and [audits](docs/audits).
 - [Production plan](docs/plan/PLAN-PRODUCTION-00.md) tracks what is left before release.
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
+- [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Not built yet.
 
 ### Browser tests
 

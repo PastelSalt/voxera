@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxera direction B: Quiet workspace (mockup)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{--text:#1d2025;--soft:#636871;--line:#e4e5e9;--side:#f6f6f7;--hover:#ececef;--red:#c62828}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:#3f4248;padding:24px;font-size:14px;line-height:1.45}
+  h1,h2,h3{font-weight:600;letter-spacing:-.012em;line-height:1.25}
+  .cap{color:#fff;margin:0 0 10px}.cap a{color:#ffd34d}
+  .screen{width:1280px;height:800px;background:#fff;overflow:hidden;margin-bottom:32px;display:grid;grid-template-columns:224px 1fr}
+  aside{background:var(--side);padding:14px 10px;color:var(--soft);border-right:1px solid var(--line)}
+  .brand{color:var(--text);font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;padding:4px 8px 18px}
+  .brand i{width:18px;height:18px;border-radius:5px;background:var(--red)}
+  aside p{padding:5px 8px;border-radius:6px;margin-bottom:1px}aside p.on{background:var(--hover);color:var(--text);font-weight:500}
+  aside h4{font-size:12px;font-weight:500;padding:16px 8px 6px;color:#83878f}
+  main{display:grid;grid-template-rows:48px 44px 1fr;min-height:0}
+  .bar{display:flex;align-items:center;gap:8px;padding:0 24px;border-bottom:1px solid var(--line)}
+  .bar .path{color:var(--soft)}.bar b{font-weight:600}.bar .acts{margin-left:auto;display:flex;gap:8px}
+  .tabs{display:flex;gap:4px;align-items:center;padding:0 18px;border-bottom:1px solid var(--line)}
+  .tabs span{padding:5px 10px;border-radius:6px;color:var(--soft)}.tabs span.on{background:var(--hover);color:var(--text);font-weight:500}
+  .btn{font:500 13px Inter,sans-serif;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:6px;padding:6px 12px}
+  .btn.go{background:var(--text);border-color:var(--text);color:#fff}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b7079;margin-right:6px}
+  .body{padding:28px 40px;overflow:hidden}
+  .col{max-width:760px;margin:0 auto}
+  h1{font-size:22px}.sub{color:var(--soft);margin:4px 0 20px}
+  .props{display:flex;gap:40px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px}
+  .props div span{color:var(--soft);display:block;font-size:12px}.props div b{font-size:18px;font-weight:600}
+  h2{font-size:15px;margin:0 0 12px}
+  .row{display:grid;grid-template-columns:100px 1fr 40px;gap:14px;align-items:center;margin-bottom:8px}
+  .stack{display:flex;height:20px;gap:2px;border-radius:4px;overflow:hidden}.stack s{text-decoration:none;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff}
+  .s1{background:#b9d3f3;color:#10305c!important}.s2{background:#3a72c0}.s3{background:#1c4f8f}.s0{background:#dcdde1;color:var(--text)!important}
+  .num{color:var(--soft);text-align:right}
+  .key{display:flex;gap:18px;color:var(--soft);font-size:12px;margin:2px 0 30px 114px}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  /* builder */
+  .split{display:grid;grid-template-columns:1fr 288px;min-height:0}
+  .doc{padding:36px 40px;overflow:hidden}.doc .col{max-width:620px}
+  .doc h1{font-size:28px;margin-bottom:6px}
+  .blk{padding:16px 14px;margin:0 -14px;border-radius:8px;position:relative}
+  .blk.sel{background:#f4f5f7;outline:1px solid #c9ccd3}
+  .blk h3{font-size:16px;margin-bottom:8px}.blk h3 em{font-style:normal;color:var(--soft);font-weight:400;margin-right:8px}
+  .fake{border:1px solid var(--line);border-radius:6px;padding:8px 12px;color:var(--soft);background:#fff;max-width:320px}
+  .scale{display:flex;gap:6px}.scale span{width:44px;height:36px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;background:#fff}
+  .ends{display:flex;justify-content:space-between;width:244px;font-size:12px;color:var(--soft);margin-top:4px}
+  .warn{margin-top:10px;color:#7a5200;font-size:13px}
+  .add{color:var(--soft);padding:14px 0}
+  .insp{border-left:1px solid var(--line);padding:16px}
+  .f{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .f span:first-child{color:var(--soft)}
+  .sw{width:30px;height:18px;border-radius:9px;background:var(--text);position:relative}.sw::after{content:'';position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+  /* phone */
+  .phone{width:390px;height:780px;background:#fff;border-radius:28px;border:8px solid #14141c;overflow:hidden;display:flex;flex-direction:column}
+  .line{height:3px;background:var(--line)}.line i{display:block;height:100%;width:33%;background:var(--text)}
+  .ph{display:flex;justify-content:space-between;padding:16px 22px;color:var(--soft);font-size:13px}
+  .ask{padding:36px 22px;flex:1}.ask h2{font-size:24px;margin-bottom:8px}.ask p{color:var(--soft);font-size:15px;margin-bottom:24px}
+  .ans{display:flex;align-items:center;gap:14px;border:1px solid #cfd2d8;border-radius:8px;padding:14px;margin-bottom:8px;font-size:16px}
+  .ans kbd{width:24px;height:24px;border:1px solid #cfd2d8;border-radius:5px;display:grid;place-items:center;font:600 12px Inter}
+  .ans.on{border:2px solid var(--text);padding:13px}.ans.on kbd{background:var(--text);color:#fff;border-color:var(--text)}
+  .foot{padding:16px 22px 24px}.foot .btn{width:100%;padding:14px;font-size:16px;border-radius:8px}
+</style>
+</head>
+<body>
+<p class="cap">Direction B, "Quiet workspace". Static mockup with sample data. See also <a href="direction-a.html">A</a> and <a href="direction-c.html">C</a>.</p>
+
+<section class="screen" id="results">
+  <aside><div class="brand"><i></i>Voxera</div><p>Home</p><p class="on">Assessments</p><p>Reports</p><h4>Library</h4><p>Templates</p><p>Question bank</p><p>Frameworks</p><h4>Run</h4><p>Live sessions</p><p>Events</p><h4>Manage</h4><p>Organisation</p><p>Settings</p></aside>
+  <main>
+    <div class="bar"><span class="path">Assessments /</span><b>Workshop feedback</b><div class="acts"><button class="btn">View responses</button><button class="btn go">Export</button></div></div>
+    <div class="tabs"><span>Overview</span><span>Questions</span><span>Participants</span><span class="on">Results</span><span>Share</span></div>
+    <div class="body"><div class="col">
+      <h1>Results</h1><p class="sub"><span class="dot"></span>Closed 20 December. Fully anonymous.</p>
+      <div class="props"><div><span>Responses</span><b>42</b></div><div><span>Invitations</span><b>60</b></div><div><span>Answered</span><b>70%</b></div><div><span>Venue rating</span><b>4.1 of 5</b></div></div>
+      <h2>How was each part of the day?</h2>
+      <div class="row"><span>Pace</span><div class="stack"><s class="s1" style="width:12%">12%</s><s class="s2" style="width:31%">31%</s><s class="s3" style="width:52%">52%</s><s class="s0" style="width:5%"></s></div><span class="num">42</span></div>
+      <div class="row"><span>Room</span><div class="stack"><s class="s1" style="width:24%">24%</s><s class="s2" style="width:40%">40%</s><s class="s3" style="width:33%">33%</s><s class="s0" style="width:3%"></s></div><span class="num">42</span></div>
+      <div class="row"><span>Materials</span><div class="stack"><s class="s1" style="width:7%">7%</s><s class="s2" style="width:21%">21%</s><s class="s3" style="width:50%">50%</s><s class="s0" style="width:22%">22%</s></div><span class="num">41</span></div>
+      <div class="key"><span><i class="s1"></i>Poor</span><span><i class="s2"></i>Fair</span><span><i class="s3"></i>Good</span><span><i class="s0"></i>I don't know</span></div>
+      <h2>Did you attend the workshop?</h2>
+      <div class="row"><span>Yes</span><div class="stack"><s class="s3" style="width:90%">90%</s></div><span class="num">38</span></div>
+      <div class="row"><span>No</span><div class="stack"><s class="s3" style="width:10%">10%</s></div><span class="num">4</span></div>
+    </div></div>
+  </main>
+</section>
+
+<section class="screen" id="builder">
+  <aside><div class="brand"><i></i>Voxera</div><p>Home</p><p class="on">Assessments</p><p>Reports</p><h4>Library</h4><p>Templates</p><p>Question bank</p><p>Frameworks</p><h4>Run</h4><p>Live sessions</p><p>Events</p><h4>Manage</h4><p>Organisation</p><p>Settings</p></aside>
+  <main>
+    <div class="bar"><span class="path">Assessments /</span><b>Workshop feedback</b><span class="path">Draft, saved</span><div class="acts"><button class="btn">Preview</button><button class="btn go">Publish</button></div></div>
+    <div class="tabs"><span>Overview</span><span class="on">Questions</span><span>Participants</span><span>Results</span><span>Share</span></div>
+    <div class="split">
+      <div class="doc"><div class="col">
+        <h1>Workshop feedback</h1><p class="sub">Your feedback is used to plan the next workshop.</p>
+        <div class="blk"><h3><em>1</em>Did you attend the workshop?</h3><div class="scale"><span>Yes</span><span>No</span><span>N/A</span></div></div>
+        <div class="blk sel"><h3><em>2</em>Was the venue clean and quiet?</h3><div class="scale"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><div class="ends"><span>Not at all</span><span>Completely</span></div><div class="warn">This may ask two things at once. Consider two questions.</div></div>
+        <div class="blk"><h3><em>3</em>What kept you away?</h3><div class="fake">Short answer. Shown only when question 1 is No.</div></div>
+        <div class="add">+ Add a question</div>
+      </div></div>
+      <div class="insp"><h2>Question 2</h2>
+        <div class="f"><span>Type</span><span>Rating scale ▾</span></div>
+        <div class="f"><span>Points</span><span>5 ▾</span></div>
+        <div class="f"><span>Low label</span><span>Not at all</span></div>
+        <div class="f"><span>High label</span><span>Completely</span></div>
+        <div class="f"><span>Required</span><span class="sw"></span></div>
+        <div class="f"><span>"I don't know"</span><span class="sw"></span></div>
+        <div class="f"><span>Show when</span><span>Always ▾</span></div>
+        <p style="margin-top:14px"><button class="btn">Move up</button> <button class="btn">Move down</button> <button class="btn" style="color:var(--red)">Delete</button></p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<section id="participant">
+  <div class="phone">
+    <div class="line"><i></i></div>
+    <div class="ph"><span>Demo Research Team</span><span>About your answers</span></div>
+    <div class="ask"><h2>Was the venue clean and quiet?</h2><p>Question 2 of 6. Choose one.</p>
+      <div class="ans"><kbd>5</kbd>Completely</div><div class="ans on"><kbd>4</kbd>Mostly</div><div class="ans"><kbd>3</kbd>Partly</div><div class="ans"><kbd>2</kbd>Slightly</div><div class="ans"><kbd>1</kbd>Not at all</div><div class="ans"><kbd>?</kbd>I don't know</div>
+    </div>
+    <div class="foot"><button class="btn go">Continue</button></div>
+  </div>
+</section>
+</body>
+</html>

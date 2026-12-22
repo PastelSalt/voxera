@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxera direction C: Bold voice (mockup)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;600;700&display=swap">
+<style>
+  :root{--plum:#2b0f45;--soft:#5d4a72;--yellow:#ffc933;--coral:#ff6a4d;--lilac:#efe7fb;--line:#dccff0}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--plum);background:#47434f;padding:24px;font-size:15px;line-height:1.45}
+  h1,h2,h3,.big,.brand{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+  .cap{color:#fff;margin:0 0 10px}.cap a{color:var(--yellow)}
+  .screen{width:1280px;height:800px;background:var(--lilac);overflow:hidden;margin-bottom:32px;display:grid;grid-template-columns:96px 1fr}
+  aside{background:var(--plum);color:#d9c9ef;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0;font-size:12px;font-weight:600}
+  .brand{width:52px;height:52px;border-radius:50%;background:var(--coral);color:var(--plum);display:grid;place-items:center;font-size:28px;margin-bottom:18px}
+  aside p{width:80px;text-align:center;padding:14px 0;border-radius:16px}aside p.on{background:var(--yellow);color:var(--plum)}
+  main{padding:28px 36px;overflow:hidden}
+  .hero{display:flex;align-items:flex-start;gap:20px;margin-bottom:22px}.hero h1{font-size:52px}.hero p{color:var(--soft);margin-top:8px}
+  .hero .acts{margin-left:auto;display:flex;gap:10px}
+  .btn{font:700 15px Inter,sans-serif;border:0;background:#fff;color:var(--plum);border-radius:999px;padding:13px 22px}
+  .btn.go{background:var(--plum);color:#fff}
+  .tiles{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px;margin-bottom:16px}
+  .tile{border-radius:24px;padding:22px 26px}.tile .big{font-size:72px}.tile p{font-weight:600}
+  .y{background:var(--yellow)}.c{background:var(--coral)}.p{background:var(--plum);color:#fff}
+  .panel{background:#fff;border-radius:24px;padding:24px 28px}
+  .panel h2{font-size:26px;margin-bottom:18px}
+  .row{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;margin-bottom:12px;font-weight:600}
+  .stack{display:flex;height:38px;gap:3px}.stack s{text-decoration:none;display:grid;place-items:center;border-radius:10px;font-weight:700}
+  .s1{background:#ff9c87}.s2{background:var(--yellow)}.s3{background:#3b1a62;color:#fff}.s0{background:#e6e1ec}
+  .key{display:flex;gap:18px;margin-left:134px;font-size:13px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px}
+  /* builder */
+  .cards{display:grid;grid-template-columns:260px 1fr;gap:20px}
+  .list p{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:8px;font-weight:600;font-size:14px}.list p.on{background:var(--plum);color:#fff}
+  .list p.add{background:transparent;border:2px dashed #a994c8;text-align:center}
+  .stage{background:var(--plum);color:#fff;border-radius:32px;padding:44px 56px;height:590px}
+  .stage small{color:var(--yellow);font-weight:700;font-size:15px}.stage h2{font-size:44px;margin:12px 0 30px;max-width:640px}
+  .blocks{display:flex;gap:12px}.blocks span{width:96px;height:96px;border-radius:24px;background:#fff;color:var(--plum);display:grid;place-items:center;font:800 36px 'Bricolage Grotesque'}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:44px}.chips span{border:2px solid #7d5ca8;border-radius:999px;padding:9px 18px;font-weight:600;font-size:14px}
+  .tip{margin-top:26px;background:var(--yellow);color:var(--plum);border-radius:16px;padding:14px 18px;font-weight:600;max-width:640px}
+  /* phone */
+  .phone{width:390px;height:780px;background:var(--plum);color:#fff;border-radius:28px;border:8px solid #14141c;overflow:hidden;display:flex;flex-direction:column;padding:22px 20px}
+  .ph{display:flex;justify-content:space-between;font-size:13px;color:#d9c9ef}
+  .prog{display:flex;gap:5px;margin:16px 0 30px}.prog i{height:8px;flex:1;border-radius:4px;background:#5a3a7e}.prog i.done{background:var(--yellow)}
+  .phone h2{font-size:34px;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;align-content:start}
+  .grid span{background:#fff;color:var(--plum);border-radius:20px;height:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;font:800 34px 'Bricolage Grotesque'}
+  .grid span small{font:600 13px Inter}.grid span.on{background:var(--yellow);outline:4px solid #fff}
+  .phone .btn{background:var(--coral);font-size:18px;padding:17px}
+</style>
+</head>
+<body>
+<p class="cap">Direction C, "Bold voice". Static mockup with sample data. See also <a href="direction-a.html">A</a> and <a href="direction-b.html">B</a>.</p>
+
+<section class="screen" id="results">
+  <aside><div class="brand">V</div><p>Home</p><p class="on">Surveys</p><p>Library</p><p>Live</p><p>Team</p></aside>
+  <main>
+    <div class="hero"><div><h1>Workshop feedback</h1><p>Closed 20 December. Fully anonymous.</p></div><div class="acts"><button class="btn">View responses</button><button class="btn go">Export report</button></div></div>
+    <div class="tiles"><div class="tile p"><div class="big">42</div><p>people had their say, from 60 invited</p></div><div class="tile y"><div class="big">4.1</div><p>venue rating out of 5</p></div><div class="tile c"><div class="big">90%</div><p>attended the workshop</p></div></div>
+    <div class="panel"><h2>How was each part of the day?</h2>
+      <div class="row"><span>Pace</span><div class="stack"><s class="s1" style="width:12%">12%</s><s class="s2" style="width:31%">31%</s><s class="s3" style="width:52%">52%</s><s class="s0" style="width:5%"></s></div></div>
+      <div class="row"><span>Room</span><div class="stack"><s class="s1" style="width:24%">24%</s><s class="s2" style="width:40%">40%</s><s class="s3" style="width:33%">33%</s><s class="s0" style="width:3%"></s></div></div>
+      <div class="row"><span>Materials</span><div class="stack"><s class="s1" style="width:7%">7%</s><s class="s2" style="width:21%">21%</s><s class="s3" style="width:50%">50%</s><s class="s0" style="width:22%">22%</s></div></div>
+      <div class="key"><span><i class="s1"></i>Poor</span><span><i class="s2"></i>Fair</span><span><i class="s3"></i>Good</span><span><i class="s0"></i>I don't know</span></div>
+    </div>
+  </main>
+</section>
+
+<section class="screen" id="builder">
+  <aside><div class="brand">V</div><p>Home</p><p class="on">Surveys</p><p>Library</p><p>Live</p><p>Team</p></aside>
+  <main>
+    <div class="hero" style="margin-bottom:18px"><div><h1 style="font-size:36px">Workshop feedback</h1></div><div class="acts"><button class="btn">Preview</button><button class="btn go">Publish</button></div></div>
+    <div class="cards">
+      <div class="list"><p>1. Did you attend the workshop?</p><p class="on">2. Was the venue clean and quiet?</p><p>3. How was each part of the day?</p><p>4. What time did you arrive?</p><p>5. What kept you away?</p><p class="add">+ Add question</p></div>
+      <div class="stage"><small>Question 2, rating scale, required</small><h2>Was the venue clean and quiet?</h2>
+        <div class="blocks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        <div class="chips"><span>Change type</span><span>Labels</span><span>Required: yes</span><span>Show when</span><span>Delete</span></div>
+        <div class="tip">This may ask two things at once. If someone could answer them differently, make two questions.</div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<section id="participant">
+  <div class="phone">
+    <div class="ph"><span>Demo Research Team</span><span>About your answers</span></div>
+    <div class="prog"><i class="done"></i><i class="done"></i><i></i><i></i><i></i><i></i></div>
+    <h2>Was the venue clean and quiet?</h2>
+    <div class="grid"><span>1<small>Not at all</small></span><span>2<small>Slightly</small></span><span>3<small>Partly</small></span><span class="on">4<small>Mostly</small></span><span>5<small>Completely</small></span><span>?<small>I don't know</small></span></div>
+    <button class="btn">Continue</button>
+  </div>
+</section>
+</body>
+</html>
