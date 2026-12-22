@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bankConfig } from '../src/services/builderService.js'
-import { cleanSections, dropRulesFor, pruneRules, ruleChoices, ruleProblem, ruleTriggers, writingHints } from '../src/services/builderRules.js'
+import { cleanSections, dropRulesFor, missingForPublish, previewLines, pruneRules, ruleChoices, ruleProblem, ruleTriggers, writingHints } from '../src/services/builderRules.js'
 
 test('a likert question saved in the bank keeps its choices', () => {
   const points = ['Disagree', 'Neutral', 'Agree']
@@ -71,4 +71,18 @@ test('changing what a question asks removes the rules that waited on its old ans
   assert.equal(changed.removed, 1)
   assert.equal(changed.sections[0].questions[1].visibility_rule, null)
   assert.equal(dropRulesFor(sections, 'c').removed, 0)
+})
+
+test('the builder names what participants must still be told before publishing', () => {
+  assert.deepEqual(missingForPublish({}), ['who is asking', 'a contact for participants', 'how many days answers are kept', 'a consent notice'])
+  assert.deepEqual(missingForPublish({ controller_name: 'Team', controller_contact: '  ', retention_days: 90, consent_notice: 'Yes' }), ['a contact for participants'])
+  assert.deepEqual(missingForPublish({ controller_name: 'Team', controller_contact: 'a@b.test', retention_days: 90, consent_notice: 'Yes' }), [])
+})
+
+test('a question that is not being edited shows its answers in a line or two', () => {
+  assert.deepEqual(previewLines(question('a', 'multiple_choice', { config_json: { options: ['Talks', '', 'Food'] } })), ['Talks, Food'])
+  assert.deepEqual(previewLines(question('b', 'matrix', { config_json: { rows: ['Pace', 'Room'], columns: ['Poor', 'Good'] } })), ['Rows: Pace, Room', 'Columns: Poor, Good'])
+  assert.deepEqual(previewLines(question('c', 'rating_scale', { config_json: { max_rating: 3, low_label: 'Poor', high_label: 'Great' } })), ['1 to 3', '1 is Poor, 3 is Great'])
+  assert.deepEqual(previewLines(question('d', 'long_answer')), ['Written answer'])
+  assert.deepEqual(previewLines(question('e', 'yes_no_na', { config_json: { opt_out: 'dont_know' } })), ['Yes, No, N/A', 'Can be declined'])
 })

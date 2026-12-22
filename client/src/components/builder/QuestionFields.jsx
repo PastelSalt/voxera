@@ -27,6 +27,8 @@ export function ChoiceFields({ type, config, disabled, onChange }) {
 export function AnswerSettings({ type, config, disabled, onChange }) {
   const number = (key, label, props) => <TextField type="number" size="small" label={label} disabled={disabled} inputProps={props} value={config[key] ?? ''}
     onChange={(e) => set(onChange, key, e.target.value === '' ? '' : Number(e.target.value))} />
+  const words = (key, label) => <TextField size="small" label={label} disabled={disabled} inputProps={{ maxLength: 60 }} value={config[key] ?? ''}
+    onChange={(e) => set(onChange, key, e.target.value)} />
   const date = (key, label) => <TextField type="date" size="small" label={label} disabled={disabled} InputLabelProps={{ shrink: true }} value={config[key] || ''}
     onChange={(e) => set(onChange, key, e.target.value)} />
   const select = (key, label, options) => <TextField select size="small" label={label} disabled={disabled} value={config[key] || ''} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}
@@ -43,8 +45,9 @@ export function AnswerSettings({ type, config, disabled, onChange }) {
       {select('pattern_preset', 'Answer format', [['', 'Any text'], ['email', 'Email address'], ['number', 'Number']])}
       {pair(number('min_length', 'Fewest characters', { min: 0 }), number('max_length', 'Most characters', { min: 1 }))}
     </>}
-    {type === 'rating_scale' && number('max_rating', 'Stars (3 to 10, 5 if empty)', { min: 3, max: 10 })}
+    {type === 'rating_scale' && number('max_rating', 'Highest number (3 to 10, 5 if empty)', { min: 3, max: 10 })}
     {type === 'linear_scale' && pair(number('min', 'Lowest (0 if empty)'), number('max', 'Highest (10 if empty)'))}
+    {(type === 'rating_scale' || type === 'linear_scale') && pair(words('low_label', 'What the lowest means'), words('high_label', 'What the highest means'))}
     {type === 'number' && <>
       {pair(number('min', 'Lowest allowed'), number('max', 'Highest allowed'))}
       <FormControlLabel label="Whole numbers only" disabled={disabled} control={<Switch checked={Boolean(config.integer)} onChange={(e) => set(onChange, 'integer', e.target.checked)} />} />

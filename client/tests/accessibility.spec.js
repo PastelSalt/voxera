@@ -54,10 +54,10 @@ test('creator pages have no serious accessibility problems at any width', async 
     await page.goto(path)
     await check(page, path.replace(/[0-9a-f-]{36}/, ':id'), problems)
   }
-  // The question menus are behind "Settings".
+  // The builder's second view, and the question settings that open as a sheet on small screens.
   await page.goto('/assessments/' + draft + '/builder')
-  await page.getByRole('button', { name: 'Settings' }).first().click()
-  await check(page, '/assessments/:id/builder with settings open', problems)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await check(page, '/assessments/:id/builder settings view', problems)
   expect(problems).toEqual([])
 })
 

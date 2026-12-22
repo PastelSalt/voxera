@@ -92,3 +92,30 @@ export function writingHints(question, mode) {
   }
   return hints
 }
+
+// The same four the API asks for before a form can go out.
+const BEFORE_PUBLISHING = [['controller_name', 'who is asking'], ['controller_contact', 'a contact for participants'],
+  ['retention_days', 'how many days answers are kept'], ['consent_notice', 'a consent notice']]
+
+export const missingForPublish = (configuration = {}) => BEFORE_PUBLISHING
+  .filter(([key]) => !String(configuration[key] ?? '').trim()).map(([, name]) => name)
+
+const TYPED = { short_answer: 'Written answer', long_answer: 'Written answer', number: 'A number', date: 'A date', time: 'A time', file_attachment: 'A file upload' }
+
+// What a question that is not being edited says about its answers.
+export function previewLines(question) {
+  const { question_type: type, config_json: config = {} } = question
+  const lines = []
+  if (type === 'matrix') lines.push('Rows: ' + filled(config.rows).join(', '), 'Columns: ' + filled(config.columns).join(', '))
+  else if (type === 'ranking') lines.push('Put in order: ' + filled(config.options).join(', '))
+  else if (TYPED[type]) lines.push(TYPED[type])
+  else if (type === 'rating_scale' || type === 'linear_scale') {
+    const low = type === 'rating_scale' ? 1 : config.min ?? 0
+    const high = type === 'rating_scale' ? config.max_rating || 5 : config.max ?? 10
+    lines.push(low + ' to ' + high)
+    const ends = [config.low_label && low + ' is ' + config.low_label, config.high_label && high + ' is ' + config.high_label].filter(Boolean)
+    if (ends.length) lines.push(ends.join(', '))
+  } else lines.push(ruleChoices({ question_type: type, config_json: { ...config, opt_out: undefined } })?.map((c) => c.label).join(', ') || 'No answers set up')
+  if (config.opt_out) lines.push('Can be declined')
+  return lines
+}
