@@ -6,6 +6,7 @@ import { useResource } from '../hooks/useResource'
 import ResourceState from './ResourceState'
 import { StatusChip } from './AssessmentBadges'
 import { EmptyState, Row, Rows, Section } from './ui'
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
 
 export default function KeyManager() {
   const resource = useResource('/v1/settings/keys')
@@ -51,7 +52,7 @@ export default function KeyManager() {
         await unlockBackup(next.encrypted_private_key_blob, pass, next.public_key_b64)
         setPending(next); setSaved(false)
       })}>Generate and verify encrypted backup</Button> : <>
-        <Button variant="outlined" color="inherit" onClick={download} sx={{ alignSelf: 'flex-start' }}>Download encrypted backup</Button>
+        <Button variant="outlined" color="inherit" startIcon={<DownloadRoundedIcon />} onClick={download} sx={{ alignSelf: 'flex-start' }}>Download encrypted backup</Button>
         <FormControlLabel control={<Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)} />} label="I have securely saved the backup and passphrase" />
         <TextField type="password" label="Account password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <Stack direction="row" gap={1}>

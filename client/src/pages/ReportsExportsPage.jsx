@@ -13,6 +13,7 @@ import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
 import { useWorking } from '../hooks/useWorking'
 import { useToast } from '../providers/useToast'
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
 
 function Reports({ id }) {
   const reports = useResource('/v1/assessments/' + id + '/reports')
@@ -37,7 +38,7 @@ function Reports({ id }) {
     <Section title="New report">
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
         <TextField select size="small" label="Format" value={format} onChange={(e) => setFormat(e.target.value)} sx={{ minWidth: 220 }}>{['csv', 'xlsx', 'pdf', 'json_codebook'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
-        <Button variant="contained" disabled={Boolean(working)} onClick={() => run('queue', create)}>{working === 'queue' ? 'Queuing…' : 'Queue report'}</Button>
+        <Button variant="contained" startIcon={<DownloadRoundedIcon />} disabled={Boolean(working)} onClick={() => run('queue', create)}>{working === 'queue' ? 'Queuing…' : 'Queue report'}</Button>
       </Stack>
     </Section>
     <Section title="Reports" actions={<Button size="small" color="inherit" variant="outlined" onClick={reports.reload}>Refresh reports</Button>}>
@@ -45,7 +46,7 @@ function Reports({ id }) {
         {reports.data?.length === 0 ? <EmptyState title="No reports yet">Queue one above.</EmptyState> :
           <Rows label="Reports">{reports.data?.map((r) => <Row key={r.id} title={label(r.format) + ' report'}
             meta={<><StatusChip status={r.status} />{r.expires_at && <span>Expires {new Date(r.expires_at).toLocaleString()}</span>}</>}
-            actions={<Button size="small" variant="outlined" color="inherit" disabled={Boolean(working) || r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => run(r.id, () => download(r))}>{working === r.id ? 'Downloading…' : 'Download'}</Button>} />)}</Rows>}
+            actions={<Button size="small" variant="outlined" color="inherit" startIcon={<DownloadRoundedIcon />} disabled={Boolean(working) || r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => run(r.id, () => download(r))}>{working === r.id ? 'Downloading…' : 'Download'}</Button>} />)}</Rows>}
       </ResourceState>
     </Section>
   </>

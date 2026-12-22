@@ -15,6 +15,7 @@ import { optOutLabel } from '../services/answers'
 import { label } from '../services/labels'
 import { answerText, chartFor, gridStack, tally } from '../services/resultsView'
 import { downloadBlob } from '../utils/download'
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
 
 export default function AssessmentResultsPage() {
   const { id } = useParams()
@@ -58,13 +59,13 @@ export default function AssessmentResultsPage() {
   const answer = (value, question) => {
     const items = [value].flat()
     if (!items.some((item) => rows.data?.attachments?.[item])) return answerText(value, question)
-    return items.map((item) => <Button key={item} size="small" onClick={() => download(item)}>Download {rows.data.attachments[item]}</Button>)
+    return items.map((item) => <Button key={item} size="small" startIcon={<DownloadRoundedIcon />} onClick={() => download(item)}>Download {rows.data.attachments[item]}</Button>)
   }
   const data = summary.data
   return <CreatorShell title="Results" subtitle={assessment.data?.title} actions={assessment.data && <Stamp>{label(assessment.data.status)}</Stamp>}>
     <AssessmentTabs id={id} current="results" />
     <ResourceState shape="chart" resource={summary}>{data && <>
-      <Toolbar actions={<Button component={RouterLink} to={'/assessments/' + id + '/exports'} variant="outlined" color="inherit">Reports and exports</Button>} />
+      <Toolbar actions={<Button component={RouterLink} to={'/assessments/' + id + '/exports'} variant="outlined" color="inherit" startIcon={<DownloadRoundedIcon />}>Reports and exports</Button>} />
       <Stats>
         {tally(data, questions, assessment.data?.issued_credentials_count).map((figure) => <StatTile key={figure.label} label={figure.label} value={figure.value} />)}
       </Stats>

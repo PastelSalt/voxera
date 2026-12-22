@@ -10,7 +10,7 @@ function EventSessions({ event }) {
   const sessions = useResource('/v1/events/' + event.id + '/sessions')
   return <Section title={event.title} actions={<Link component={RouterLink} to={'/events/' + event.id} variant="body2">Manage event</Link>}>
     <ResourceState resource={sessions}>
-      {sessions.data?.length === 0 ? <EmptyState title="No sessions in this event" /> :
+      {sessions.data?.length === 0 ? <EmptyState title="No sessions in this event" action={<Button variant="outlined" color="inherit" component={RouterLink} to={'/events/' + event.id}>Add a session</Button>}>Sessions you add to it are listed here.</EmptyState> :
         <Rows label={event.title + ' sessions'}>{sessions.data?.map((s) => <Row key={s.id} title={s.title} meta={<StatusChip status={s.status} />}
           actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/live/' + s.id}>Control room</Button>} />)}</Rows>}
     </ResourceState>

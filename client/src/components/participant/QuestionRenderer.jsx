@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { OPT_OUT, optOutLabel } from '../../services/answers'
 import { endLabels } from '../../services/steps'
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Radio, RadioGroup, Select, Stack, TextField, Typography } from '@mui/material'
-// Each choice is a whole row to tap, and the chosen one is marked by border and background.
+// Each choice is a whole row to tap, and the chosen one is marked by border and background, which fill in from the mark.
 const choice = { m: 0, px: 0.5, minHeight: 52, border: '2px solid', borderColor: 'brand.control', borderRadius: '4px',
+  backgroundImage: (theme) => `linear-gradient(${theme.palette.brand.actionSoft}, ${theme.palette.brand.actionSoft})`,
+  backgroundRepeat: 'no-repeat', backgroundSize: '0% 100%', transition: 'background-size 180ms ease-out, border-color 180ms ease-out',
   '& .MuiFormControlLabel-label': { fontWeight: 600, fontSize: '1.05rem', overflowWrap: 'anywhere' },
-  '&:has(:checked)': { borderColor: 'primary.main', bgcolor: 'brand.actionSoft' } }
+  '& .Mui-checked svg': { animation: 'mark-draw 220ms ease-out' },
+  '&:has(:checked)': { borderColor: 'primary.main', backgroundSize: '100% 100%' } }
 
 // Keeps what was typed, so that "1." or "-" can be finished, and sends a number once it reads as one.
 function NumberInput({ question, value, onChange, disabled }) {

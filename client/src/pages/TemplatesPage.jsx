@@ -11,6 +11,7 @@ import { useResource } from '../hooks/useResource'
 import { label } from '../services/labels'
 import { parseJson, templateService } from '../services/templateService'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 export default function TemplatesPage() {
   const [page, setPage] = useState(1)
@@ -29,7 +30,7 @@ export default function TemplatesPage() {
       snapshot_json: snapshot || { schema_version: 1, sections: [] } }); notify('Template created.', 'success'); navigate('/templates/' + result.id) }
     catch (err) { setError(err.message) }
   }
-  const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New template</Button>
+  const add = <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => { setError(''); setOpen(true) }}>New template</Button>
   return <CreatorShell title="Templates" description="Question sets you can start a new assessment from">
     <Toolbar actions={<>
       <Button component="label" variant="outlined" color="inherit">Import template JSON<input hidden type="file" accept=".json,application/json" onChange={async (e) => {

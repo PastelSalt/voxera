@@ -8,6 +8,7 @@ import { useResource } from '../hooks/useResource'
 import { parseJson, templateService } from '../services/templateService'
 import { useWorking } from '../hooks/useWorking'
 import { useToast } from '../providers/useToast'
+import PublishRoundedIcon from '@mui/icons-material/PublishRounded'
 function Editor({ template }) {
   const latest = template.versions.at(-1)
   const [snapshot, setSnapshot] = useState(() => JSON.stringify(parseJson(latest.snapshot_json), null, 2))
@@ -26,7 +27,7 @@ function Editor({ template }) {
     <TextField select label="Version bump" value={bump} onChange={(e) => setBump(e.target.value)}><MenuItem value="minor">Minor</MenuItem><MenuItem value="major">Major</MenuItem></TextField>
     <TextField label="Snapshot JSON" multiline minRows={12} maxRows={24} value={snapshot} onChange={(e) => setSnapshot(e.target.value)} InputProps={{ sx: { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
     <TextField label="Change summary" value={summary} onChange={(e) => setSummary(e.target.value)} />
-    <Button variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={!summary.trim() || Boolean(working)} onClick={() => run('publish', save)}>{working ? 'Publishing…' : 'Publish version'}</Button>
+    <Button variant="contained" startIcon={<PublishRoundedIcon />} sx={{ alignSelf: 'flex-start' }} disabled={!summary.trim() || Boolean(working)} onClick={() => run('publish', save)}>{working ? 'Publishing…' : 'Publish version'}</Button>
   </Section>
 }
 export default function TemplateEditorPage() {

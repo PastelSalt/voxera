@@ -8,6 +8,7 @@ import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 export default function EventsListPage() {
   const [page, setPage] = useState(1)
@@ -21,10 +22,10 @@ export default function EventsListPage() {
     try { const event = await jsonRequest('/v1/events', 'POST', { title }); notify('Event created.', 'success'); setOpen(false); navigate('/events/' + event.id) }
     catch (err) { setError(err.message) }
   }
-  const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New event</Button>
+  const add = <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => { setError(''); setOpen(true) }}>New event</Button>
   return <CreatorShell title="Events" description="Group live sessions under one public page" width="read" actions={add}>
     <ResourceState resource={resource}>
-      {resource.data?.data?.length === 0 ? <EmptyState title="No events yet">Create one to run live sessions.</EmptyState> :
+      {resource.data?.data?.length === 0 ? <EmptyState title="No events yet" action={add}>Create one to run live sessions.</EmptyState> :
         <Section><Rows label="Events">{resource.data?.data?.map((event) => <Row key={event.id} title={event.title}
           actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/events/' + event.id}>Manage event</Button>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />

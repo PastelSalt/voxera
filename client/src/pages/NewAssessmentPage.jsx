@@ -5,6 +5,7 @@ import CreatorShell from '../components/CreatorShell'
 import { Section } from '../components/ui'
 import { assessmentService } from '../services/assessmentService'
 import { label } from '../services/labels'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 export default function NewAssessmentPage() {
   const [form, setForm] = useState({ title: '', description: '', participation_mode: 'fully_anonymous', execution_mode: 'structured' })
@@ -31,7 +32,7 @@ export default function NewAssessmentPage() {
           {['fully_anonymous', 'anonymous_visible_membership'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}
         </TextField>
         <Stack direction="row" gap={1}>
-          <Button type="submit" variant="contained" disabled={busy}>{busy ? 'Creating…' : 'Create draft'}</Button>
+          <Button type="submit" variant="contained" startIcon={<AddRoundedIcon />} disabled={busy}>{busy ? 'Creating…' : 'Create draft'}</Button>
           <Button component={RouterLink} to="/assessments" color="inherit">Cancel</Button>
         </Stack>
       </Stack></Box>

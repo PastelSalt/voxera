@@ -8,7 +8,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
 /* Pages cross-fade and questions slide the way the person is going. Leaving is quicker than arriving. */
@@ -28,6 +28,11 @@ html {
 
 /* The line that shows a page is on its way. It slows as it goes and never starts over. */
 @keyframes page-line { from { width: 8%; opacity: 1; } to { width: 92%; opacity: 1; } }
+
+/* Marks made by a person's answer: each plays once and leaves the finished state behind. */
+@keyframes mark-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes stamp-land { from { opacity: 0; transform: rotate(-9deg) scale(1.8); } to { opacity: 1; transform: rotate(-3deg) scale(1); } }
+@keyframes stub-tear { from { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

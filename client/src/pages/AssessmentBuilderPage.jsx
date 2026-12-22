@@ -18,6 +18,8 @@ import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
 import { useWorking } from '../hooks/useWorking'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import PublishRoundedIcon from '@mui/icons-material/PublishRounded'
 
 function localDate(value) {
   if (!value) return ''
@@ -178,7 +180,7 @@ function Editor({ initial, onTitle }) {
           <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
             <Button size="small" variant="outlined" component={RouterLink} to={'/assessments/' + draft.id + '/preview'} disabled={dirty} aria-label="Preview saved version">Preview</Button>
             <Button size="small" variant={locked ? 'contained' : 'outlined'} disabled={Boolean(working) || !dirty} onClick={() => press()}>{working === 'save' ? 'Saving…' : 'Save changes'}</Button>
-            {!locked && <Button size="small" variant="contained" disabled={Boolean(working)} onClick={() => press(true)}>{working === 'publish' ? 'Publishing…' : 'Publish'}</Button>}
+            {!locked && <Button size="small" variant="contained" startIcon={<PublishRoundedIcon />} disabled={Boolean(working)} onClick={() => press(true)}>{working === 'publish' ? 'Publishing…' : 'Publish'}</Button>}
             <ActionMenu label="Draft tools" items={[
               !locked && { label: 'Import draft backup', onClick: () => importer.current?.click() },
               { label: 'Download draft backup', onClick: backup },
@@ -245,7 +247,7 @@ function Editor({ initial, onTitle }) {
               : <QuestionBlock key={q.id} question={q} number={numberOf(q.id)} sections={draft.sections} locked={locked} onSelect={() => open(q.id)} />)}
           </Stack>
           {!locked && <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'flex-end' }}>
-            <Button variant="outlined" onClick={() => addQuestion(si)}>Add question</Button>
+            <Button variant="outlined" startIcon={<AddRoundedIcon />} onClick={() => addQuestion(si)}>Add question</Button>
             <TextField select size="small" label="Add from question bank" value="" sx={{ minWidth: 240 }} onChange={(e) => {
               const source = bank.data?.data?.find((q) => q.id === e.target.value)
               if (!source) return

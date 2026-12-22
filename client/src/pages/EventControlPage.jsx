@@ -10,6 +10,7 @@ import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { useWorking } from '../hooks/useWorking'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 export default function EventControlPage() {
   const { eventId } = useParams()
@@ -30,14 +31,14 @@ export default function EventControlPage() {
     try { await jsonRequest('/v1/events/' + eventId + '/sessions', 'POST', { title, assessment_id: assessment.id }); sessions.reload(); setTitle(''); setAssessment(null); setOpen(false); setError(''); notify('Session created.', 'success') }
     catch (err) { setError(err.message) }
   }
-  const add = <Button size="small" variant="contained" onClick={() => { setError(''); setOpen(true) }}>New session</Button>
+  const add = <Button size="small" variant="contained" startIcon={<AddRoundedIcon />} onClick={() => { setError(''); setOpen(true) }}>New session</Button>
   return <CreatorShell title={event.data?.title || 'Event'} width="read" back={{ to: '/events', label: 'Back to events' }}>
     <ResourceState resource={event}>{event.data && <>
       <Toolbar actions={<Button variant="outlined" color="inherit" component={RouterLink} to={'/e/' + event.data.slug}>Public event page</Button>} />
       {error && !open && <Alert severity="error">{error}</Alert>}
       <Section title="Sessions" actions={add}>
         <ResourceState resource={sessions}>
-          {sessions.data?.length === 0 ? <EmptyState title="No sessions yet">Add one with a live assessment.</EmptyState> :
+          {sessions.data?.length === 0 ? <EmptyState title="No sessions yet" action={add}>Add one with a live assessment.</EmptyState> :
             <Rows label="Sessions">{sessions.data?.map((s) => <Row key={s.id} title={s.title} meta={<StatusChip status={s.status} />}
               actions={<Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/live/' + s.id}>Control room</Button>} />)}</Rows>}
         </ResourceState>

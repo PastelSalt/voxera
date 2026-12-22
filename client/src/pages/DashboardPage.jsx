@@ -6,13 +6,14 @@ import { AssessmentStatusChip } from '../components/AssessmentBadges'
 import { EmptyState, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { waiting } from '../services/dashboard'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 const NEXT = { draft: ['Edit questions', '/builder'], published: ['Share', '/share'], closed: ['Read results', '/results'] }
 const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
 
 export default function DashboardPage() {
   const resource = useResource('/v1/assessments?per_page=50')
-  const create = <Button component={RouterLink} to="/assessments/new" variant="contained">Create assessment</Button>
+  const create = <Button component={RouterLink} to="/assessments/new" variant="contained" startIcon={<AddRoundedIcon />}>Create assessment</Button>
   const items = resource.data?.data || []
   const summary = resource.data?.summary
   return <CreatorShell title="Creator dashboard" actions={create}>

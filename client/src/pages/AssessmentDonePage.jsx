@@ -16,9 +16,9 @@ export default function AssessmentDonePage() {
     try { await publicAssessmentService.receipt(slug, result.reference_code, email); setNotice('Receipt request queued.'); setEmail('') }
     catch (err) { setNotice(err.message) }
   }
-  return <MinimalParticipantShell assessment={resource.data}><Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
+  return <MinimalParticipantShell assessment={resource.data} torn={Boolean(result)}><Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
     {result ? <>
-      <Stamp>Sent</Stamp>
+      <Stamp sx={{ animation: 'stamp-land 420ms 250ms cubic-bezier(.3, .7, .4, 1.3) both' }}>Sent</Stamp>
       <Typography variant="h4" component="h1">Submission received</Typography>
       <Box sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 1, p: 2 }}>
         <Typography sx={{ overflowWrap: 'anywhere' }}>Reference: <b>{result.reference_code}</b></Typography>

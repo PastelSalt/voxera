@@ -4,6 +4,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useWorking } from '../hooks/useWorking'
+import InboxRoundedIcon from '@mui/icons-material/InboxRounded'
 
 const WIDTHS = { form: 640, read: 760, data: 1100 }
 
@@ -41,12 +42,14 @@ export function Sheet({ children, sx }) {
 }
 
 // Where something stands, stamped on its heading.
-export function Stamp({ children }) {
-  return <Box component="span" sx={{ display: 'inline-block', alignSelf: 'flex-start', px: 1.25, py: 0.25, border: '2px solid', borderColor: 'error.main', borderRadius: 1, color: 'error.main', typography: 'h6', fontSize: '0.9rem', transform: 'rotate(-3deg)' }}>{children}</Box>
+export function Stamp({ children, sx }) {
+  return <Box component="span" sx={{ display: 'inline-block', alignSelf: 'flex-start', px: 1.25, py: 0.25, border: '2px solid', borderColor: 'error.main', borderRadius: 1, color: 'error.main', typography: 'h6', fontSize: '0.9rem', transform: 'rotate(-3deg)', ...sx }}>{children}</Box>
 }
 
-export function EmptyState({ title, children, action }) {
+export function EmptyState({ title, children, action, icon = InboxRoundedIcon }) {
+  const Icon = icon
   return <Box sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 1, px: 3, py: 4, textAlign: 'center' }}>
+    <Icon sx={{ fontSize: 36, color: 'text.secondary', mb: 1 }} />
     <Typography fontWeight={700}>{title}</Typography>
     {children && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 420, mx: 'auto' }}>{children}</Typography>}
     {action && <Box mt={2}>{action}</Box>}
@@ -83,7 +86,7 @@ export function Stats({ children }) {
   return <Stack direction="row" flexWrap="wrap" columnGap={3} useFlexGap>{children}</Stack>
 }
 
-// Less-used and destructive actions. Each item: { label, onClick | to, danger, disabled }.
+// Less-used and destructive actions. Each item: { label, onClick | to, icon, danger, disabled }.
 export function ActionMenu({ label = 'More actions', items }) {
   const [anchor, setAnchor] = useState(null)
   return <>
@@ -93,7 +96,7 @@ export function ActionMenu({ label = 'More actions', items }) {
     <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
       {items.filter(Boolean).map((item) => <MenuItem key={item.label} disabled={item.disabled}
         {...(item.to ? { component: RouterLink, to: item.to } : {})}
-        onClick={() => { setAnchor(null); item.onClick?.() }} sx={item.danger ? { color: 'error.dark' } : undefined}>{item.label}</MenuItem>)}
+        onClick={() => { setAnchor(null); item.onClick?.() }} sx={{ gap: 1.5, ...(item.danger && { color: 'error.dark' }) }}>{item.icon && <item.icon fontSize="small" />}{item.label}</MenuItem>)}
     </Menu>
   </>
 }

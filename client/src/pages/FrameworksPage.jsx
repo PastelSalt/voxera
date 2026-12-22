@@ -8,6 +8,7 @@ import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
 
 export default function FrameworksPage() {
   const [page, setPage] = useState(1)
@@ -33,11 +34,11 @@ export default function FrameworksPage() {
     setEditing(f.id); setName(f.name); setCode(f.code); setOrg(f.organization_id || '')
     setCriteria(typeof f.criteria_json === 'string' ? f.criteria_json : JSON.stringify(f.criteria_json, null, 2)); setError(''); setOpen(true)
   }
-  const addButton = <Button variant="contained" onClick={add}>New framework</Button>
+  const addButton = <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={add}>New framework</Button>
   return <CreatorShell title="Frameworks" description="Criteria you can map questions to" width="read" actions={addButton}>
     <Alert severity="info">Framework mappings are informational aids. They do not establish certification or legal compliance.</Alert>
     <ResourceState resource={resource}>
-      {resource.data?.data?.length === 0 ? <EmptyState title="No frameworks yet">Add the criteria you report against.</EmptyState> :
+      {resource.data?.data?.length === 0 ? <EmptyState title="No frameworks yet" action={addButton}>Add the criteria you report against.</EmptyState> :
         <Section><Rows label="Frameworks">{resource.data?.data?.map((f) => <Row key={f.id} title={f.name} meta={f.code}
           actions={<Button size="small" variant="outlined" color="inherit" onClick={() => edit(f)}>Edit</Button>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />

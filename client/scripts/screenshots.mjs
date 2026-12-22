@@ -76,9 +76,11 @@ const inspect = async (page, label, size, group) => {
 }
 
 const browser = await chromium.launch({ channel: 'chromium' })
+// Nothing moves, so that every chart and mark is pictured as it ends up.
+const still = (viewport) => browser.newContext({ viewport, reducedMotion: 'reduce' })
 for (const [size, viewport] of Object.entries(sizes)) {
   for (const [group, paths] of Object.entries(groups)) {
-    const context = await browser.newContext({ viewport })
+    const context = await still(viewport)
     if (tokens[group]) await context.addInitScript((token) => sessionStorage.setItem('voxera.access-token', token), tokens[group])
     const page = await context.newPage()
     for (const path of paths) {
@@ -90,8 +92,8 @@ for (const [size, viewport] of Object.entries(sizes)) {
     await context.close()
   }
 
-  // The participant journey, stopping before anything is sent.
-  const context = await browser.newContext({ viewport })
+  // The participant journey.
+  const context = await still(viewport)
   const page = await context.newPage()
   const widths = []
   const capture = async (step) => {
@@ -110,6 +112,11 @@ for (const [size, viewport] of Object.entries(sizes)) {
   await page.getByRole('button', { name: 'Review answers' }).click()
   await page.getByRole('button', { name: 'Submit answers' }).waitFor()
   await capture('3-review')
+  // Answered here rather than by the server, so that taking pictures adds nothing to the demo data.
+  await page.route('**/api/v1/public/assessments/demo-feedback/submit', (route) => route.fulfill({ status: 201, json: { reference_code: 'EXAMPLE', receipt_available: false } }))
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByRole('heading', { name: 'Submission received' }).waitFor()
+  await capture('4-done')
   if (new Set(widths).size > 1) problems.push(size + ' participant sheet changes width between steps: ' + widths.join(', '))
   await context.close()
 }

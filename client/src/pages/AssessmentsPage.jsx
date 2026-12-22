@@ -7,6 +7,8 @@ import { AssessmentStatusChip, PrivacyModeBadge } from '../components/Assessment
 import { EmptyState, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { label } from '../services/labels'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import ShareRoundedIcon from '@mui/icons-material/ShareRounded'
 
 const FILTERS = [
   ['status', 'Status', ['all', 'draft', 'scheduled', 'published', 'closed', 'archived']],
@@ -25,7 +27,7 @@ export default function AssessmentsPage() {
     if (key !== 'page') next.delete('page')
     setParams(next, { replace: true })
   }
-  const create = <Button component={RouterLink} to="/assessments/new" variant="contained">Create assessment</Button>
+  const create = <Button component={RouterLink} to="/assessments/new" variant="contained" startIcon={<AddRoundedIcon />}>Create assessment</Button>
   const filtered = ['q', 'status', 'mode'].some((key) => params.get(key))
   return <CreatorShell title="My assessments" actions={create}>
     <Stack direction={{ xs: 'column', sm: 'row' }} flexWrap="wrap" gap={1.5}>
@@ -43,7 +45,7 @@ export default function AssessmentsPage() {
           meta={<><AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} /><span>{item.accepted_responses_count} {item.accepted_responses_count === 1 ? 'response' : 'responses'}</span></>}
           actions={<>
             <Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/assessments/' + item.id}>Open</Button>
-            <Button size="small" variant="outlined" color="inherit" component={RouterLink} to={'/assessments/' + item.id + '/share'}>Share</Button>
+            <Button size="small" variant="outlined" color="inherit" startIcon={<ShareRoundedIcon />} component={RouterLink} to={'/assessments/' + item.id + '/share'}>Share</Button>
           </>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={(page) => change('page', page)} />
     </ResourceState>

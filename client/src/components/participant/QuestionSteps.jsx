@@ -9,7 +9,9 @@ import { stepAt, stepDirection, stepsOf, waitsFor } from '../../services/steps'
 function Progress({ at, of }) {
   return <Box>
     {of <= 12
-      ? <Box aria-hidden="true" sx={{ display: 'flex', gap: 0.5 }}>{Array.from({ length: of }, (_, i) => <Box key={i} sx={{ flex: 1, height: 6, bgcolor: i <= at ? 'text.primary' : 'divider' }} />)}</Box>
+      ? <Box aria-hidden="true" sx={{ display: 'flex', gap: 0.5 }}>{Array.from({ length: of }, (_, i) => <Box key={i} sx={{ flex: 1, height: 6, bgcolor: 'divider' }}>
+          <Box sx={{ height: '100%', bgcolor: 'text.primary', transformOrigin: 'left', transform: i <= at ? 'scaleX(1)' : 'scaleX(0)', transition: 'transform 250ms ease-out' }} />
+        </Box>)}</Box>
       : <LinearProgress variant="determinate" value={((at + 1) / of) * 100} aria-label="Progress" sx={{ height: 6 }} />}
     <Typography variant="body2" color="text.secondary" mt={1}>Question {at + 1} of {of}</Typography>
   </Box>

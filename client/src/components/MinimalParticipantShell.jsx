@@ -5,11 +5,14 @@ import AboutYourData from './participant/AboutYourData'
 import { label } from '../services/labels'
 import { usePageTitle } from '../hooks/usePageTitle'
 
+// Once the answers are sent, the stub comes away at the perforation and stays where it fell.
+const TORN = { transform: 'translateY(-6px) rotate(-1.2deg)', animation: 'stub-tear 500ms ease-out both' }
+
 // The stub is the tear-off end of the ballot: who is asking and how private it is, kept apart from the answers.
-function Stub({ assessment, about }) {
+function Stub({ assessment, about, torn }) {
   const [open, setOpen] = useState(false)
   const name = assessment?.about?.controller_name
-  return <Box sx={{ bgcolor: 'brand.ground', px: { xs: 2.5, sm: 4 }, pt: 2, pb: 2.5 }}>
+  return <Box sx={{ bgcolor: 'brand.ground', px: { xs: 2.5, sm: 4 }, pt: 2, pb: 2.5, ...(torn && TORN) }}>
     <BrandLogo size={14} />
     {assessment ? <Box mt={1}>
       <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{name ? name + ' is asking' : 'The organiser did not say who is asking'}</Typography>
@@ -40,12 +43,12 @@ export function Foot({ children, sticky = true }) {
 }
 
 // One ballot of the same width for every step, with controls big enough to tap.
-export default function MinimalParticipantShell({ children, assessment, about = true, title }) {
+export default function MinimalParticipantShell({ children, assessment, about = true, title, torn = false }) {
   usePageTitle(title || assessment?.title)
   return <Box component="main" sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', bgcolor: { xs: 'background.paper', sm: 'background.default' }, py: { sm: 4 }, px: { sm: 2 } }}>
-    <Box sx={{ width: '100%', maxWidth: 560, flex: { xs: 1, sm: '0 0 auto' }, minHeight: { sm: 640 }, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper',
+    <Box sx={{ width: '100%', maxWidth: 560, flex: { xs: 1, sm: '0 0 auto' }, minHeight: { sm: 640 }, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', overflowX: 'clip',
       border: { sm: '1px solid' }, borderColor: { sm: 'divider' }, borderRadius: { sm: 1 }, '& .MuiButton-root': { minHeight: 48 } }}>
-      <Stub assessment={assessment} about={about} />
+      <Stub assessment={assessment} about={about} torn={torn} />
       <Perforation />
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', px: { xs: 2.5, sm: 4 }, pt: 2.5, '& > *': { flex: '1 0 auto' } }}>{children}</Box>
     </Box>

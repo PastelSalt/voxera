@@ -10,6 +10,10 @@ import { ActionMenu, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
 import { useToast } from '../providers/useToast'
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
+import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded'
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
+import ShareRoundedIcon from '@mui/icons-material/ShareRounded'
 
 const CONFIRM = {
   close: { title: 'Close this assessment?', text: 'People will no longer be able to answer it.', button: 'Close assessment', danger: true },
@@ -38,21 +42,21 @@ export default function AssessmentControlPage() {
   }
   const ask = (next) => () => { setTitle(''); setError(''); setAction(next) }
   const path = '/assessments/' + id
-  const link = (to, text, main) => <Button component={RouterLink} to={path + to} variant={main ? 'contained' : 'outlined'} color={main ? 'primary' : 'inherit'}>{text}</Button>
+  const link = (to, text, main, Icon) => <Button component={RouterLink} to={path + to} variant={main ? 'contained' : 'outlined'} color={main ? 'primary' : 'inherit'} startIcon={Icon && <Icon />}>{text}</Button>
   const open = item && ['published', 'scheduled'].includes(item.status)
   return <CreatorShell title={item?.title || 'Assessment'} back={{ to: '/assessments', label: 'Back to my assessments' }}>
     <AssessmentTabs id={id} current="overview" />
     <ResourceState resource={resource}>{item && <>
       <Toolbar actions={<>
         {item.status === 'draft' && <>{link('/participants', 'Participants')}{link('/builder', 'Edit questions', true)}</>}
-        {open && <>{link('/results', 'View results')}{link('/share', 'Share', true)}</>}
-        {!open && item.status !== 'draft' && <>{link('/exports', 'Exports')}{link('/results', 'View results', true)}</>}
+        {open && <>{link('/results', 'View results')}{link('/share', 'Share', true, ShareRoundedIcon)}</>}
+        {!open && item.status !== 'draft' && <>{link('/exports', 'Exports', false, DownloadRoundedIcon)}{link('/results', 'View results', true)}</>}
         <ActionMenu items={[
           { label: 'Compare with earlier runs', to: path + '/compare' },
-          { label: 'Reports and exports', to: path + '/exports' },
-          { label: 'Duplicate', onClick: ask('duplicate') },
+          { label: 'Reports and exports', to: path + '/exports', icon: DownloadRoundedIcon },
+          { label: 'Duplicate', onClick: ask('duplicate'), icon: ContentCopyRoundedIcon },
           open && { label: 'Close', onClick: ask('close'), danger: true },
-          { label: 'Delete', onClick: ask('delete'), danger: true },
+          { label: 'Delete', onClick: ask('delete'), danger: true, icon: DeleteRoundedIcon },
         ]} />
       </>}>
         <AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} />

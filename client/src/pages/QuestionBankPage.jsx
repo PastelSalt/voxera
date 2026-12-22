@@ -12,6 +12,9 @@ import { AnswerSettings, ChoiceFields } from '../components/builder/QuestionFiel
 import { label } from '../services/labels'
 import { jsonRequest } from '../services/api'
 import { useToast } from '../providers/useToast'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded'
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded'
 
 const tagList = (tags) => typeof tags === 'string' ? JSON.parse(tags) : tags || []
 
@@ -45,14 +48,14 @@ export default function QuestionBankPage() {
   const edit = (q) => {
     setEditing(q.id); setTitle(q.title); setType(q.question_type); setConfig(bankConfig(q.question_type, q.default_options_json)); setTags(tagList(q.tags).join(', ')); setError(''); setOpen(true)
   }
-  const addButton = <Button variant="contained" onClick={add}>New question</Button>
+  const addButton = <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={add}>New question</Button>
   return <CreatorShell title="Question bank" description="Questions you can add to any assessment">
     <Toolbar actions={addButton}>
       <TextField size="small" label="Search questions" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} sx={{ minWidth: { xs: 260, sm: 320 } }} />
     </Toolbar>
     {error && !open && <Alert severity="error">{error}</Alert>}
     <ResourceState resource={resource}>
-      {resource.data?.data?.length === 0 ? (query ? <EmptyState title="No questions match your search" />
+      {resource.data?.data?.length === 0 ? (query ? <EmptyState title="No questions match your search" icon={SearchOffRoundedIcon} action={<Button variant="outlined" color="inherit" onClick={() => { setQuery(''); setPage(1) }}>Clear search</Button>}>Try other words, or clear the search to see them all.</EmptyState>
         : <EmptyState title="No saved questions yet" action={addButton}>Save wording you use often and add it from the builder.</EmptyState>) :
         <Section><Rows label="Questions">{resource.data?.data?.map((q) => <Row key={q.id} title={q.title}
           meta={<><span>{label(q.question_type)}</span><span>Used {q.usage_count} {q.usage_count === 1 ? 'time' : 'times'}</span>{tagList(q.tags).map((tag) => <Chip key={tag} size="small" label={tag} />)}</>}
@@ -60,7 +63,7 @@ export default function QuestionBankPage() {
             <Button size="small" variant="outlined" color="inherit" onClick={() => edit(q)}>Edit</Button>
             <ActionMenu label={'More actions for ' + q.title} items={[
               { label: 'Archive', onClick: () => run('/v1/questions/' + q.id, 'PATCH', { archived: true }) },
-              { label: 'Delete', danger: true, onClick: () => setRemoving(q) },
+              { label: 'Delete', danger: true, icon: DeleteRoundedIcon, onClick: () => setRemoving(q) },
             ]} />
           </>} />)}</Rows></Section>}
       <PageControls data={resource.data} onPage={setPage} />

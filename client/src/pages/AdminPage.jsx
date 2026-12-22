@@ -45,7 +45,7 @@ export default function AdminPage({ section }) {
     {error && !target && <Alert severity="error">{error}</Alert>}
     <ResourceState resource={resource}>
       {section === 'overview' ? <Stats>{Object.entries(resource.data || {}).map(([key, value]) => <StatTile key={key} label={label(key)} value={typeof value === 'number' ? value : label(value)} />)}</Stats>
-        : rows.length === 0 ? <EmptyState title="Nothing here yet" />
+        : rows.length === 0 ? <EmptyState title="Nothing here yet">Records appear here as the platform is used.</EmptyState>
           : <Section><Rows label={TABS.find(([key]) => key === section)?.[1]}>{rows.map(row)}</Rows></Section>}
       <PageControls data={resource.data} onPage={(next) => setPagination({ section, page: next })} />
     </ResourceState>
