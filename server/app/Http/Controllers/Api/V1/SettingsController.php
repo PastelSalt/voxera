@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Assessments\Services\AccountExport;
 use App\Modules\Assessments\Services\Audit;
 use App\Modules\Assessments\Services\CreatorShutdown;
 use App\Modules\Assessments\Services\OrganizationSafety;
@@ -58,6 +59,16 @@ class SettingsController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    public function export(Request $request, AccountExport $export)
+    {
+        Audit::record($request->user()->id, 'user.data_exported', (string) $request->user()->id);
+
+        return response()->json($export->for($request->user()), 200, [
+            'Content-Disposition' => 'attachment; filename="voxera-account-'.now()->toDateString().'.json"',
+            'Cache-Control' => 'no-store',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     public function sessions(Request $request)

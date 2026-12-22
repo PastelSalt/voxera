@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function (): void {
     Route::prefix('settings')->middleware(['auth:sanctum', 'account.active', 'throttle:creator-api'])->group(function () {
         Route::patch('profile', [SettingsController::class, 'profile']);
         Route::delete('profile', [SettingsController::class, 'deleteProfile']);
+        Route::get('export', [SettingsController::class, 'export'])->middleware('throttle:exports');
         Route::get('sessions', [SettingsController::class, 'sessions']);
         Route::delete('sessions', [SettingsController::class, 'revokeSessions']);
         Route::get('keys', [SettingsController::class, 'keys']);

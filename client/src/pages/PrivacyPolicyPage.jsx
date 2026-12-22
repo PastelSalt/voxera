@@ -19,6 +19,12 @@ const sections = [
     'This hides you from creators and other participants. Whoever operates the database could still work out connections from the order in which records were written, from backups or from server logs.',
     'What you write or upload can identify you, whatever the mode.',
   ]],
+  ['What we cannot promise', [
+    'Voxera has had no independent security review or legal review, and neither has this notice.',
+    'A small group, a way of writing, or a detail in an answer or file can point to a person, even above the minimum group size.',
+    'The hosting provider may keep its own logs of requests, including IP addresses. Voxera does not store them with answers.',
+    'An invitation sent by email sits in the creator’s sent mail and in your inbox, with the code. Whoever can read either can use the code, and the creator knows who was sent which code.',
+  ]],
   ['When creators see results', [
     'For anonymous assessments, totals and answers are shown only after the assessment or live session closes, and only when at least the minimum number of people answered. The creator sets the minimum: at least three, and five unless changed.',
     'Written answers and uploads can identify people, so they wait for a second minimum: at least three, and ten unless changed.',
@@ -39,6 +45,7 @@ const sections = [
   ]],
   ['Your rights', [
     'Under the Data Privacy Act of 2012 (Republic Act 10173) you may ask what is held about you, have it corrected, object to its use, ask for it to be removed or blocked, receive a copy, and claim damages for misuse.',
+    'Creators can download a copy of their account data from Settings.',
     'Ask the creator named on the first page, or the operator below. You may also complain to the National Privacy Commission at privacy.gov.ph.',
   ]],
   ['Sessions', [

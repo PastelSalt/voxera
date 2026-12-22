@@ -8,6 +8,26 @@
 
 ## Changelog Entries
 
+### 2026-12-22 20:45 PHT — Stated limits, invitations from your own email, account export
+
+- The privacy notice has a "What we cannot promise" section and the terms a "Limits of the service" section: no independent security or legal review, not tested under heavy use, with a screen reader or in Safari, and not for cases where being identified could put someone in danger. These were added after the owner's approval of the legal text, so they need approving.
+- Invitations are written for the creator's own email app (`mailto:`). Each new code has its own email button, addressed to the person when their identifier is an email address. The Share page has "Invite by email". The server sends no invitations. Account emails (verification, password reset, receipts) still need an email provider.
+- Settings, Profile has "Download my data": a JSON file with the account, organisations, assessments with questions and member lists, templates, question bank, events, frameworks, reports, sessions, public keys and activity. It holds no answers, secrets or times of member changes (`GET /api/v1/settings/export`).
+- Fixed a race in the copy-link browser test: it could press a Share button on the survey list before the survey page had loaded, and so open another survey.
+- Checks (2026-12-23 for Firefox and the screenshots): PHP 135 passed and 4 skipped on SQLite, 138 passed and 1 skipped on PostgreSQL, Pint passed; client unit tests 64/64, lint clean, build and bundle budget (151.2 kB); Chromium browser tests 37/37; screen layout checks passed; `composer audit` and `npm audit` found nothing. The PostgreSQL run caught a column in the account export that does not exist and that SQLite answered with its own name; fixed, with a test that fails on SQLite too.
+- Firefox did not pass in one go. Two full runs each had 36 of 37: first the copy-link test above (fixed), then "changing page runs a view transition", which then passed 3 times out of 3 on its own. A slow machine is the likely cause; not proven.
+
+---
+
+### 2026-12-22 20:08 PHT — Maker credit, legal text approved, hosting chosen
+
+- The public footer and README name Moeko Works, with its logo and website. The licence's copyright line names it too; the name and logo are not covered by the licence.
+- The owner approved the privacy notice, terms and help text. A legal review has not been done.
+- The owner plans to host on Neon and Vercel. The deployment checklist records what that needs. Nothing was deployed.
+- `main` on GitHub now holds the showcase work (commit `604ac91`), after all four CI checks passed on the branch. No deployment started.
+
+---
+
 ### 2026-12-22 19:54 PHT — Security update: league/commonmark
 
 - The first GitHub run of the showcase branch failed `composer audit`: a medium advisory (GHSA-3jp3-hwvj-8g9p) published that day for `league/commonmark` below 2.11.1, which the Laravel framework depends on. Updated the lock file; nothing else changed.

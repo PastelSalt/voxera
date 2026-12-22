@@ -2,6 +2,10 @@
 
 **Every voice matters.**
 
+Made by [Moeko Works](https://moekoworks.vercel.app).
+
+<a href="https://moekoworks.vercel.app"><img src="docs/images/moekoworks-logo.png" alt="Moeko Works" width="220"></a>
+
 Voxera is a privacy-focused, modular assessment, evaluation, and surveying platform designed so creators can build and manage questionnaires while participants respond without creating accounts—and anonymous responses remain architecturally separated from participant eligibility records.
 
 ---
@@ -9,6 +13,8 @@ Voxera is a privacy-focused, modular assessment, evaluation, and surveying platf
 Voxera is for anyone who needs honest answers from a group they know: a class rating a course, visitors rating an open day, a team saying how the month went. People answer from a link or a code without an account, and the organiser reads totals, not names.
 
 It is a working project that runs on your own computer. It has not been deployed for real use yet.
+
+Creators invite people from their own email app: Voxera writes the message with the link and code, and sends no invitations itself. They can also download their account data as a file.
 
 <p>
   <img src="docs/images/answering.gif" alt="A participant reads who is asking, answers a question, reviews it and sends it; a Sent stamp lands" width="312">
@@ -152,4 +158,4 @@ See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShe
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). The licence covers the code, not the Moeko Works name or logo.

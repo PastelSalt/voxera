@@ -8,7 +8,7 @@
 
 - [API routes](server/routes/api.php) expose authentication, settings, assessments, participation, templates, results, live sessions and governance under /api/v1.
 - [Controllers](server/app/Http/Controllers/Api/V1) hold the request handling; [middleware](server/app/Http/Middleware) limits payloads, strips metadata from anonymous requests and checks account state.
-- [Assessment services](server/app/Modules/Assessments/Services) validate questions and answers, gate result release (ResultPrivacy), coarsen participation times (CoarseClock), score, audit and stop a creator's surveys.
+- [Assessment services](server/app/Modules/Assessments/Services) validate questions and answers, gate result release (ResultPrivacy), coarsen participation times (CoarseClock), score, audit and stop a creator's surveys. [Account export](server/app/Modules/Assessments/Services/AccountExport.php) builds the file a creator downloads from Settings: named columns only, no answers, no secrets.
 - [Jobs](server/app/Jobs) send account mail and receipts, generate private reports and coalesce live broadcasts. [Scheduled maintenance](server/app/Console/Commands/MaintainVoxera.php) handles timers, expiry, retention and orphaned files.
 - [Migrations](server/database/migrations) define the PostgreSQL-compatible schema. [Settings](server/config/voxera.php) cover the file disk, upload limits and trusted proxies.
 - [Feature tests](server/tests/Feature) exercise the API with SQLite or PostgreSQL. [Concurrency tests](server/tests/Concurrency) run real parallel requests and need PostgreSQL.
@@ -28,9 +28,9 @@
 
 ### Browser tests
 
-- [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js), [encryption](client/tests/encryption.spec.js), [action feedback](client/tests/feedback.spec.js), [motion](client/tests/motion.spec.js), [icons](client/tests/icons.spec.js) and [the demo and first steps](client/tests/demo.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
+- [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js), [encryption](client/tests/encryption.spec.js), [action feedback](client/tests/feedback.spec.js), [motion](client/tests/motion.spec.js), [icons](client/tests/icons.spec.js), [invitations](client/tests/invitation.spec.js), [the account export](client/tests/export.spec.js), [stated limits](client/tests/limits.spec.js) and [the demo and first steps](client/tests/demo.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
 - [Bundle budget](client/scripts/check-bundle.mjs) fails a build whose first-load script passes 160 kB gzip.
-- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks and grid chart data](client/tests/answers.test.js), [builder rules](client/tests/builder.test.js), [participant steps](client/tests/steps.test.js), [dashboard groups](client/tests/dashboard.test.js), [colour contrast](client/tests/tokens.test.js), [page titles and link tags](client/tests/meta.test.js), [page loading and step direction](client/tests/transitions.test.js), [one press at a time](client/tests/working.test.js), [the sample survey](client/tests/sample.test.js) and [first steps](client/tests/firstRun.test.js), beside the crypto tests.
+- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks and grid chart data](client/tests/answers.test.js), [builder rules](client/tests/builder.test.js), [participant steps](client/tests/steps.test.js), [dashboard groups](client/tests/dashboard.test.js), [colour contrast](client/tests/tokens.test.js), [page titles and link tags](client/tests/meta.test.js), [page loading and step direction](client/tests/transitions.test.js), [one press at a time](client/tests/working.test.js), [the sample survey](client/tests/sample.test.js), [invitation emails](client/tests/invitation.test.js) and [first steps](client/tests/firstRun.test.js), beside the crypto tests.
 - [Screenshots](client/scripts/screenshots.mjs) (`npm run screenshots`, with the local app running) captures every screen at desktop and phone size and fails on layout faults.
 
 ### Client
@@ -54,7 +54,7 @@ client/src/
 - The signed-in pages share one [layout](client/src/components/CreatorLayout.jsx) that stays mounted: the top bar, menus and page transitions. [Top progress](client/src/components/TopProgress.jsx) shows while a page file loads ([page loads](client/src/services/pageLoads.js)).
 - [Toasts](client/src/providers/ToastProvider.jsx) confirm actions, and [useWorking](client/src/hooks/useWorking.js) ignores a second press while one runs.
 - [Demo page](client/src/pages/DemoPage.jsx) answers a [sample survey](client/src/services/sampleSurvey.js) with the real components and no server. [First steps](client/src/components/FirstRun.jsx) guides a new account ([rules](client/src/services/firstRun.js)).
-- Three shells: [creator](client/src/components/CreatorShell.jsx) (the sheet each signed-in page is printed on), [participant](client/src/components/MinimalParticipantShell.jsx) (a stub that says who is asking and in which privacy mode) and [sign-in and error pages](client/src/components/AuthShell.jsx). Public pages use [PublicLayout](client/src/components/PublicLayout.jsx).
+- Three shells: [creator](client/src/components/CreatorShell.jsx) (the sheet each signed-in page is printed on), [participant](client/src/components/MinimalParticipantShell.jsx) (a stub that says who is asking and in which privacy mode) and [sign-in and error pages](client/src/components/AuthShell.jsx). Public pages use [PublicLayout](client/src/components/PublicLayout.jsx), whose [footer](client/src/components/PublicFooter.jsx) credits Moeko Works ([test](client/tests/maker.spec.js)).
 - [Question steps](client/src/components/participant/QuestionSteps.jsx) shows one question per screen; [steps](client/src/services/steps.js) and [visibility](client/src/services/visibility.js) decide which. A grid stays on one screen.
 - [Labels](client/src/services/labels.js) turns stored values into words; [results view](client/src/services/resultsView.js) builds the tally, chart rows, stacked grid data and answer text. [Grid chart](client/src/components/analytics/GridChart.jsx) draws a grid as one chart with a table view.
 - [Dashboard groups](client/src/services/dashboard.js) sorts assessments into to publish, open and closed with results.
@@ -63,6 +63,7 @@ client/src/
 - [API client](client/src/services/api.js) and [auth context](client/src/context/AuthContext.jsx) manage bearer sessions.
 - [Builder drafts](client/src/services/builderService.js) survive a crash in local storage. [Participation](client/src/services/publicAssessmentService.js) keeps answers and the retry key in the tab only.
 - [Encryption](client/src/services/cryptoService.js) is behind `VITE_E2EE_ENABLED`. See the [protocol](docs/plan/frontend/PROTOCOL-F11.md).
+- [Invitations](client/src/services/invitation.js) writes the `mailto:` message the creator sends from their own email app.
 - [Operator contact](client/src/services/operator.js) comes from `VITE_OPERATOR_CONTACT`.
 
 ## Data flows

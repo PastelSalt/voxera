@@ -7,7 +7,9 @@ import ConfirmActionDialog from '../components/ConfirmActionDialog'
 import { LinkTabs, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { useAuth } from '../context/useAuth'
-import { getAccessToken, jsonRequest } from '../services/api'
+import { apiRequest, getAccessToken, jsonRequest } from '../services/api'
+import { downloadBlob } from '../utils/download'
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
 import { useWorking } from '../hooks/useWorking'
 import { useToast } from '../providers/useToast'
 
@@ -28,6 +30,13 @@ function Profile() {
     try { await jsonRequest('/v1/settings/profile', 'PATCH', { name, email, current_password: password }); setPassword(''); await refresh(); notify('Profile saved. An email change revokes sessions.', 'success') }
     catch (err) { setError(err.message) }
   }
+  const download = async () => {
+    setError('')
+    try {
+      downloadBlob(await apiRequest('/v1/settings/export', { responseType: 'blob' }), 'voxera-account-' + new Date().toISOString().slice(0, 10) + '.json')
+      notify('Your data was downloaded.', 'success')
+    } catch (err) { setError(err.message) }
+  }
   const remove = async () => {
     try { await jsonRequest('/v1/settings/profile', 'DELETE', { current_password: deletePassword }); await logout({ localOnly: true }) }
     catch (err) { setError(err.message) }
@@ -39,8 +48,11 @@ function Profile() {
         <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {email !== user.email && <TextField label="Current password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
-        <Button variant="contained" type="submit" disabled={Boolean(working)} sx={{ alignSelf: 'flex-start' }}>{working ? 'Saving…' : 'Save profile'}</Button>
+        <Button variant="contained" type="submit" disabled={Boolean(working)} sx={{ alignSelf: 'flex-start' }}>{working === 'save' ? 'Saving…' : 'Save profile'}</Button>
       </Stack></Box>
+    </Section>
+    <Section title="Your data" description="A file (JSON) with your account, assessments and questions, invited members, templates, question bank, events and activity. Answers are not in it: download those from each assessment’s reports once its results can be shown.">
+      <Button variant="outlined" color="inherit" startIcon={<DownloadRoundedIcon />} disabled={Boolean(working)} onClick={() => run('export', download)} sx={{ alignSelf: 'flex-start' }}>{working === 'export' ? 'Preparing…' : 'Download my data'}</Button>
     </Section>
     <Section title="Delete account" description="This removes your account and signs you out everywhere. It cannot be undone.">
       <TextField label="Password for account deletion" type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />

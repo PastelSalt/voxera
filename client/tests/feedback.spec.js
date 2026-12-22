@@ -13,7 +13,9 @@ test('copying a link says so, once', async ({ page }) => {
   await signIn(page)
   await page.goto('/assessments')
   await page.getByRole('link', { name: 'Workshop Feedback' }).first().click()
-  await page.getByRole('link', { name: 'Share', exact: true }).last().click()
+  // A tab, not a link: the list behind still has its own Share links until the assessment page is in.
+  await page.getByRole('tab', { name: 'Share' }).click()
+  await expect(page.getByRole('textbox', { name: 'Participant link' })).toHaveValue(/\/a\/demo-feedback$/)
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Participant link copied.' })).toHaveCount(1)
   await expect(page.getByText(/copied/i)).toHaveCount(1)

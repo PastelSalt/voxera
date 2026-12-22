@@ -54,6 +54,8 @@ The operator is **not** stopped from re-identifying people. The privacy notice s
 | Submitting twice, or past capacity | Row lock on the assessment, single-use token, idempotency key; tested with concurrent requests on PostgreSQL |
 | Guessing invitation codes | 48 random characters, stored as an HMAC, rate limited |
 | Submitting with another person's code | Possible if the code is shared; the creator can reissue until it is used |
+| Reading an invitation email | The creator sends it from their own mail app, so the address and code sit in both mailboxes and either reader can answer in that person's place. Voxera cannot delete those copies |
+| Using a stolen session to take the account export | It holds member lists and the creator's work, which the session could already read. No answers, passwords, code hashes or times of member changes; 10 an hour; written to the activity log |
 | Uploading junk or malicious files | Token needed on invited assessments, type check, image re-encoding, size limit and quota, never executed, downloaded as an attachment |
 | Filling storage on an open link | Rate limit and a quota per assessment. An attacker can still use up one assessment's quota |
 | Identity in PDF metadata | Not stripped. The uploader is warned |
