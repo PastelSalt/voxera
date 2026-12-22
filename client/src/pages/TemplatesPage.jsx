@@ -28,7 +28,7 @@ export default function TemplatesPage() {
     catch (err) { setError(err.message) }
   }
   const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New template</Button>
-  return <CreatorShell title="Templates" subtitle="Question sets you can start a new assessment from">
+  return <CreatorShell title="Templates" description="Question sets you can start a new assessment from">
     <Toolbar actions={<>
       <Button component="label" variant="outlined" color="inherit">Import template JSON<input hidden type="file" accept=".json,application/json" onChange={async (e) => {
         const file = e.target.files?.[0]; if (!file) return

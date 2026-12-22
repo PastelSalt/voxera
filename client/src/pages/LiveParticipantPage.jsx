@@ -38,7 +38,7 @@ export default function LiveParticipantPage() {
   const [value, setValue] = useState('')
   const navigate = useNavigate()
   const resource = useResource(code ? '/v1/public/live/' + encodeURIComponent(code) : null)
-  return <MinimalParticipantShell assessment={code ? resource.data : undefined}>{code ? <Stack sx={{ flex: 1 }}>
+  return <MinimalParticipantShell assessment={code ? resource.data : undefined} title={code ? resource.data?.title : 'Join a live session'}>{code ? <Stack sx={{ flex: 1 }}>
     <ResourceState resource={resource}>{resource.data && <Session key={code} code={code} assessment={resource.data} />}</ResourceState>
     <Button sx={{ alignSelf: 'center', my: 1 }} onClick={() => { clearParticipation('live:' + code); navigate('/live/join') }}>Leave session</Button>
   </Stack> : <Stack component="form" spacing={2.5} useFlexGap sx={{ flex: 1 }} onSubmit={(e) => { e.preventDefault(); navigate('/l/' + value.toUpperCase()) }}>

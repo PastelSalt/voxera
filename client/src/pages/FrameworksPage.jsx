@@ -32,7 +32,7 @@ export default function FrameworksPage() {
     setCriteria(typeof f.criteria_json === 'string' ? f.criteria_json : JSON.stringify(f.criteria_json, null, 2)); setError(''); setOpen(true)
   }
   const addButton = <Button variant="contained" onClick={add}>New framework</Button>
-  return <CreatorShell title="Frameworks" subtitle="Criteria you can map questions to" width="read" actions={addButton}>
+  return <CreatorShell title="Frameworks" description="Criteria you can map questions to" width="read" actions={addButton}>
     <Alert severity="info">Framework mappings are informational aids. They do not establish certification or legal compliance.</Alert>
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No frameworks yet">Add the criteria you report against.</EmptyState> :

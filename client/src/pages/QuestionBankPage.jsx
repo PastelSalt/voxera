@@ -44,7 +44,7 @@ export default function QuestionBankPage() {
     setEditing(q.id); setTitle(q.title); setType(q.question_type); setConfig(bankConfig(q.question_type, q.default_options_json)); setTags(tagList(q.tags).join(', ')); setError(''); setOpen(true)
   }
   const addButton = <Button variant="contained" onClick={add}>New question</Button>
-  return <CreatorShell title="Question bank" subtitle="Questions you can add to any assessment">
+  return <CreatorShell title="Question bank" description="Questions you can add to any assessment">
     <Toolbar actions={addButton}>
       <TextField size="small" label="Search questions" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} sx={{ minWidth: { xs: 260, sm: 320 } }} />
     </Toolbar>

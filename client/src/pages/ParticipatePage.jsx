@@ -5,7 +5,7 @@ import MinimalParticipantShell, { Foot } from '../components/MinimalParticipantS
 export default function ParticipatePage() {
   const [code, setCode] = useState('')
   const navigate = useNavigate()
-  return <MinimalParticipantShell><Stack component="form" spacing={2.5} useFlexGap sx={{ flex: 1 }} onSubmit={(e) => {
+  return <MinimalParticipantShell title="Join an assessment"><Stack component="form" spacing={2.5} useFlexGap sx={{ flex: 1 }} onSubmit={(e) => {
     e.preventDefault()
     const slug = code.trim().split('/').filter(Boolean).pop()
     if (slug) navigate('/a/' + encodeURIComponent(slug))

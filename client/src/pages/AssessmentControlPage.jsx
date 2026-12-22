@@ -9,13 +9,11 @@ import { AssessmentStatusChip, PrivacyModeBadge } from '../components/Assessment
 import { ActionMenu, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
-import { jsonRequest } from '../services/api'
 
 const CONFIRM = {
   close: { title: 'Close this assessment?', text: 'People will no longer be able to answer it.', button: 'Close assessment', danger: true },
   duplicate: { title: 'Duplicate this assessment?', text: 'A new draft is made with the same questions and settings.', button: 'Duplicate' },
   delete: { title: 'Delete this assessment?', text: 'It and its responses will no longer be available. Type the title to confirm.', button: 'Delete assessment', danger: true },
-  report: { title: 'Report abuse', text: 'A platform administrator reviews the report. Give at least 10 characters.', button: 'Send report' },
 }
 
 export default function AssessmentControlPage() {
@@ -25,8 +23,6 @@ export default function AssessmentControlPage() {
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [reason, setReason] = useState('')
-  const [notice, setNotice] = useState('')
   const navigate = useNavigate()
   const item = resource.data
   const confirm = async () => {
@@ -35,11 +31,10 @@ export default function AssessmentControlPage() {
       if (action === 'close') await assessmentService.close(id)
       if (action === 'duplicate') { const copy = await assessmentService.duplicate(id); navigate('/assessments/' + copy.id + '/builder'); return }
       if (action === 'delete') { await assessmentService.remove(id, title); navigate('/assessments'); return }
-      if (action === 'report') { await jsonRequest('/v1/abuse', 'POST', { assessment_id: id, reason }); setNotice('Report submitted.') }
       setAction(''); resource.reload()
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
-  const ask = (next) => () => { setTitle(''); setReason(''); setError(''); setAction(next) }
+  const ask = (next) => () => { setTitle(''); setError(''); setAction(next) }
   const path = '/assessments/' + id
   const link = (to, text, main) => <Button component={RouterLink} to={path + to} variant={main ? 'contained' : 'outlined'} color={main ? 'primary' : 'inherit'}>{text}</Button>
   const open = item && ['published', 'scheduled'].includes(item.status)
@@ -55,13 +50,11 @@ export default function AssessmentControlPage() {
           { label: 'Reports and exports', to: path + '/exports' },
           { label: 'Duplicate', onClick: ask('duplicate') },
           open && { label: 'Close', onClick: ask('close'), danger: true },
-          ['published', 'closed'].includes(item.status) && { label: 'Report abuse', onClick: ask('report') },
           { label: 'Delete', onClick: ask('delete'), danger: true },
         ]} />
       </>}>
         <AssessmentStatusChip status={item.status} /><PrivacyModeBadge mode={item.participation_mode} />
       </Toolbar>
-      {notice && <Alert severity="success">{notice}</Alert>}
       <Section title="Capacity">
         <CapacityMeter label="Accepted responses" current={item.accepted_responses_count} maximum={item.configuration?.response_capacity} />
         <CapacityMeter label="Issued invitations" current={item.issued_credentials_count} maximum={item.configuration?.participant_capacity} />
@@ -74,11 +67,10 @@ export default function AssessmentControlPage() {
         {error && <Alert severity="error">{error}</Alert>}
         <Typography>{CONFIRM[action]?.text}</Typography>
         {action === 'delete' && <TextField label="Assessment title for confirmation" value={title} onChange={(e) => setTitle(e.target.value)} />}
-        {action === 'report' && <TextField label="Reason for report" multiline minRows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button color="inherit" onClick={() => setAction('')}>Cancel</Button>
-        <Button variant="contained" color={CONFIRM[action]?.danger ? 'error' : 'primary'} disabled={busy || (action === 'report' && reason.length < 10)} onClick={confirm}>{CONFIRM[action]?.button}</Button>
+        <Button variant="contained" color={CONFIRM[action]?.danger ? 'error' : 'primary'} disabled={busy} onClick={confirm}>{CONFIRM[action]?.button}</Button>
       </DialogActions>
     </Dialog>
   </CreatorShell>

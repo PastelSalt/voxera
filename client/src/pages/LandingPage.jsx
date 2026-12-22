@@ -4,6 +4,7 @@ import { Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import PublicNavbar from '../components/PublicNavbar'
 import PublicFooter from '../components/PublicFooter'
 import { Perforation } from '../components/MinimalParticipantShell'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const PROMISES = [
   ['No account to answer', 'People open a link or type a code. They are told who is asking, what is kept and for how long before they begin.'],
@@ -39,6 +40,7 @@ function Example() {
 }
 
 export function LandingPage() {
+  usePageTitle()
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')

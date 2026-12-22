@@ -20,7 +20,7 @@ export default function EventsListPage() {
     catch (err) { setError(err.message) }
   }
   const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New event</Button>
-  return <CreatorShell title="Events" subtitle="Group live sessions under one public page" width="read" actions={add}>
+  return <CreatorShell title="Events" description="Group live sessions under one public page" width="read" actions={add}>
     <ResourceState resource={resource}>
       {resource.data?.data?.length === 0 ? <EmptyState title="No events yet">Create one to run live sessions.</EmptyState> :
         <Section><Rows label="Events">{resource.data?.data?.map((event) => <Row key={event.id} title={event.title}

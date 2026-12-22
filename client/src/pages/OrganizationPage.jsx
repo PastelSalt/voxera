@@ -59,7 +59,7 @@ export default function OrganizationPage() {
     try { const result = await jsonRequest('/v1/organizations', 'POST', { name }); setName(''); setRevision((n) => n + 1); setActive(result.id); setError(''); setOpen(false) }
     catch (err) { setError(err.message) }
   }
-  return <CreatorShell title="Organization" subtitle="Share templates and frameworks with colleagues" width="read">
+  return <CreatorShell title="Organization" description="Share templates and frameworks with colleagues" width="read">
     <Toolbar actions={<Button variant="outlined" color="inherit" onClick={() => { setError(''); setOpen(true) }}>New organization</Button>}>
       <Box sx={{ width: { xs: 260, sm: 320 } }}><OrganizationSelect label="Your organizations" value={active} onChange={setActive} revision={revision} /></Box>
     </Toolbar>

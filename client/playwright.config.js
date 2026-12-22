@@ -4,7 +4,8 @@ export default defineConfig({
   testMatch: '**/*.spec.js',
   timeout: 60000,
   workers: 1,
-  use: { baseURL: 'http://127.0.0.1:15173', trace: 'off', screenshot: 'only-on-failure' },
+  // Motion is off so that a transition never decides whether a click lands. One test turns it back on.
+  use: { baseURL: 'http://127.0.0.1:15173', trace: 'off', screenshot: 'only-on-failure', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium', viewport: { width: 1366, height: 900 } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 900 } } },

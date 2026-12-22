@@ -5,6 +5,7 @@ import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
 import { Avatar, Box, Divider, Drawer, IconButton, Menu, MenuItem, Typography } from '@mui/material'
 import BrandLogo from './BrandLogo'
 import { PageBody } from './ui'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useAuth } from '../context/useAuth'
 
 // Four sections across the top; each has its own second row. `match` is what counts as being there.
@@ -69,7 +70,9 @@ function AccountMenu() {
   </>
 }
 
-export function CreatorShell({ title, subtitle, back, actions, width = 'data', children }) {
+// `subtitle` names what the page is about and goes in the browser tab; `description` only explains the page.
+export function CreatorShell({ title, subtitle, description, back, actions, width = 'data', children }) {
+  usePageTitle(title, subtitle)
   const { pathname } = useLocation()
   const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -112,7 +115,7 @@ export function CreatorShell({ title, subtitle, back, actions, width = 'data', c
           {back && <IconButton component={RouterLink} to={back.to} aria-label={back.label} sx={{ ml: -1 }}><ArrowBackRoundedIcon /></IconButton>}
           <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
             <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.9rem' }, overflowWrap: 'anywhere' }}>{title}</Typography>
-            {subtitle && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{subtitle}</Typography>}
+            {(subtitle || description) && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{subtitle || description}</Typography>}
           </Box>
           {actions && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>{actions}</Box>}
         </Box>

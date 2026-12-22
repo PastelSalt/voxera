@@ -8,7 +8,7 @@ import { useResource } from '../hooks/useResource'
 export default function PublicEventHubPage() {
   const { eventSlug } = useParams()
   const resource = useResource('/v1/public/events/' + encodeURIComponent(eventSlug))
-  return <MinimalParticipantShell><ResourceState resource={resource}>{resource.data && <Stack spacing={2.5} sx={{ pb: 3 }}>
+  return <MinimalParticipantShell title={resource.data?.title || 'Event'}><ResourceState resource={resource}>{resource.data && <Stack spacing={2.5} sx={{ pb: 3 }}>
     <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>{resource.data.title}</Typography>
     {resource.data.description && <Typography>{resource.data.description}</Typography>}
     {resource.data.sessions?.length ? <Rows label="Sessions">{resource.data.sessions.map((s, i) => <Row key={i} title={s.title} meta={<StatusChip status={s.status} />}

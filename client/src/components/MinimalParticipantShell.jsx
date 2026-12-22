@@ -3,6 +3,7 @@ import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, T
 import BrandLogo from './BrandLogo'
 import AboutYourData from './participant/AboutYourData'
 import { label } from '../services/labels'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 // The stub is the tear-off end of the ballot: who is asking and how private it is, kept apart from the answers.
 function Stub({ assessment, about }) {
@@ -39,7 +40,8 @@ export function Foot({ children, sticky = true }) {
 }
 
 // One ballot of the same width for every step, with controls big enough to tap.
-export default function MinimalParticipantShell({ children, assessment, about = true }) {
+export default function MinimalParticipantShell({ children, assessment, about = true, title }) {
+  usePageTitle(title || assessment?.title)
   return <Box component="main" sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', bgcolor: { xs: 'background.paper', sm: 'background.default' }, py: { sm: 4 }, px: { sm: 2 } }}>
     <Box sx={{ width: '100%', maxWidth: 560, flex: { xs: 1, sm: '0 0 auto' }, minHeight: { sm: 640 }, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper',
       border: { sm: '1px solid' }, borderColor: { sm: 'divider' }, borderRadius: { sm: 1 }, '& .MuiButton-root': { minHeight: 48 } }}>

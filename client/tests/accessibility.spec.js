@@ -94,3 +94,14 @@ test('a participant can answer using only the keyboard', async ({ page }) => {
   await press(page.getByRole('button', { name: 'Submit answers' }), 'Enter')
   await expect(page.getByText(/Reference:/)).toBeVisible()
 })
+
+test('the browser tab says which page is open', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('Voxera — Every voice matters.')
+  await page.goto('/login')
+  await expect(page).toHaveTitle('Creator sign in, Voxera')
+  await page.goto('/a/demo-feedback')
+  await expect(page).toHaveTitle('Workshop Feedback, Voxera')
+  await signIn(page)
+  await expect(page).toHaveTitle('Creator dashboard, Voxera')
+})
