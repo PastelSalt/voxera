@@ -15,6 +15,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
+// PostgreSQL raises an error, not "no rows", when a uuid column is compared with other text.
+$uuid = '[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}';
+Route::pattern('id', $uuid);
+Route::pattern('attachment', $uuid);
+
 Route::get('/health', HealthController::class);
 Route::post('/broadcasting/auth', fn (Request $request) => Broadcast::auth($request))
     ->middleware(['auth:sanctum', 'account.active']);
@@ -101,7 +106,7 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('admin')->middleware('platform.admin')->group(function () {
             Route::get('overview', [GovernanceController::class, 'overview']);
             Route::get('users', [GovernanceController::class, 'users']);
-            Route::patch('users/{id}', [GovernanceController::class, 'updateUser']);
+            Route::patch('users/{id}', [GovernanceController::class, 'updateUser'])->whereNumber('id');
             Route::get('abuse', [GovernanceController::class, 'abuse']);
             Route::post('abuse', [GovernanceController::class, 'resolveAbuse']);
             Route::get('audit-logs', [GovernanceController::class, 'auditLogs']);

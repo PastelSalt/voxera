@@ -33,7 +33,7 @@ class AnswerValidator
                         $this->invalid($id);
                     }
 
-continue;
+                    continue;
                 }
             }
             $value = $answers[$id] ?? null;

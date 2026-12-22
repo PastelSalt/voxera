@@ -8,6 +8,24 @@
 
 ## Changelog Entries
 
+### 2026-12-22 08:07 PHT — Production Phase 0: safety net
+
+- On branch `chore/ci/phase-0-safety-net`, added [CI](.github/workflows/ci.yml), [concurrency tests](server/tests/Concurrency/SubmissionConcurrencyTest.php) and the [Phase 0 task plan](docs/plan/PLAN-PRODUCTION-P0.md).
+- Tests now refuse any server database whose name does not end in `_test`.
+- Malformed ids return 404 through UUID route patterns. Without them PostgreSQL would raise a database error.
+- Formatted `AnswerValidator.php`, which Pint rejected. Updated `GUIDE.md` (PHP 8.4.1+) and `CODEMAP.md`.
+- Local results: `php artisan test` 49 passed and 3 skipped (PostgreSQL only); Pint passed; SQLite migrate and rollback passed; Playwright 20 passed in Chromium and Firefox.
+- Not yet run: the CI workflow and anything on PostgreSQL. Committed locally, not pushed.
+
+### 2026-12-22 07:57 PHT — Production readiness plan
+
+- Added the [phased production plan](docs/plan/PLAN-PRODUCTION-00.md): Phases 0–7 covering all 26 audit findings, release gates and six open decisions. Documentation only; no code changed or tests run.
+
+### 2026-12-22 07:51 PHT — Full codebase audit
+
+- Added the [full audit report](docs/audits/FULL-AUDIT-2026-12-22-0751-PHT.md): 6 high, 9 medium and 11 low findings. No application code changed.
+- Backend suite (32 tests), client lint, crypto tests (2) and build passed. Pint reported style issues in one file and `npm audit` reported 2 React Router advisories. Playwright and PostgreSQL were not run.
+
 ### 2026-12-19 18:52 PHT — F11 local verification complete
 
 - Frontend lint and build passed, with 2 crypto tests and 20 Chromium/Firefox E2E tests passing against isolated Laravel, SQLite and Reverb. Backend regression passed 32 tests and 263 assertions.

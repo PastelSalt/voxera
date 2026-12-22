@@ -17,7 +17,8 @@
 - [Assessment services](server/app/Modules/Assessments/Services) handle question validation, template access, scoring, privacy suppression and organization safeguards.
 - [Jobs](server/app/Jobs) deliver receipts, generate private reports and coalesce live broadcasts. [Scheduled maintenance](server/app/Console/Commands/MaintainVoxera.php) handles timers and expiry.
 - [Migrations](server/database/migrations) define the PostgreSQL-compatible schema. [Backend setup](server/README.md) covers local PostgreSQL, Neon, Reverb and workers.
-- [Feature tests](server/tests/Feature) exercise the API with SQLite. PostgreSQL concurrency and the browser integration still need separate verification.
+- [Feature tests](server/tests/Feature) exercise the API with SQLite. [Concurrency tests](server/tests/Concurrency) run real parallel requests and need PostgreSQL.
+- [CI](.github/workflows/ci.yml) checks the backend on SQLite and PostgreSQL, the client, and the browser journeys on every push.
 - [Demo seeder](server/database/seeders/DemoDataSeeder.php) supplies local fixtures, and [the HTTP smoke script](server/scripts/smoke-local.ps1) checks the seeded API.
 - [Backend audits](docs/audits) record dated test results and limitations.
 - Production release work is tracked in [PLAN-F-11](docs/plan/frontend/PLAN-F-11.md) and [PLAN-B-11](docs/plan/backend/PLAN-B-11.md).

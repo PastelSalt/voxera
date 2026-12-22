@@ -3,7 +3,7 @@
 ## 1. Prerequisites
 
 - **Node.js** 20+ (with `npm`)
-- **PHP** 8.3+ (8.5 via Laravel Herd on Windows) with `pdo_pgsql`, `pgsql`, `pdo_sqlite`, `openssl`, `curl`, `mbstring`, `sodium`, `intl`
+- **PHP** 8.4.1+ (required by `composer.lock`; 8.5 via Laravel Herd on Windows) with `pdo_pgsql`, `pgsql`, `pdo_sqlite`, `openssl`, `curl`, `mbstring`, `sodium`, `intl`
 - **Composer** 2.x
 - **Neon PostgreSQL** account/database (optional for initial local boot; SQLite fallback is preconfigured)
 
@@ -63,7 +63,12 @@ npm run build:client
 cd server
 php artisan route:list --path=api
 php artisan test
+vendor/bin/pint --test
 ```
+
+`php artisan test` uses in-memory SQLite. The tests in `tests/Concurrency` need PostgreSQL and are skipped on SQLite. To run everything against PostgreSQL, set `DB_CONNECTION=pgsql` and the `DB_*` variables to a disposable database whose name ends in `_test`, and leave `DATABASE_URL` empty. The test suite refuses any other server database because it wipes it.
+
+[CI](.github/workflows/ci.yml) runs on every push: the backend on SQLite and PostgreSQL, Pint, `composer audit`, the client lint, crypto tests and build, and Playwright in Chromium and Firefox. `npm audit` is report-only for now.
 
 > **Windows / Laravel Herd Note:** If running `php` inside automated non-interactive agent shells where Herd's `php.ini` (`php_herd-8.5.dll` / `dump-loader.php`) hangs, invoke `php85\php.exe -n` with explicit `-d extension=...` flags and `composer.phar --no-scripts`.
 
