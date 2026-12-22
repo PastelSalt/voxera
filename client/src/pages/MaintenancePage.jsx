@@ -1,3 +1,11 @@
 import { useState } from 'react'
-import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
-export default function MaintenancePage() { const [checking, setChecking] = useState(false); const retry = () => { setChecking(true); window.location.reload() }; return <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center', p: 2 }}><Card sx={{ maxWidth: 480, bgcolor: '#FFF9E6', borderColor: '#F6E2A3' }}><CardContent sx={{ p: 4 }}><Typography variant="h5" mb={1}>Voxera is temporarily unavailable</Typography><Typography color="text.secondary" mb={3}>The service is having trouble right now. Please try again shortly.</Typography><Stack direction="row" alignItems="center" gap={2}><Button variant="contained" color="secondary" onClick={retry} disabled={checking}>{checking ? 'Checking…' : 'Retry connection'}</Button><Typography variant="caption">You can safely refresh this page.</Typography></Stack></CardContent></Card></Box> }
+import { Button, Typography } from '@mui/material'
+import AuthShell from '../components/AuthShell'
+export default function MaintenancePage() {
+  const [checking, setChecking] = useState(false)
+  const retry = () => { setChecking(true); window.location.reload() }
+  return <AuthShell title="Voxera is temporarily unavailable">
+    <Typography color="text.secondary" mb={3}>The service is having trouble. Try again shortly; it is safe to refresh this page.</Typography>
+    <Button variant="contained" onClick={retry} disabled={checking}>{checking ? 'Checking…' : 'Retry connection'}</Button>
+  </AuthShell>
+}

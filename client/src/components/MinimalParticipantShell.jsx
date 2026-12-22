@@ -26,7 +26,7 @@ function Stub({ assessment, about }) {
 }
 
 // Round holes and a dashed line, where the stub tears off.
-function Perforation() {
+export function Perforation() {
   return <Box aria-hidden="true" sx={{ height: 14, mt: '-7px', position: 'relative', borderBottom: '2px dashed', borderColor: 'divider',
     background: (theme) => `radial-gradient(circle, ${theme.palette.background.paper} 0 5px, transparent 5.5px) 0 0 / 18px 14px repeat-x` }} />
 }

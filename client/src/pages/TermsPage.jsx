@@ -2,7 +2,7 @@ import { Typography } from '@mui/material'
 import OperatorContact from '../components/OperatorContact'
 import PublicContentPage from '../components/PublicContentPage'
 export default function TermsPage() {
-  return <PublicContentPage eyebrow="Legal" title="Terms of use">
+  return <PublicContentPage title="Terms of use">
     <Typography paragraph>Use Voxera for lawful, respectful assessment and feedback. Do not harass, discriminate, collect information without appropriate notice or attempt to identify anonymous respondents.</Typography>
     <Typography variant="h5">Creator responsibilities</Typography>
     <Typography paragraph>Choose an appropriate participation mode, explain access and retention expectations and avoid collecting unnecessary sensitive information.</Typography>

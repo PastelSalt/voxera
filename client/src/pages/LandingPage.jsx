@@ -1,562 +1,97 @@
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
-import PersonOffRoundedIcon from '@mui/icons-material/PersonOffRounded'
-import ViewQuiltRoundedIcon from '@mui/icons-material/ViewQuiltRounded'
-import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded'
-import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded'
-import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  Container,
-  Grid2 as Grid,
-  Stack,
-  TextField,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Tabs,
-  Tab,
-  Typography,
-} from '@mui/material'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Box, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import PublicNavbar from '../components/PublicNavbar'
 import PublicFooter from '../components/PublicFooter'
+import { Perforation } from '../components/MinimalParticipantShell'
 
-const FEATURES = [
-  {
-    icon: <PersonOffRoundedIcon />,
-    tone: 'red',
-    title: 'Accountless Participation',
-    description:
-      'Respondents open a link or scan a QR code and submit answers without registering an account.',
-  },
-  {
-    icon: <ShieldRoundedIcon />,
-    tone: 'yellow',
-    title: 'Architectural Anonymity',
-    description:
-      'Who has answered is stored apart from what was answered, with no stored link between the two.',
-  },
-  {
-    icon: <ViewQuiltRoundedIcon />,
-    tone: 'red',
-    title: 'Modular Builder & Templates',
-    description:
-      'Build multi-section questionnaires, configure weighted scales, and pin immutable template versions.',
-  },
-  {
-    icon: <VerifiedUserRoundedIcon />,
-    tone: 'yellow',
-    title: 'Capacity & Duplicate Integrity',
-    description:
-      'Enforce participant limits, response caps, and idempotent one-time credential redemption atomically.',
-  },
-  {
-    icon: <QrCode2RoundedIcon />,
-    tone: 'red',
-    title: 'Live & Event Mode',
-    description:
-      'Run classroom polls or multi-session conference feedback, joined with a short session code.',
-  },
-  {
-    icon: <InsightsRoundedIcon />,
-    tone: 'yellow',
-    title: 'Privacy-Conscious Analytics',
-    description:
-      'Deliver aggregate distributions and exports while protecting small participant groups from disclosure.',
-  },
+const PROMISES = [
+  ['No account to answer', 'People open a link or type a code. They are told who is asking, what is kept and for how long before they begin.'],
+  ['Results wait until it closes', 'While answering is open, totals stay hidden, so a number that changes cannot point to the person who just sent theirs.'],
+  ['Small groups stay hidden', 'Results appear only once enough people have answered. Written answers can be held to a higher number.'],
 ]
 
-const PRIVACY_MODES = [
-  {
-    name: 'Identified Participation',
-    badge: 'Planned',
-    featured: false,
-    summary:
-      'Not available yet. It will attach the participant’s identity to the submission for graded and formal reviews.',
-    points: [
-      'Clear disclosure before starting',
-      'Direct attribution to participant record',
-      'Audit-ready completion tracking',
-    ],
-  },
-  {
-    name: 'Anonymous + Visible Membership',
-    badge: 'Signature Mode',
-    featured: true,
-    summary:
-      'Creators see who has submitted (e.g., Student A: Submitted, Student B: Pending), but not which response is theirs.',
-    points: [
-      'Separate membership and response tables',
-      'Invitation code deleted from the answer path on submit',
-      'Small-group statistical safeguards',
-    ],
-  },
-  {
-    name: 'Fully Anonymous',
-    badge: 'Open or Credentialed',
-    featured: false,
-    summary:
-      'No participant identity is collected. Share via public link, QR code, or anonymous one-time tokens.',
-    points: [
-      'Zero account friction for respondents',
-      'Time and response capacity controls',
-      'Optional isolated submission receipt',
-    ],
-  },
+const MODES = [
+  ['Fully anonymous', 'Answers, and how many came in. No name, account or invitation is stored with them.'],
+  ['Anonymous, visible membership', 'Who has answered and who has not, but not which answers belong to whom.'],
+  ['Identified (not available yet)', 'Each answer with the name of the person who gave it, said plainly before they start.'],
 ]
 
-const STEPS = [
-  {
-    step: '01',
-    title: 'Design & Pick Privacy Mode',
-    description:
-      'Author questions, choose Visible-Membership Anonymous or Fully Anonymous, and set response caps.',
-  },
-  {
-    step: '02',
-    title: 'Share a Link or Code',
-    description:
-      'Publish a link and QR code, or give a live session’s short code, so participants can respond on mobile or desktop.',
-  },
-  {
-    step: '03',
-    title: 'Collect & Review Safely',
-    description:
-      'Enforce eligibility and duplicate protection on the server while keeping anonymous responses separated from participant identities.',
-  },
-]
+const column = { maxWidth: 1100, mx: 'auto', px: { xs: 2.5, md: 4 } }
+
+// A picture of what a participant sees. Nothing in it can be pressed.
+function Example() {
+  return <Box role="img" aria-label="Example of a question as a participant sees it" sx={{ width: '100%', maxWidth: 380, mx: 'auto', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+    <Box sx={{ bgcolor: 'brand.ground', px: 3, pt: 2, pb: 2.5 }}>
+      <Typography fontWeight={700}>Student Affairs Office is asking</Typography>
+      <Typography variant="body2">Fully anonymous.</Typography>
+    </Box>
+    <Perforation />
+    <Box sx={{ px: 3, pt: 2.5, pb: 3 }}>
+      <Typography variant="body2" color="text.secondary">Question 2 of 5</Typography>
+      <Typography variant="h6" component="p" mb={1.5}>Was the venue clean and quiet?</Typography>
+      {['1, Not at all', '2', '3', '4', '5, Completely'].map((text) => <Box key={text} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1, mt: 1, border: '2px solid', borderRadius: 1, fontWeight: 600,
+        borderColor: text === '4' ? 'primary.main' : 'brand.control', bgcolor: text === '4' ? 'brand.actionSoft' : 'transparent' }}>
+        <Box sx={{ width: 16, height: 16, borderRadius: '50%', border: text === '4' ? '5px solid' : '2px solid', borderColor: text === '4' ? 'primary.main' : 'brand.control' }} />{text}
+      </Box>)}
+    </Box>
+  </Box>
+}
 
 export function LandingPage() {
   const navigate = useNavigate()
-  const [joinCode, setJoinCode] = useState('')
-  const [useCase, setUseCase] = useState(0)
-  const [joinError, setJoinError] = useState('')
-  const useCases = [
-    ['Professor & Peer Reviews', 'Collect structured peer feedback while keeping completion tracking separate from anonymous answers.'],
-    ['Organizations & Audits', 'Coordinate internal assessments with clear participation rules and aggregate reporting.'],
-    ['Live Classrooms & Events', 'Give out a short session code for quick mobile participation during a class or event.'],
-    ['Research Surveys', 'Gather survey responses with explicit consent, retention, and privacy expectations.'],
-  ]
-  const joinAssessment = (event) => {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const join = (event) => {
     event.preventDefault()
-    const raw = joinCode.trim()
+    const raw = code.trim()
     let candidate = raw
     try { if (/^https?:\/\//i.test(raw)) candidate = new URL(raw).pathname.split('/').filter(Boolean).at(-1) || '' } catch { candidate = '' }
     const slug = candidate.replace(/^\/a\//, '').trim()
-    if (!/^[a-zA-Z0-9_-]+$/.test(slug)) { setJoinError('Enter a valid assessment code or link.'); return }
+    if (!/^[a-zA-Z0-9_-]+$/.test(slug)) { setError('Enter a valid assessment code or link.'); return }
     navigate(`/a/${encodeURIComponent(slug)}`)
   }
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
-      <PublicNavbar />
-
-      {/* Hero Section */}
-      <Box
-        sx={{
-          pt: { xs: 3, md: 10 },
-          pb: { xs: 4, md: 10 },
-          background:
-            'radial-gradient(circle at 85% 15%, rgba(245, 183, 0, 0.16), transparent 42%), radial-gradient(circle at 12% 20%, rgba(211, 47, 47, 0.10), transparent 38%)',
-        }}
-      >
-        <Container maxWidth="lg">
-          <Grid container spacing={{ xs: 4, md: 6 }} alignItems="center">
-            <Grid size={{ xs: 12, md: 7 }}>
-              <Typography
-                variant="h1"
-                sx={{
-                  fontSize: { xs: '1.9rem', sm: '3rem', md: '3.4rem' },
-                  color: 'text.primary',
-                  mb: 2.5,
-                }}
-              >
-                Every voice matters.{' '}
-                <Box component="span" sx={{ color: 'primary.main' }}>
-                  Verify eligibility without exposing identity.
-                </Box>
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{
-                  fontSize: { xs: '1rem', md: '1.15rem' },
-                  color: 'text.secondary',
-                  lineHeight: 1.7,
-                  maxWidth: 600,
-                  mb: { xs: 2.5, md: 4 },
-                }}
-              >
-                Voxera is a modular assessment and surveying platform built so participants can
-                respond without creating accounts—while keeping anonymous answers architecturally
-                separated from participation status.
-              </Typography>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.75}>
-                <Button
-                  component={RouterLink}
-                  to="/dashboard"
-                  variant="contained"
-                  color="primary"
-                  size="large"
-                  endIcon={<ArrowForwardRoundedIcon />}
-                >
-                  Open Creator Workspace
-                </Button>
-                <Button
-                  component={RouterLink}
-                  to="/participate"
-                  variant="contained"
-                  color="secondary"
-                  size="large"
-                >
-                  Join an Assessment
-                </Button>
-              </Stack>
-
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={2.5}
-                mt={4}
-                sx={{ color: 'text.secondary' }}
-              >
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <CheckCircleRoundedIcon sx={{ fontSize: 18, color: 'primary.main' }} />
-                  <Typography variant="body2" fontWeight={600}>
-                    No participant sign-up required
-                  </Typography>
-                </Stack>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <CheckCircleRoundedIcon sx={{ fontSize: 18, color: 'secondary.dark' }} />
-                  <Typography variant="body2" fontWeight={600}>
-                    Results open after the assessment closes
-                  </Typography>
-                </Stack>
-              </Stack>
-            </Grid>
-
-            <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', sm: 'block' } }}>
-              <Card
-                sx={{
-                  p: { xs: 1, sm: 1.5 },
-                  bgcolor: '#FFFFFF',
-                  boxShadow: '0 24px 60px rgba(31, 26, 23, 0.08)',
-                }}
-              >
-                <CardContent>
-                  <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
-                    mb={2.5}
-                  >
-                    <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
-                      Peer evaluation preview
-                    </Typography>
-                    <Chip
-                      label="Anonymous Mode"
-                      size="small"
-                      sx={{ bgcolor: '#FFF9E6', color: '#7A5800' }}
-                    />
-                  </Stack>
-
-                  <Typography variant="h6" mb={0.75}>
-                    CS 401 group peer review
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" mb={2.5}>
-                    Visible membership shows who has submitted, not which ratings are theirs.
-                  </Typography>
-
-                  <Stack spacing={1.25}>
-                    {[
-                      { name: 'Participant A', status: 'Submitted', done: true },
-                      { name: 'Participant B', status: 'Submitted', done: true },
-                      { name: 'Participant C', status: 'Pending', done: false },
-                    ].map((row) => (
-                      <Box
-                        key={row.name}
-                        sx={{
-                          px: 2,
-                          py: 1.4,
-                          borderRadius: 3.5,
-                          bgcolor: row.done ? '#FFF9E6' : '#FFFDF9',
-                          border: '1px solid',
-                          borderColor: row.done ? '#F6E2A3' : '#F2E5DF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <Typography variant="body2" fontWeight={600}>
-                          {row.name}
-                        </Typography>
-                        <Chip
-                          label={row.status}
-                          size="small"
-                          sx={{
-                            bgcolor: row.done ? '#D32F2F' : '#F4ECE8',
-                            color: row.done ? '#FFFFFF' : '#5E534F',
-                          }}
-                        />
-                      </Box>
-                    ))}
-                  </Stack>
-
-                  <Box
-                    sx={{
-                      mt: 2.5,
-                      p: 1.75,
-                      borderRadius: 3.5,
-                      bgcolor: '#FFF1F1',
-                      border: '1px solid #FAD1D1',
-                    }}
-                  >
-                    <Typography variant="caption" fontWeight={700} color="primary.dark">
-                      How it is built
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" mt={0.25}>
-                      No stored link between a member and a response. Small groups and free text can still identify someone.
-                    </Typography>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
-        </Container>
-      </Box>
-
-      <Box sx={{ py: 3, bgcolor: '#FFF9E6' }}><Container maxWidth="lg"><Stack component="form" direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }} onSubmit={joinAssessment}><Typography fontWeight={700} sx={{ flexShrink: 0 }}>Have an assessment code?</Typography><TextField size="small" label="Paste a link or enter a code" value={joinCode} onChange={(event) => { setJoinCode(event.target.value); setJoinError('') }} error={Boolean(joinError)} helperText={joinError} sx={{ flex: 1, minWidth: 0 }} /><Button type="submit" variant="contained" color="secondary" sx={{ color: '#1F1A17' }}>Join assessment</Button></Stack></Container></Box>
-
-      {/* Features Section */}
-      <Box id="features" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
-        <Container maxWidth="lg">
-          <Box sx={{ maxWidth: 660, mb: 5 }}>
-            <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
-              Designed around participation, trust, and privacy.
-            </Typography>
-            <Typography variant="body1" color="text.secondary">
-              Everything needed for instructor evaluations, institutional feedback, research
-              questionnaires, and live event sessions.
-            </Typography>
-          </Box>
-
-          <Grid container spacing={{ xs: 3, md: 4 }}>
-            {FEATURES.map((feature) => (
-              <Grid key={feature.title} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Stack direction="row" spacing={2}>
-                  <Box aria-hidden="true" sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: 3, display: 'grid', placeItems: 'center',
-                    bgcolor: feature.tone === 'red' ? 'brand.redSoft' : 'brand.yellowSoft', color: feature.tone === 'red' ? 'primary.main' : 'secondary.dark' }}>
-                    {feature.icon}
-                  </Box>
-                  <Box>
-                    <Typography variant="h6" component="h3" sx={{ fontSize: '1.05rem' }} mb={0.5}>{feature.title}</Typography>
-                    <Typography variant="body2" color="text.secondary" lineHeight={1.65}>{feature.description}</Typography>
-                  </Box>
-                </Stack>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-
-      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: '#FFFFFF' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 2 }}>Built for different kinds of feedback</Typography><Tabs value={useCase} onChange={(_, value) => setUseCase(value)} variant="scrollable" scrollButtons="auto" aria-label="Voxera use cases">{useCases.map(([label]) => <Tab key={label} label={label} />)}</Tabs><Card variant="outlined" sx={{ mt: 2, bgcolor: '#FFFDF9' }}><CardContent><Typography variant="h5" mb={1}>{useCases[useCase][0]}</Typography><Typography color="text.secondary">{useCases[useCase][1]}</Typography></CardContent></Card></Container></Box>
-
-      {/* Privacy Modes Section */}
-      <Box id="privacy" sx={{ py: { xs: 7, md: 10 }, bgcolor: 'background.default' }}>
-        <Container maxWidth="lg">
-          <Box sx={{ maxWidth: 680, mb: 5 }}>
-            <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
-              Three clear privacy levels—never ambiguous.
-            </Typography>
-            <Typography variant="body1" color="text.secondary">
-              Participants always see what is attributed and what is protected before submitting.
-            </Typography>
-          </Box>
-
-          <Grid container spacing={3}>
-            {PRIVACY_MODES.map((mode) => (
-              <Grid key={mode.name} size={{ xs: 12, md: 4 }}>
-                <Card
-                  sx={{
-                    height: '100%',
-                    borderColor: mode.featured ? 'primary.main' : '#F2E5DF',
-                    borderWidth: mode.featured ? 2 : 1,
-                    bgcolor: mode.featured ? '#FFFFFF' : 'background.paper',
-                    boxShadow: mode.featured
-                      ? '0 20px 44px rgba(211, 47, 47, 0.08)'
-                      : 'none',
-                  }}
-                >
-                  <CardContent sx={{ p: 3.25 }}>
-                    <Chip
-                      label={mode.badge}
-                      size="small"
-                      sx={{
-                        mb: 2,
-                        bgcolor: mode.featured ? 'secondary.main' : '#FFF1F1',
-                        color: mode.featured ? 'secondary.contrastText' : 'primary.dark',
-                      }}
-                    />
-                    <Typography variant="h5" mb={1.25}>
-                      {mode.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" lineHeight={1.65} mb={2.5}>
-                      {mode.summary}
-                    </Typography>
-                    <Stack spacing={1.1}>
-                      {mode.points.map((pt) => (
-                        <Stack key={pt} direction="row" spacing={1} alignItems="flex-start">
-                          <CheckCircleRoundedIcon
-                            sx={{ fontSize: 18, color: 'primary.main', mt: '2px', flexShrink: 0 }}
-                          />
-                          <Typography variant="body2" color="text.primary">
-                            {pt}
-                          </Typography>
-                        </Stack>
-                      ))}
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-
-          <Alert
-            icon={<InfoOutlinedIcon />}
-            severity="warning"
-            sx={{
-              mt: 4,
-              borderRadius: 4,
-              bgcolor: '#FFF9E6',
-              color: 'text.primary',
-              border: '1px solid #F6E2A3',
-              '& .MuiAlert-icon': { color: 'secondary.dark' },
-            }}
-          >
-            <strong>Honest privacy posture:</strong> Voxera separates participant identity from
-            anonymous response storage at the data architecture level, and clearly warns users when
-            free-text responses or small group sizes could reveal context.
-          </Alert>
-        </Container>
-      </Box>
-
-      {/* How It Works Section */}
-      <Box id="how-it-works" sx={{ py: { xs: 7, md: 10 }, bgcolor: '#FFFFFF' }}>
-        <Container maxWidth="lg">
-          <Box sx={{ maxWidth: 620, mb: 5 }}>
-            <Typography variant="h2" sx={{ fontSize: { xs: '1.85rem', md: '2.4rem' }, mb: 1.5 }}>
-              From creation to verified insight in three steps.
-            </Typography>
-          </Box>
-
-          <Grid container spacing={3}>
-            {STEPS.map((item) => (
-              <Grid key={item.step} size={{ xs: 12, md: 4 }}>
-                <Card sx={{ height: '100%', bgcolor: '#FFFDF9' }}>
-                  <CardContent sx={{ p: 3.25 }}>
-                    <Box
-                      sx={{
-                        display: 'inline-flex',
-                        px: 1.75,
-                        py: 0.6,
-                        borderRadius: 999,
-                        bgcolor: 'primary.main',
-                        color: '#FFFFFF',
-                        fontWeight: 800,
-                        fontSize: '0.85rem',
-                        mb: 2,
-                      }}
-                    >
-                      Step {item.step}
-                    </Box>
-                    <Typography variant="h6" mb={1}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" lineHeight={1.65}>
-                      {item.description}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-
-      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}><Container maxWidth="md"><Typography variant="h2" sx={{ fontSize: { xs: '1.8rem', md: '2.3rem' }, mb: 3 }}>Frequently asked questions</Typography>{[
-        ['Is an anonymous response impossible to identify?', 'No. Separation controls reduce direct linkage, but network metadata, small groups, compromised devices, or identifiable free-text details can still reveal identity.'],
-        ['Can organizers see who has submitted?', 'In visible-membership anonymous mode, organizers may see completion status without a response link.'],
-        ['How do participants join?', 'Use the shared link, scan a QR code, or enter a short code above. An account is not required for many assessments.'],
-      ].map(([question, answer]) => <Accordion key={question} variant="outlined" sx={{ mb: 1 }}><AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}><Typography fontWeight={700}>{question}</Typography></AccordionSummary><AccordionDetails><Typography color="text.secondary">{answer}</Typography></AccordionDetails></Accordion>)}</Container></Box>
-
-      {/* Bottom CTA Banner */}
-      <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.default' }}>
-        <Container maxWidth="lg">
-          <Box
-            sx={{
-              p: { xs: 4, md: 6 },
-              borderRadius: 6,
-              background: 'linear-gradient(135deg, #D32F2F 0%, #A31F1F 100%)',
-              color: '#FFFFFF',
-              display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
-              alignItems: { xs: 'flex-start', md: 'center' },
-              justifyContent: 'space-between',
-              gap: 3,
-              boxShadow: '0 22px 50px rgba(211, 47, 47, 0.22)',
-            }}
-          >
-            <Box sx={{ maxWidth: 620 }}>
-              <Typography variant="h3" sx={{ fontSize: { xs: '1.65rem', md: '2.1rem' }, mb: 1 }}>
-                Ready to build privacy-first assessments?
-              </Typography>
-              <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.88)' }}>
-                Write the questions, share a link or a code, and read the results once
-                the assessment closes.
-              </Typography>
-            </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexShrink: 0 }}>
-              <Button
-                component={RouterLink}
-                to="/dashboard"
-                variant="contained"
-                color="secondary"
-                size="large"
-              >
-                Open Workspace
-              </Button>
-              <Button
-                component={RouterLink}
-                to="/register"
-                variant="outlined"
-                size="large"
-                sx={{
-                  borderColor: 'rgba(255,255,255,0.55)',
-                  color: '#FFFFFF',
-                  '&:hover': {
-                    borderColor: '#FFFFFF',
-                    bgcolor: 'rgba(255,255,255,0.12)',
-                  },
-                }}
-              >
-                Creator Sign Up
-              </Button>
+  return <Box sx={{ minHeight: '100vh', bgcolor: 'background.paper' }}>
+    <PublicNavbar />
+    <Box component="main">
+      <Box sx={{ bgcolor: 'background.default', py: { xs: 4, md: 8 } }}>
+        <Box sx={{ ...column, display: 'grid', gap: 6, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 380px' }, alignItems: 'center' }}>
+          <Box>
+            <Typography variant="h1" sx={{ fontSize: { xs: '2.1rem', sm: '2.8rem', md: '3.2rem' }, mb: 2 }}>Ask your group, without putting names on the answers</Typography>
+            <Typography sx={{ fontSize: '1.15rem', maxWidth: 560, mb: 3 }}>Write the questions, share a link or a code, and read the results after it closes.</Typography>
+            <Stack component="form" onSubmit={join} direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'flex-start' }} sx={{ maxWidth: 560, mb: 3 }}>
+              <TextField label="Have a code? Paste it or the link" value={code} onChange={(e) => { setCode(e.target.value); setError('') }} error={Boolean(error)} helperText={error}
+                sx={{ flex: 1, width: '100%', '& .MuiInputBase-root': { bgcolor: 'background.paper' } }} />
+              <Button type="submit" variant="contained" size="large" sx={{ mt: { sm: '24px' }, width: { xs: '100%', sm: 'auto' } }}>Join assessment</Button>
             </Stack>
+            <Typography variant="body2">Asking the questions? <Link component={RouterLink} to="/register">Create a creator account</Link></Typography>
           </Box>
-        </Container>
+          <Example />
+        </Box>
       </Box>
 
-      <PublicFooter />
+      <Box sx={{ ...column, py: { xs: 5, md: 7 }, display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
+        {PROMISES.map(([title, text]) => <Box key={title} sx={{ borderTop: '3px solid', borderColor: 'text.primary', pt: 2 }}>
+          <Typography variant="h6" component="h2" mb={1}>{title}</Typography>
+          <Typography>{text}</Typography>
+        </Box>)}
+      </Box>
+
+      <Box sx={{ ...column, pb: { xs: 5, md: 8 } }}>
+        <Typography variant="h4" component="h2" mb={2}>What the organiser can see</Typography>
+        <Box component="dl" sx={{ m: 0, borderTop: '1px solid', borderColor: 'divider' }}>
+          {MODES.map(([name, sees]) => <Box key={name} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '320px 1fr' }, gap: { xs: 0.5, md: 3 }, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Typography component="dt" fontWeight={700}>{name}</Typography>
+            <Typography component="dd" sx={{ m: 0 }}>{sees}</Typography>
+          </Box>)}
+        </Box>
+        <Typography mt={2} sx={{ maxWidth: 720 }}>
+          No mode can promise that nobody will ever be recognised. Small groups, what people write and network records can still point to someone. <Link component={RouterLink} to="/privacy-architecture">Read what is and is not protected</Link>
+        </Typography>
+      </Box>
     </Box>
-  )
+    <PublicFooter />
+  </Box>
 }
 
 export default LandingPage

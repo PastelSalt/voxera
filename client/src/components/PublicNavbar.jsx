@@ -1,179 +1,40 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import MenuIcon from '@mui/icons-material/Menu'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  AppBar,
-  Box,
-  Button,
-  Container,
-  Drawer,
-  IconButton,
-  Stack,
-  Toolbar,
-} from '@mui/material'
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
+import { Box, Button, Drawer, IconButton, Stack } from '@mui/material'
 import BrandLogo from './BrandLogo'
 
-const NAV_LINKS = [
-  { label: 'Features', href: '#features' },
-  { label: 'Privacy', href: '#privacy' },
-  { label: 'How It Works', href: '#how-it-works' },
-]
+const LINKS = [['How privacy works', '/privacy-architecture'], ['Help', '/help']]
+const ACTIONS = [['Join an assessment', '/participate', 'text'], ['Sign In', '/login', 'outlined'], ['Open workspace', '/dashboard', 'contained']]
 
 export function PublicNavbar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-
-  return (
-    <>
-      <AppBar
-        position="sticky"
-        color="transparent"
-        elevation={0}
-        sx={{
-          backdropFilter: 'blur(12px)',
-          backgroundColor: 'rgba(255, 253, 249, 0.88)',
-          borderBottom: '1px solid #F2E5DF',
-          borderRadius: 0,
-        }}
-      >
-        <Container maxWidth="lg">
-          <Toolbar disableGutters sx={{ minHeight: 74, justifyContent: 'space-between', gap: 2 }}>
-            <Box
-              component={RouterLink}
-              to="/"
-              sx={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
-            >
-              <BrandLogo />
-            </Box>
-
-            <Stack
-              direction="row"
-              spacing={3}
-              sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}
-            >
-              {NAV_LINKS.map((item) => (
-                <Button
-                  key={item.href}
-                  component="a"
-                  href={item.href}
-                  color="inherit"
-                  sx={{
-                    color: 'text.secondary',
-                    px: 1.5,
-                    '&:hover': { color: 'primary.main', backgroundColor: '#FFF1F1' },
-                  }}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </Stack>
-
-            <Stack
-              direction="row"
-              spacing={1.25}
-              sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}
-            >
-              <Button
-                component={RouterLink}
-                to="/participate"
-                variant="outlined"
-                color="primary"
-                sx={{ borderColor: '#F2E5DF', color: 'text.primary' }}
-              >
-                Participate
-              </Button>
-              <Button component={RouterLink} to="/login" color="inherit">
-                Sign In
-              </Button>
-              <Button component={RouterLink} to="/dashboard" variant="contained" color="primary">
-                Get Started
-              </Button>
-            </Stack>
-
-            <IconButton
-              aria-label="Open navigation menu"
-              onClick={() => setMobileOpen(true)}
-              sx={{
-                display: { xs: 'inline-flex', md: 'none' },
-                border: '1px solid #F2E5DF',
-                borderRadius: 3,
-              }}
-            >
-              <MenuIcon />
-            </IconButton>
-          </Toolbar>
-        </Container>
-      </AppBar>
-
-      <Drawer
-        anchor="right"
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        PaperProps={{
-          sx: {
-            width: 290,
-            p: 3,
-            borderRadius: '24px 0 0 24px',
-            bgcolor: 'background.default',
-          },
-        }}
-      >
-        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
-          <BrandLogo size={34} />
-          <IconButton aria-label="Close navigation menu" onClick={() => setMobileOpen(false)}>
-            <CloseIcon />
-          </IconButton>
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <>
+    <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', px: { xs: 2, md: 4 } }}>
+      <Stack direction="row" alignItems="center" gap={3} sx={{ maxWidth: 1100, mx: 'auto', height: 64 }}>
+        <Box component={RouterLink} to="/" aria-label="Voxera home" sx={{ display: 'inline-flex', textDecoration: 'none' }}><BrandLogo /></Box>
+        <Stack component="nav" aria-label="Site" direction="row" gap={1} sx={{ display: { xs: 'none', md: 'flex' } }}>
+          {LINKS.map(([text, to]) => <Button key={to} component={RouterLink} to={to}>{text}</Button>)}
         </Stack>
-
-        <Stack spacing={1} mb={3}>
-          {NAV_LINKS.map((item) => (
-            <Button
-              key={item.href}
-              component="a"
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              sx={{ justifyContent: 'flex-start', color: 'text.primary' }}
-            >
-              {item.label}
-            </Button>
-          ))}
+        <Stack direction="row" gap={1.5} sx={{ ml: 'auto', display: { xs: 'none', md: 'flex' } }}>
+          {ACTIONS.map(([text, to, variant]) => <Button key={to} component={RouterLink} to={to} variant={variant}>{text}</Button>)}
         </Stack>
-
-        <Stack spacing={1.5}>
-          <Button
-            component={RouterLink}
-            to="/participate"
-            variant="outlined"
-            color="primary"
-            fullWidth
-            onClick={() => setMobileOpen(false)}
-          >
-            Join an Assessment
-          </Button>
-          <Button
-            component={RouterLink}
-            to="/login"
-            variant="outlined"
-            fullWidth
-            sx={{ borderColor: '#F2E5DF', color: 'text.primary' }}
-            onClick={() => setMobileOpen(false)}
-          >
-            Sign In
-          </Button>
-          <Button
-            component={RouterLink}
-            to="/dashboard"
-            variant="contained"
-            color="primary"
-            fullWidth
-            onClick={() => setMobileOpen(false)}
-          >
-            Open Workspace
-          </Button>
-        </Stack>
-      </Drawer>
-    </>
-  )
+        <IconButton aria-label="Open navigation menu" onClick={() => setOpen(true)} sx={{ ml: 'auto', display: { xs: 'inline-flex', md: 'none' } }}><MenuRoundedIcon /></IconButton>
+      </Stack>
+    </Box>
+    <Drawer anchor="right" open={open} onClose={close} PaperProps={{ sx: { width: 290, p: 2.5 } }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+        <BrandLogo />
+        <IconButton aria-label="Close navigation menu" onClick={close}><CloseRoundedIcon /></IconButton>
+      </Stack>
+      <Stack component="nav" aria-label="Site" spacing={1.5}>
+        {[...ACTIONS.map(([text, to, variant]) => [text, to, variant === 'text' ? 'outlined' : variant]), ...LINKS.map(([text, to]) => [text, to, 'text'])]
+          .map(([text, to, variant]) => <Button key={to} component={RouterLink} to={to} variant={variant} fullWidth onClick={close}>{text}</Button>)}
+      </Stack>
+    </Drawer>
+  </>
 }
 
 export default PublicNavbar

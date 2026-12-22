@@ -47,7 +47,7 @@ const sections = [
 ]
 
 export default function PrivacyPolicyPage() {
-  return <PublicContentPage eyebrow="Privacy" title="Privacy notice">
+  return <PublicContentPage title="Privacy notice">
     {sections.map(([title, paragraphs]) => <section key={title}>
       <Typography variant="h5">{title}</Typography>
       {paragraphs.map((text) => <Typography paragraph key={text}>{text}</Typography>)}

@@ -1,5 +1,27 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Link, Stack, TextField } from '@mui/material'
+import AuthShell from '../components/AuthShell'
 import { authService } from '../services/authService'
-export default function ForgotPasswordPage() { const [email, setEmail] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const submit = async (event) => { event.preventDefault(); if (busy) return; setBusy(true); setError(''); try { await authService.forgotPassword(email); setDone(true) } catch (err) { if ([200, 202].includes(err.status)) setDone(true); else setError(err.message) } finally { setBusy(false) } }; return <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center', p: 2 }}><Card sx={{ maxWidth: 440, width: '100%' }}><CardContent sx={{ p: 4 }}><Typography variant="h5" mb={2}>Reset your password</Typography>{done ? <Alert severity="success">If an account exists for that email, reset instructions have been sent.</Alert> : <Box component="form" onSubmit={submit}><Stack spacing={2}>{error && <Alert severity="error">{error}</Alert>}<TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /><Button type="submit" variant="contained" disabled={busy}>{busy ? 'Sending…' : 'Send reset instructions'}</Button></Stack></Box>}<Button component={RouterLink} to="/login" sx={{ mt: 2 }}>Back to sign in</Button></CardContent></Card></Box> }
+export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState('')
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (event) => {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true); setError('')
+    try { await authService.forgotPassword(email); setDone(true) }
+    catch (err) { if ([200, 202].includes(err.status)) setDone(true); else setError(err.message) }
+    finally { setBusy(false) }
+  }
+  return <AuthShell title="Reset your password">
+    {done ? <Alert severity="success">If an account exists for that email, reset instructions have been sent.</Alert> : <Stack component="form" onSubmit={submit} spacing={2}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <Button type="submit" variant="contained" size="large" disabled={busy}>{busy ? 'Sending…' : 'Send reset instructions'}</Button>
+    </Stack>}
+    <Link component={RouterLink} to="/login" variant="body2" sx={{ display: 'inline-block', mt: 3 }}>Back to sign in</Link>
+  </AuthShell>
+}

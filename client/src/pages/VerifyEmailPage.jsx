@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material'
-import BrandLogo from '../components/BrandLogo'
+import { Alert, Button, Stack } from '@mui/material'
+import AuthShell from '../components/AuthShell'
 import { authService } from '../services/authService'
 import { useAuth } from '../context/useAuth'
 const verifications = new Map()
@@ -24,11 +24,11 @@ export default function VerifyEmailPage() {
     try { await authService.resendVerification(); setMessage('If verification is required, a link has been sent.') }
     catch (err) { setMessage(err.message) }
   }
-  return <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center', p: 2 }}><Stack maxWidth={440} spacing={2}>
-    <BrandLogo /><Card><CardContent><Stack spacing={2}>
-      <Typography variant="h5">{state === 'success' ? 'Email verified' : state === 'loading' ? 'Verifying email…' : 'Verify your email'}</Typography>
+  return <AuthShell title={state === 'success' ? 'Email verified' : state === 'loading' ? 'Verifying email…' : 'Verify your email'}>
+    <Stack spacing={2}>
       {message && <Alert severity="info">{message}</Alert>}
-      {state === 'success' ? <Button component={RouterLink} to="/dashboard">Continue to dashboard</Button> :
-        <Button disabled={state === 'loading'} onClick={resend}>Resend verification email</Button>}
-    </Stack></CardContent></Card></Stack></Box>
+      {state === 'success' ? <Button component={RouterLink} to="/dashboard" variant="contained">Continue to dashboard</Button> :
+        <Button variant="contained" disabled={state === 'loading'} onClick={resend}>Resend verification email</Button>}
+    </Stack>
+  </AuthShell>
 }
