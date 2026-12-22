@@ -22,34 +22,39 @@
 - [Deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md), [runbook](docs/operations/RUNBOOK.md), [threat model](docs/security/THREAT-MODEL.md) and [audits](docs/audits).
 - [Production plan](docs/plan/PLAN-PRODUCTION-00.md) tracks what is left before release.
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
-- [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Not built yet.
+- [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Direction A ("Ballot") is built.
 
 ### Browser tests
 
 - [Journeys](client/tests/journeys.spec.js), [accessibility and keyboard](client/tests/accessibility.spec.js) and [encryption](client/tests/encryption.spec.js) run against the [isolated API runner](client/scripts/e2e-api.mjs).
 - [Bundle budget](client/scripts/check-bundle.mjs) fails a build whose first-load script passes 160 kB gzip.
-- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks](client/tests/answers.test.js) and [builder rules](client/tests/builder.test.js), beside the crypto tests.
+- Unit tests (`npm run test:unit`) cover [labels, chart rows and answer text](client/tests/results.test.js), [answer checks and grid chart data](client/tests/answers.test.js), [builder rules](client/tests/builder.test.js), [participant steps](client/tests/steps.test.js), [dashboard groups](client/tests/dashboard.test.js) and [colour contrast](client/tests/tokens.test.js), beside the crypto tests.
 - [Screenshots](client/scripts/screenshots.mjs) (`npm run screenshots`, with the local app running) captures every screen at desktop and phone size and fails on layout faults.
 
 ### Client
 
 ```text
 client/src/
-├── App.jsx, main.jsx, theme.js   # Routes, providers, theme
+├── App.jsx, main.jsx             # Routes and providers
+├── tokens.js, theme.js           # Colours and their roles; the MUI theme built from them
 ├── pages/                        # One file per route
 ├── components/                   # Shells, guards, pickers, dialogs, shared layout (ui.jsx)
 │   ├── analytics/                # Charts and the small-group notice
-│   ├── builder/                  # Question settings, "show only when" and scoring menus
-│   └── participant/              # Question renderer, "About your data" and participant states
+│   ├── builder/                  # Question blocks, their settings, "show only when" and scoring menus
+│   └── participant/              # One-question-at-a-time steps, question renderer, "About your data" and states
 ├── context/, providers/          # Sign-in session and notifications
 ├── hooks/                        # API loading and live state (Reverb with polling fallback)
 ├── services/                     # API client, auth, assessments, drafts, participation, encryption
 └── utils/                        # Safe storage, redirect check, export and download helpers
 ```
 
-- [Shared layout](client/src/components/ui.jsx) (page widths, cards, rows, empty states, menus, dialogs, tabs) is what pages are built from. [Assessment tabs](client/src/components/AssessmentTabs.jsx) join the screens of one assessment.
-- [Labels](client/src/services/labels.js) turns stored values into words; [results view](client/src/services/resultsView.js) prepares chart rows and answer text.
-- [Answer checks](client/src/services/answers.js) decide what counts as answered, including declined answers; [builder rules](client/src/services/builderRules.js) handle branching choices, tidying and writing hints.
+- [Shared layout](client/src/components/ui.jsx) (sheets, rows, figures, stamps, empty states, menus, dialogs, tabs) is what pages are built from. [Assessment tabs](client/src/components/AssessmentTabs.jsx) join the screens of one assessment.
+- Three shells: [creator](client/src/components/CreatorShell.jsx) (four sections on a top bar), [participant](client/src/components/MinimalParticipantShell.jsx) (a stub that says who is asking and in which privacy mode) and [sign-in and error pages](client/src/components/AuthShell.jsx). Public pages use [PublicLayout](client/src/components/PublicLayout.jsx).
+- [Question steps](client/src/components/participant/QuestionSteps.jsx) shows one question per screen; [steps](client/src/services/steps.js) and [visibility](client/src/services/visibility.js) decide which. A grid stays on one screen.
+- [Labels](client/src/services/labels.js) turns stored values into words; [results view](client/src/services/resultsView.js) builds the tally, chart rows, stacked grid data and answer text. [Grid chart](client/src/components/analytics/GridChart.jsx) draws a grid as one chart with a table view.
+- [Dashboard groups](client/src/services/dashboard.js) sorts assessments into to publish, open and closed with results.
+- [Builder question](client/src/components/builder/BuilderQuestion.jsx) is one question of the form: a block, or the open editor. Its settings sit in a side panel, or a bottom sheet on narrow screens.
+- [Answer checks](client/src/services/answers.js) decide what counts as answered, including declined answers; [builder rules](client/src/services/builderRules.js) handle branching choices, tidying, writing hints and what is missing before publishing.
 - [API client](client/src/services/api.js) and [auth context](client/src/context/AuthContext.jsx) manage bearer sessions.
 - [Builder drafts](client/src/services/builderService.js) survive a crash in local storage. [Participation](client/src/services/publicAssessmentService.js) keeps answers and the retry key in the tab only.
 - [Encryption](client/src/services/cryptoService.js) is behind `VITE_E2EE_ENABLED`. See the [protocol](docs/plan/frontend/PROTOCOL-F11.md).

@@ -63,9 +63,10 @@ const inspect = async (page, label, size, group) => {
       const header = document.querySelector('header')
       if (size === 'phone' && header && header.offsetHeight > 80) issues.push('phone header is ' + header.offsetHeight + 'px tall')
       const aside = document.querySelector('aside')
-      if (size === 'desktop' && aside) {
+      // A side panel may be taller than the window only if it scrolls by itself.
+      if (size === 'desktop' && aside && !/auto|scroll/.test(getComputedStyle(aside).overflowY)) {
         const bottom = Math.max(...[...aside.querySelectorAll('*')].map((e) => e.getBoundingClientRect().bottom))
-        if (bottom > innerHeight + 1) issues.push('sidebar overflows by ' + Math.round(bottom - innerHeight) + 'px')
+        if (bottom > innerHeight + 1) issues.push('side panel overflows by ' + Math.round(bottom - innerHeight) + 'px')
       }
     }
     return issues

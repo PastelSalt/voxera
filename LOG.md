@@ -8,6 +8,17 @@
 
 ## Changelog Entries
 
+### 2026-12-22 16:48 PHT — Interface redesign "Ballot", phases U1 to U6 (local, not pushed)
+
+- Built `docs/plan/PLAN-UI-REDESIGN-00.md`, direction A, on `feat/client/ui-redesign`: new colours and self-hosted fonts; one question per screen under a stub that says who is asking; four workspace sections and a dashboard of what needs doing; tally-first results with each grid as one chart; a builder that edits the form as a document; a shorter landing page and one look for public, sign-in and error pages.
+- **Changed for users:** stars are now numbered scales; the builder has Form and Settings views; the landing page no longer has the feature grid, use-case tabs or questions list; navigation labels changed. Rating and linear scales can carry labels for both ends (`low_label`, `high_label`, validated on the server).
+- Updated the theme rule in `INSTRUCTIONS.md`, README, CODEMAP and the plan status. The screenshot layout check now allows a side panel that scrolls by itself.
+- Checks: PHP 123 passed and 4 skipped on SQLite; client lint; unit tests 43/43; build; first-load script 150.6 kB gzip (budget 160); Playwright 18/18 on Chromium and 18/18 on Firefox; screenshot layout checks pass on all screens.
+- Not checked: a real phone, WebKit, a screen reader, PostgreSQL (the only server change is input validation) and the load test.
+- The local demo database gained a few "Seminar day feedback" assessments made while checking the screens.
+
+---
+
 ### 2026-12-22 14:30 PHT — Research and plan: interface redesign (documents only)
 
 - Added `docs/research/UI-DESIGN-RESEARCH-2026-12-22.md` (what is weak in the current interface, what other products and guidelines do, three directions) and `docs/plan/PLAN-UI-REDESIGN-00.md` (phases U1 to U6, waiting for a direction to be chosen).

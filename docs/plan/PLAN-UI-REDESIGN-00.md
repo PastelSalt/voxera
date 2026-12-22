@@ -1,6 +1,6 @@
 # Voxera interface redesign plan
 
-Written 2026-12-22 (PHT). Status: **waiting for a direction to be chosen. Nothing in the app has changed.**
+Written 2026-12-22 (PHT). Status: **built. Direction A with the three recommendations below was chosen on 2026-12-22; U1 to U6 are on `feat/client/ui-redesign`, not pushed or deployed.** The text below is the plan as proposed.
 
 Research: `docs/research/UI-DESIGN-RESEARCH-2026-12-22.md`. Mockups: `docs/design/direction-a.html`, `direction-b.html`, `direction-c.html`.
 

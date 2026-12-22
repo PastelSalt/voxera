@@ -14,7 +14,7 @@ These instructions apply to all development work in the **Voxera** repository (h
 - Inspect existing files before editing; reuse shared components under `client/src/components/` and domain modules under `server/app/Modules/`.
 - **Strict Identity–Response Separation:** Never add direct foreign keys (`user_id`, `membership_id`, `invitation_credential_id`) onto anonymous response records, and never log participant IP/user-agent metadata alongside anonymous submissions.
 - **Honest Privacy Disclosures:** Never advertise "absolute anonymity" in UI copy or documentation; accurately disclose what each mode protects.
-- **UI Theme & Consistency:** Use the red–yellow–white Material UI theme in `client/src/theme.js` with rounded geometry (`borderRadius: 14–24px`, pill buttons/chips `999px`) and ensure dark text (`#1F1A17`) on yellow surfaces for contrast.
+- **UI Theme & Consistency:** Use the Ballot theme: colours and their roles are in `client/src/tokens.js`, component styles in `client/src/theme.js`. Ink `#17204D` text, blue-violet `#2B3FC4` for actions, 3–4px corners, Archivo headings and Atkinson Hyperlegible Next text served by the app. Red is for danger and status stamps, yellow for the current item. Any new colour pair goes into `client/tests/tokens.test.js`.
 - **Protect Secrets:** Never commit `.env` files, database credentials, API keys, or Neon connection strings.
 - **Validate Before Finishing:** Run the applicable frontend (`lint`, `build`) and backend (`artisan test`) checks after code changes and record results in `LOG.md`.
 

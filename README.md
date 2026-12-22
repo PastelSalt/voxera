@@ -11,7 +11,7 @@ Voxera is a privacy-focused, modular assessment, evaluation, and surveying platf
 - **Frontend:** React 19 + Vite + Material UI (`client/`, hosted on **Vercel**)
 - **Backend:** Laravel PHP Modular Monolith + Sanctum (`server/`)
 - **Database:** **Neon PostgreSQL** (`pgsql` with `sslmode=require`; SQLite fallback available for quick local bootstrap)
-- **Visual Theme:** Red–Yellow–White palette with rounded corners (`client/src/theme.js`)
+- **Visual Theme:** the Ballot design: ink and blue-violet on white, square-cornered controls, fonts served by the app (`client/src/tokens.js`, `client/src/theme.js`)
 
 ---
 
@@ -22,10 +22,11 @@ voxera/
 ├── client/                     # React + Material UI frontend (Vite)
 │   ├── public/                 # Static assets (favicon.svg)
 │   └── src/
-│       ├── components/         # BrandLogo, PublicNavbar, CreatorShell
+│       ├── components/         # Shells, shared layout (ui.jsx), builder, participant, analytics
 │       ├── pages/              # LandingPage, ParticipatePage, LoginPage, RegisterPage, DashboardPage
 │       ├── services/           # API client wrapper (api.js)
-│       └── theme.js            # Red-yellow-white rounded MUI theme
+│       ├── tokens.js           # Colours and their roles
+│       └── theme.js            # MUI theme built from the tokens
 ├── server/                     # Laravel API modular monolith
 │   ├── app/
 │   │   ├── Enums/              # ParticipationMode, AssessmentStatus
