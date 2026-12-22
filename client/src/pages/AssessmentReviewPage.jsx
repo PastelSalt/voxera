@@ -40,7 +40,7 @@ export default function AssessmentReviewPage() {
     session.at = id; saveParticipation(session)
     navigate('/a/' + slug + '/take', { state: { seen } })
   }
-  return <MinimalParticipantShell assessment={resource.data}><ResourceState resource={resource}>{resource.data && <Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
+  return <MinimalParticipantShell assessment={resource.data}><ResourceState shape="ballot" resource={resource}>{resource.data && <Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
     <Typography variant="h4" component="h1">Review your answers</Typography>
     <Stack component="dl" sx={{ m: 0, borderTop: '3px solid', borderColor: 'text.primary', '& > div + div': { borderTop: '1px solid', borderColor: 'divider' } }}>
       {visibleQuestions(resource.data, session.answers).map((q) => <Box key={q.id} py={1.25} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 1.5, alignItems: 'center' }}>

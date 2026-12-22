@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { useWorking } from '../hooks/useWorking'
 
 const WIDTHS = { form: 640, read: 760, data: 1100 }
 
@@ -99,13 +100,14 @@ export function ActionMenu({ label = 'More actions', items }) {
 
 // Create and edit forms open over the list they add to.
 export function FormDialog({ open, title, onClose, onSubmit, submitLabel, disabled, children }) {
+  const [working, run] = useWorking()
   return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-    <Box component="form" onSubmit={(e) => { e.preventDefault(); if (!disabled) onSubmit() }}>
+    <Box component="form" onSubmit={(e) => { e.preventDefault(); if (!disabled) run('submit', onSubmit) }}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent><Stack spacing={2} pt={1}>{children}</Stack></DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button color="inherit" onClick={onClose}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={disabled}>{submitLabel}</Button>
+        <Button type="submit" variant="contained" disabled={disabled || Boolean(working)}>{working ? 'Saving…' : submitLabel}</Button>
       </DialogActions>
     </Box>
   </Dialog>

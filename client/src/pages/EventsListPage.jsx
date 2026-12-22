@@ -7,6 +7,7 @@ import PageControls from '../components/PageControls'
 import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
+import { useToast } from '../providers/useToast'
 
 export default function EventsListPage() {
   const [page, setPage] = useState(1)
@@ -15,8 +16,9 @@ export default function EventsListPage() {
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const notify = useToast()
   const create = async () => {
-    try { const event = await jsonRequest('/v1/events', 'POST', { title }); navigate('/events/' + event.id) }
+    try { const event = await jsonRequest('/v1/events', 'POST', { title }); notify('Event created.', 'success'); setOpen(false); navigate('/events/' + event.id) }
     catch (err) { setError(err.message) }
   }
   const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New event</Button>

@@ -9,6 +9,7 @@ import { AssessmentStatusChip, PrivacyModeBadge } from '../components/Assessment
 import { ActionMenu, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
+import { useToast } from '../providers/useToast'
 
 const CONFIRM = {
   close: { title: 'Close this assessment?', text: 'People will no longer be able to answer it.', button: 'Close assessment', danger: true },
@@ -24,13 +25,14 @@ export default function AssessmentControlPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
+  const notify = useToast()
   const item = resource.data
   const confirm = async () => {
     setBusy(true); setError('')
     try {
-      if (action === 'close') await assessmentService.close(id)
-      if (action === 'duplicate') { const copy = await assessmentService.duplicate(id); navigate('/assessments/' + copy.id + '/builder'); return }
-      if (action === 'delete') { await assessmentService.remove(id, title); navigate('/assessments'); return }
+      if (action === 'close') { await assessmentService.close(id); notify('Assessment closed.', 'success') }
+      if (action === 'duplicate') { const copy = await assessmentService.duplicate(id); notify('Draft copy created.', 'success'); navigate('/assessments/' + copy.id + '/builder'); return }
+      if (action === 'delete') { await assessmentService.remove(id, title); notify('Assessment deleted.', 'success'); navigate('/assessments'); return }
       setAction(''); resource.reload()
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -70,7 +72,7 @@ export default function AssessmentControlPage() {
       </Stack></DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button color="inherit" onClick={() => setAction('')}>Cancel</Button>
-        <Button variant="contained" color={CONFIRM[action]?.danger ? 'error' : 'primary'} disabled={busy} onClick={confirm}>{CONFIRM[action]?.button}</Button>
+        <Button variant="contained" color={CONFIRM[action]?.danger ? 'error' : 'primary'} disabled={busy} onClick={confirm}>{busy ? 'Working…' : CONFIRM[action]?.button}</Button>
       </DialogActions>
     </Dialog>
   </CreatorShell>

@@ -11,16 +11,19 @@ import { useResource } from '../hooks/useResource'
 import { apiRequest, jsonRequest } from '../services/api'
 import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
+import { useWorking } from '../hooks/useWorking'
+import { useToast } from '../providers/useToast'
 
 function Reports({ id }) {
   const reports = useResource('/v1/assessments/' + id + '/reports')
   const privacy = useResource('/v1/assessments/' + id + '/analytics')
   const [format, setFormat] = useState('csv')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const notify = useToast()
+  const [working, run] = useWorking()
   const create = async () => {
     setError('')
-    try { await jsonRequest('/v1/assessments/' + id + '/exports', 'POST', { format }); setNotice('Report queued. Refresh to check its status.'); reports.reload() }
+    try { await jsonRequest('/v1/assessments/' + id + '/exports', 'POST', { format }); notify('Report queued. Refresh to check its status.', 'success'); reports.reload() }
     catch (err) { setError(err.message) }
   }
   const download = async (report) => {
@@ -30,11 +33,11 @@ function Reports({ id }) {
   if (privacy.loading || privacy.error) return <ResourceState resource={privacy} />
   if (privacy.data?.suppressed || privacy.data?.e2ee_locked) return <Alert severity="info">Exports open after the assessment closes, once enough people have answered. Encrypted answers are never exported by the server.</Alert>
   return <>
-    {error && <Alert severity="error">{error}</Alert>}{notice && <Alert severity="info">{notice}</Alert>}
+    {error && <Alert severity="error">{error}</Alert>}
     <Section title="New report">
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
         <TextField select size="small" label="Format" value={format} onChange={(e) => setFormat(e.target.value)} sx={{ minWidth: 220 }}>{['csv', 'xlsx', 'pdf', 'json_codebook'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
-        <Button variant="contained" onClick={create}>Queue report</Button>
+        <Button variant="contained" disabled={Boolean(working)} onClick={() => run('queue', create)}>{working === 'queue' ? 'Queuing…' : 'Queue report'}</Button>
       </Stack>
     </Section>
     <Section title="Reports" actions={<Button size="small" color="inherit" variant="outlined" onClick={reports.reload}>Refresh reports</Button>}>
@@ -42,7 +45,7 @@ function Reports({ id }) {
         {reports.data?.length === 0 ? <EmptyState title="No reports yet">Queue one above.</EmptyState> :
           <Rows label="Reports">{reports.data?.map((r) => <Row key={r.id} title={label(r.format) + ' report'}
             meta={<><StatusChip status={r.status} />{r.expires_at && <span>Expires {new Date(r.expires_at).toLocaleString()}</span>}</>}
-            actions={<Button size="small" variant="outlined" color="inherit" disabled={r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => download(r)}>Download</Button>} />)}</Rows>}
+            actions={<Button size="small" variant="outlined" color="inherit" disabled={Boolean(working) || r.status !== 'ready' || (r.expires_at && new Date(r.expires_at) <= new Date())} onClick={() => run(r.id, () => download(r))}>{working === r.id ? 'Downloading…' : 'Download'}</Button>} />)}</Rows>}
       </ResourceState>
     </Section>
   </>

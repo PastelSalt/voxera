@@ -11,6 +11,7 @@ import { cleanConfig } from '../services/builderRules'
 import { AnswerSettings, ChoiceFields } from '../components/builder/QuestionFields'
 import { label } from '../services/labels'
 import { jsonRequest } from '../services/api'
+import { useToast } from '../providers/useToast'
 
 const tagList = (tags) => typeof tags === 'string' ? JSON.parse(tags) : tags || []
 
@@ -27,8 +28,9 @@ export default function QuestionBankPage() {
   const [error, setError] = useState('')
   const resource = useResource('/v1/questions?q=' + encodeURIComponent(query) + '&page=' + page)
   const change = (fn) => setConfig((current) => { const next = { ...current }; fn(next); return next })
+  const notify = useToast()
   const run = async (path, method, data) => {
-    try { await jsonRequest(path, method, data); resource.reload(); setError('') } catch (err) { setError(err.message) }
+    try { await jsonRequest(path, method, data); resource.reload(); setError(''); notify(method === 'DELETE' ? 'Question deleted.' : 'Question archived.', 'success') } catch (err) { setError(err.message) }
   }
   const save = async () => {
     try {
@@ -36,7 +38,7 @@ export default function QuestionBankPage() {
         title, question_type: type, default_options_json: cleanConfig(config),
         tags: tags.split(',').map((v) => v.trim()).filter(Boolean),
       })
-      resource.reload(); setOpen(false); setError('')
+      resource.reload(); setOpen(false); setError(''); notify('Question saved.', 'success')
     } catch (err) { setError(err.message) }
   }
   const add = () => { setEditing(null); setTitle(''); setType(questionTypes[0]); setConfig(defaultConfig(questionTypes[0])); setTags(''); setError(''); setOpen(true) }

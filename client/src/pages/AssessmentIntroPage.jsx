@@ -18,7 +18,7 @@ export default function AssessmentIntroPage() {
     : a && a.status !== 'open' ? 'This assessment is ' + label(a.status).toLowerCase() + '.' : ''
   const start = () => { const session = participation(slug); session.consent = true; saveParticipation(session); navigate('/a/' + slug + (a.requires_credential ? '/verify' : '/take')) }
   const another = <Link component={RouterLink} to="/participate" variant="body2" sx={{ alignSelf: 'center', py: 0.5 }}>Use another code</Link>
-  return <MinimalParticipantShell assessment={a} about={false}><ResourceState resource={resource}>{a && <Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
+  return <MinimalParticipantShell assessment={a} about={false}><ResourceState shape="ballot" resource={resource}>{a && <Stack spacing={2.5} useFlexGap sx={{ flex: 1 }}>
     <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>{a.title}</Typography>
     {a.description && <Typography>{a.description}</Typography>}
     {unavailable ? <><Alert severity="warning">{unavailable}</Alert><Foot>{another}</Foot></> : <>

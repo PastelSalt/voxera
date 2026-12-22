@@ -7,6 +7,7 @@ import { StatusChip } from '../components/AssessmentBadges'
 import { Section, Stats, StatTile, Toolbar } from '../components/ui'
 import { useLiveState } from '../hooks/useLiveState'
 import { jsonRequest } from '../services/api'
+import { useToast } from '../providers/useToast'
 
 export default function LiveHostControlPage() {
   const { sessionId } = useParams()
@@ -14,9 +15,10 @@ export default function LiveHostControlPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
+  const notify = useToast()
   const action = async (name) => {
     setBusy(true); setError('')
-    try { await jsonRequest('/v1/sessions/' + sessionId + '/' + name, 'POST') }
+    try { await jsonRequest('/v1/sessions/' + sessionId + '/' + name, 'POST'); if (name === 'close') notify('Session closed.', 'success') }
     catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const session = state.data?.session

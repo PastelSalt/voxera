@@ -63,7 +63,7 @@ export default function AssessmentResultsPage() {
   const data = summary.data
   return <CreatorShell title="Results" subtitle={assessment.data?.title} actions={assessment.data && <Stamp>{label(assessment.data.status)}</Stamp>}>
     <AssessmentTabs id={id} current="results" />
-    <ResourceState resource={summary}>{data && <>
+    <ResourceState shape="chart" resource={summary}>{data && <>
       <Toolbar actions={<Button component={RouterLink} to={'/assessments/' + id + '/exports'} variant="outlined" color="inherit">Reports and exports</Button>} />
       <Stats>
         {tally(data, questions, assessment.data?.issued_credentials_count).map((figure) => <StatTile key={figure.label} label={figure.label} value={figure.value} />)}

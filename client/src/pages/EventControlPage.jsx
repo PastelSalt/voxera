@@ -8,6 +8,8 @@ import { StatusChip } from '../components/AssessmentBadges'
 import { EmptyState, FormDialog, Row, Rows, Section, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
+import { useWorking } from '../hooks/useWorking'
+import { useToast } from '../providers/useToast'
 
 export default function EventControlPage() {
   const { eventId } = useParams()
@@ -18,12 +20,14 @@ export default function EventControlPage() {
   const [assessment, setAssessment] = useState(null)
   const [error, setError] = useState('')
   const [eventTitle, setEventTitle] = useState(null)
+  const notify = useToast()
+  const [working, run] = useWorking()
   const saveEvent = async () => {
-    try { await jsonRequest('/v1/events/' + eventId, 'PATCH', { title: eventTitle }); event.reload(); setEventTitle(null); setError('') }
+    try { await jsonRequest('/v1/events/' + eventId, 'PATCH', { title: eventTitle }); event.reload(); setEventTitle(null); setError(''); notify('Event saved.', 'success') }
     catch (err) { setError(err.message) }
   }
   const create = async () => {
-    try { await jsonRequest('/v1/events/' + eventId + '/sessions', 'POST', { title, assessment_id: assessment.id }); sessions.reload(); setTitle(''); setAssessment(null); setOpen(false); setError('') }
+    try { await jsonRequest('/v1/events/' + eventId + '/sessions', 'POST', { title, assessment_id: assessment.id }); sessions.reload(); setTitle(''); setAssessment(null); setOpen(false); setError(''); notify('Session created.', 'success') }
     catch (err) { setError(err.message) }
   }
   const add = <Button size="small" variant="contained" onClick={() => { setError(''); setOpen(true) }}>New session</Button>
@@ -41,7 +45,7 @@ export default function EventControlPage() {
       <Section title="Event details">
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
           <TextField size="small" fullWidth label="Event title" value={eventTitle ?? event.data.title} onChange={(e) => setEventTitle(e.target.value)} />
-          <Button variant="outlined" color="inherit" disabled={!eventTitle} onClick={saveEvent} sx={{ flexShrink: 0 }}>Save event</Button>
+          <Button variant="outlined" color="inherit" disabled={!eventTitle || Boolean(working)} onClick={() => run('save', saveEvent)} sx={{ flexShrink: 0 }}>{working ? 'Saving…' : 'Save event'}</Button>
         </Stack>
       </Section>
     </>}</ResourceState>

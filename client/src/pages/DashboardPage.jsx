@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const items = resource.data?.data || []
   const summary = resource.data?.summary
   return <CreatorShell title="Creator dashboard" actions={create}>
-    <ResourceState resource={resource}>{resource.data && <>
+    <ResourceState shape="stats" resource={resource}>{resource.data && <>
       {items.length === 0 ? <EmptyState title="No assessments yet" action={create}>Create one, add questions, then share its link or code.</EmptyState> : <>
         <Typography color="text.secondary">{count(summary?.total ?? 0, 'assessment')}, {count(Number(summary?.responses ?? 0), 'response')} accepted.</Typography>
         {waiting(items).map((group) => <Section key={group.status} title={group.title}

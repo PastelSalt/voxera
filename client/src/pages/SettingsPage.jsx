@@ -8,6 +8,8 @@ import { LinkTabs, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { useAuth } from '../context/useAuth'
 import { getAccessToken, jsonRequest } from '../services/api'
+import { useWorking } from '../hooks/useWorking'
+import { useToast } from '../providers/useToast'
 
 const TABS = [['profile', 'Profile', '/settings/profile'], ['keys', 'Encryption keys', '/settings/keys'], ['sessions', 'Sessions', '/settings/sessions']]
 
@@ -18,11 +20,12 @@ function Profile() {
   const [password, setPassword] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
   const [confirming, setConfirming] = useState(false)
-  const [notice, setNotice] = useState('')
+  const notify = useToast()
+  const [working, run] = useWorking()
   const [error, setError] = useState('')
   const save = async (e) => {
-    e.preventDefault(); setError(''); setNotice('')
-    try { await jsonRequest('/v1/settings/profile', 'PATCH', { name, email, current_password: password }); setPassword(''); await refresh(); setNotice('Profile saved. An email change revokes sessions.') }
+    e.preventDefault(); setError('')
+    try { await jsonRequest('/v1/settings/profile', 'PATCH', { name, email, current_password: password }); setPassword(''); await refresh(); notify('Profile saved. An email change revokes sessions.', 'success') }
     catch (err) { setError(err.message) }
   }
   const remove = async () => {
@@ -30,13 +33,13 @@ function Profile() {
     catch (err) { setError(err.message) }
   }
   return <>
-    {error && <Alert severity="error">{error}</Alert>}{notice && <Alert severity="success">{notice}</Alert>}
+    {error && <Alert severity="error">{error}</Alert>}
     <Section title="Your details">
-      <Box component="form" onSubmit={save}><Stack spacing={2}>
+      <Box component="form" onSubmit={(e) => { e.preventDefault(); run('save', () => save(e)) }}><Stack spacing={2}>
         <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         {email !== user.email && <TextField label="Current password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
-        <Button variant="contained" type="submit" sx={{ alignSelf: 'flex-start' }}>Save profile</Button>
+        <Button variant="contained" type="submit" disabled={Boolean(working)} sx={{ alignSelf: 'flex-start' }}>{working ? 'Saving…' : 'Save profile'}</Button>
       </Stack></Box>
     </Section>
     <Section title="Delete account" description="This removes your account and signs you out everywhere. It cannot be undone.">
@@ -49,6 +52,7 @@ function Profile() {
   </>
 }
 function Sessions() {
+  const notify = useToast()
   const { logout } = useAuth()
   const resource = useResource('/v1/settings/sessions')
   const [error, setError] = useState('')
@@ -58,6 +62,7 @@ function Sessions() {
       await jsonRequest('/v1/settings/sessions', 'DELETE', data)
       if (String(data.token_id) === current) { await logout({ localOnly: true }); return }
       resource.reload()
+      notify(data.others_only ? 'Other sessions revoked.' : 'Session revoked.', 'success')
     } catch (err) { setError(err.message) }
   }
   return <>{error && <Alert severity="error">{error}</Alert>}<ResourceState resource={resource}>

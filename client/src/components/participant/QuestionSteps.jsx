@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { ViewTransition, addTransitionType, startTransition, useEffect, useRef, useState } from 'react'
 import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
 import { Foot } from '../MinimalParticipantShell'
 import QuestionRenderer from './QuestionRenderer'
 import { problemWith } from '../../services/answers'
 import { saveParticipation, visibleQuestions } from '../../services/publicAssessmentService'
-import { stepAt, stepsOf, waitsFor } from '../../services/steps'
+import { stepAt, stepDirection, stepsOf, waitsFor } from '../../services/steps'
 
 function Progress({ at, of }) {
   return <Box>
@@ -30,13 +30,17 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
   useEffect(() => { if (moved.current) heading.current?.focus() }, [question?.id])
   if (!question) return <Alert severity="info">There are no questions to answer.</Alert>
   const finishing = index === steps.length - 1 || Boolean(seen && !waitsFor(steps, seen))
+  const slide = { 'step-forward': 'step-forward', 'step-back': 'step-back', default: 'auto' }
 
   const go = (step, message = '') => {
     moved.current = true
     session.at = step.id
     saveParticipation(session)
-    setProblem(message)
-    redraw((n) => n + 1)
+    startTransition(() => {
+      addTransitionType(stepDirection(index, steps.indexOf(step)))
+      setProblem(message)
+      redraw((n) => n + 1)
+    })
   }
   const answer = (value) => {
     session.answers[question.id] = value
@@ -61,13 +65,15 @@ export default function QuestionSteps({ assessment, session, seen, disabled, loc
     <Progress at={index} of={steps.length} />
     {children}
     {problem && <Alert severity="error">{problem}</Alert>}
-    <Box key={question.id} pb={2}>
+    <ViewTransition key={question.id} default="none" enter={slide} exit={slide}>
+    <Box pb={2}>
       {question.section && <Typography variant="body2" color="text.secondary">{question.section}</Typography>}
       <Typography ref={heading} tabIndex={-1} variant="h5" component="h2" sx={{ mb: 2, overflowWrap: 'anywhere', outline: 'none' }}>
         {question.title}{!question.required && <Typography component="span" color="text.secondary"> (optional)</Typography>}
       </Typography>
       <QuestionRenderer question={question} value={session.answers[question.id]} disabled={disabled || locked} onUpload={onUpload} onChange={answer} />
     </Box>
+    </ViewTransition>
     <Foot>
       <Box sx={{ display: 'flex', gap: 1.5 }}>
         {index > 0 && <Button variant="outlined" size="large" onClick={() => go(steps[index - 1])}>Back</Button>}

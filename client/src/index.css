@@ -8,7 +8,29 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
+}
+
+/* Pages cross-fade and questions slide the way the person is going. Leaving is quicker than arriving. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 220ms; }
+::view-transition-group(.page) { animation: none; }
+::view-transition-old(*) { animation-duration: 140ms; animation-timing-function: ease-in; }
+::view-transition-new(*) { animation-duration: 220ms; animation-timing-function: ease-out; }
+::view-transition-old(.step-forward) { animation-name: step-to-left; }
+::view-transition-new(.step-forward) { animation-name: step-from-right; }
+::view-transition-old(.step-back) { animation-name: step-to-right; }
+::view-transition-new(.step-back) { animation-name: step-from-left; }
+@keyframes step-to-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes step-from-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes step-to-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes step-from-left { from { opacity: 0; transform: translateX(-24px); } }
+
+/* The line that shows a page is on its way. It slows as it goes and never starts over. */
+@keyframes page-line { from { width: 8%; opacity: 1; } to { width: 92%; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 @media print {

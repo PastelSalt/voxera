@@ -10,6 +10,7 @@ import { ActionMenu, EmptyState, FormDialog, Row, Rows, Section, Toolbar } from 
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
 import { label } from '../services/labels'
+import { useToast } from '../providers/useToast'
 
 const ROLES = ['viewer', 'creator', 'org_admin']
 
@@ -21,8 +22,9 @@ function Members({ id }) {
   const [role, setRole] = useState('viewer')
   const [removing, setRemoving] = useState(null)
   const [error, setError] = useState('')
+  const notify = useToast()
   const run = async (method, body) => {
-    try { await jsonRequest('/v1/organizations/' + id + '/members', method, body); resource.reload(); setError(''); setEmail(''); setOpen(false) }
+    try { await jsonRequest('/v1/organizations/' + id + '/members', method, body); resource.reload(); setError(''); setEmail(''); setOpen(false); notify(method === 'POST' ? 'Member added.' : body.status === 'revoked' ? 'Access revoked.' : 'Role changed.', 'success') }
     catch (err) { setError(err.message) }
   }
   return <Section title="Members" actions={<Button size="small" variant="contained" onClick={() => { setError(''); setOpen(true) }}>Add member</Button>}>
@@ -55,8 +57,9 @@ export default function OrganizationPage() {
   const [active, setActive] = useState('')
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
+  const notify = useToast()
   const create = async () => {
-    try { const result = await jsonRequest('/v1/organizations', 'POST', { name }); setName(''); setRevision((n) => n + 1); setActive(result.id); setError(''); setOpen(false) }
+    try { const result = await jsonRequest('/v1/organizations', 'POST', { name }); setName(''); setRevision((n) => n + 1); setActive(result.id); setError(''); setOpen(false); notify('Organization created.', 'success') }
     catch (err) { setError(err.message) }
   }
   return <CreatorShell title="Organization" description="Share templates and frameworks with colleagues" width="read">

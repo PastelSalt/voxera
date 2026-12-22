@@ -6,6 +6,8 @@ import ResourceState from '../components/ResourceState'
 import { Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { parseJson, templateService } from '../services/templateService'
+import { useWorking } from '../hooks/useWorking'
+import { useToast } from '../providers/useToast'
 function Editor({ template }) {
   const latest = template.versions.at(-1)
   const [snapshot, setSnapshot] = useState(() => JSON.stringify(parseJson(latest.snapshot_json), null, 2))
@@ -13,8 +15,10 @@ function Editor({ template }) {
   const [bump, setBump] = useState('minor')
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const notify = useToast()
+  const [working, run] = useWorking()
   const save = async () => {
-    try { await templateService.version(template.id, { version_bump: bump, change_summary: summary, snapshot_json: JSON.parse(snapshot) }); navigate('/templates/' + template.id) }
+    try { await templateService.version(template.id, { version_bump: bump, change_summary: summary, snapshot_json: JSON.parse(snapshot) }); notify('Template version published.', 'success'); navigate('/templates/' + template.id) }
     catch (err) { setError(err.message) }
   }
   return <Section description="A published version cannot be changed. Publish another one to correct it.">
@@ -22,7 +26,7 @@ function Editor({ template }) {
     <TextField select label="Version bump" value={bump} onChange={(e) => setBump(e.target.value)}><MenuItem value="minor">Minor</MenuItem><MenuItem value="major">Major</MenuItem></TextField>
     <TextField label="Snapshot JSON" multiline minRows={12} maxRows={24} value={snapshot} onChange={(e) => setSnapshot(e.target.value)} InputProps={{ sx: { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
     <TextField label="Change summary" value={summary} onChange={(e) => setSummary(e.target.value)} />
-    <Button variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={!summary.trim()} onClick={save}>Publish version</Button>
+    <Button variant="contained" sx={{ alignSelf: 'flex-start' }} disabled={!summary.trim() || Boolean(working)} onClick={() => run('publish', save)}>{working ? 'Publishing…' : 'Publish version'}</Button>
   </Section>
 }
 export default function TemplateEditorPage() {

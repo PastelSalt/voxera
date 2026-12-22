@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { Button, Stack, TextField } from '@mui/material'
+import { useToast } from '../providers/useToast'
 
 export default function CopyableField({ value, label = 'Value' }) {
-  const [copied, setCopied] = useState(false)
+  const notify = useToast()
   const copy = async () => {
-    try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1800) }
-    catch { setCopied(false) }
+    try { await navigator.clipboard.writeText(value); notify(label + ' copied.', 'success') }
+    catch { notify('Could not copy. Select the text and copy it yourself.', 'error') }
   }
-  return <Stack direction="row" gap={1} alignItems="center"><TextField label={label} value={value} fullWidth slotProps={{ input: { readOnly: true } }} /><Button variant="outlined" color="inherit" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></Stack>
+  return <Stack direction="row" gap={1} alignItems="center"><TextField label={label} value={value} fullWidth slotProps={{ input: { readOnly: true } }} /><Button variant="outlined" color="inherit" onClick={copy}>Copy</Button></Stack>
 }

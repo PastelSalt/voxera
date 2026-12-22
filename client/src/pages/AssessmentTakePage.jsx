@@ -15,7 +15,7 @@ export default function AssessmentTakePage() {
   const a = resource.data
   if (!session.consent) return <Navigate to={'/a/' + slug} replace />
   if (a?.requires_credential && !session.token) return <Navigate to={'/a/' + slug + '/verify'} replace />
-  return <MinimalParticipantShell assessment={a}><ResourceState resource={resource}>{a && <QuestionSteps assessment={a} session={session} seen={state?.seen}
+  return <MinimalParticipantShell assessment={a}><ResourceState shape="ballot" resource={resource}>{a && <QuestionSteps assessment={a} session={session} seen={state?.seen}
     disabled={a.status !== 'open' || Boolean(session.payload)}
     onUpload={!a.e2ee_enabled ? (file) => publicAssessmentService.upload(slug, file, session.token) : undefined}
     finishLabel="Review answers" onFinish={() => { session.payload = null; navigate('/a/' + slug + '/review') }}>

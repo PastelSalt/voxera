@@ -13,7 +13,7 @@ export default function LivePresentPage() {
       <Typography variant="h4" component="h1">{data?.session.title || 'Voxera Live'}</Typography>
       {error && <Typography color="error.dark">{error}</Typography>}
       <Typography variant="h5" component="p">Join at {window.location.host}/live/join with the code</Typography>
-      <Typography component="p" sx={{ fontSize: 'clamp(3.5rem, 14vw, 10rem)', typography: 'h1', fontWeight: 800, letterSpacing: '0.04em', color: 'primary.main', lineHeight: 1 }}>
+      <Typography component="p" sx={{ typography: 'h1', fontSize: 'clamp(3.5rem, 14vw, 10rem)', fontWeight: 800, letterSpacing: '0.04em', color: 'primary.main', lineHeight: 1 }}>
         {data?.session.code || 'Loading…'}
       </Typography>
       <Typography variant="h4" component="p">Responses {data?.results.accepted_responses_count ?? '—'}</Typography>

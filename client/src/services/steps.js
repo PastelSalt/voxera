@@ -19,3 +19,6 @@ export function endLabels(question, value, low, high) {
   const name = value === low ? first : value === high ? last : null
   return name ? value + ', ' + name : String(value)
 }
+
+// Which way a question moves on screen.
+export const stepDirection = (from, to) => to < from ? 'step-back' : 'step-forward'

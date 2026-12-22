@@ -16,6 +16,8 @@ import { cleanSections, dropRulesFor, missingForPublish, pruneRules, ruleProblem
 import { QuestionBlock, QuestionEditor, QuestionSettings } from '../components/builder/BuilderQuestion'
 import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
+import { useWorking } from '../hooks/useWorking'
+import { useToast } from '../providers/useToast'
 
 function localDate(value) {
   if (!value) return ''
@@ -37,7 +39,8 @@ function Editor({ initial, onTitle }) {
     sections: initial.sections?.length ? initial.sections : [{ id: crypto.randomUUID(), title: 'Section 1', questions: [] }],
     starts_at: localDate(initial.starts_at), ends_at: localDate(initial.ends_at),
   }))
-  const [busy, setBusy] = useState(false)
+  const [working, run] = useWorking()
+  const notify = useToast()
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -106,7 +109,6 @@ function Editor({ initial, onTitle }) {
       if (wrong) { setView('form'); open(wrong.id) }
       return
     }
-    setBusy(true)
     let current = draft
     try {
       if (dirty) {
@@ -131,11 +133,12 @@ function Editor({ initial, onTitle }) {
         const result = await assessmentService.publish(current.id)
         setDraft({ ...current, ...result })
       }
-      setMessage(publish ? 'Assessment published or scheduled.' : 'Draft saved.')
+      notify(publish ? 'Assessment published or scheduled.' : 'Draft saved.', 'success')
     } catch (err) {
       setError(err.status === 409 ? 'Not saved: the assessment changed elsewhere, or a setting is fixed because people have answered. Your edits remain here. Copy them before reloading.' : err.message)
-    } finally { setBusy(false) }
+    }
   }
+  const press = (publish = false) => run(publish ? 'publish' : 'save', () => save(publish))
   const settings = draft.configuration
   // A name that participants already saw stays as it was.
   const savedName = initial.configuration?.controller_name
@@ -174,8 +177,8 @@ function Editor({ initial, onTitle }) {
           </Stack>
           <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
             <Button size="small" variant="outlined" component={RouterLink} to={'/assessments/' + draft.id + '/preview'} disabled={dirty} aria-label="Preview saved version">Preview</Button>
-            <Button size="small" variant={locked ? 'contained' : 'outlined'} disabled={busy || !dirty} onClick={() => save()}>Save changes</Button>
-            {!locked && <Button size="small" variant="contained" disabled={busy} onClick={() => save(true)}>Publish</Button>}
+            <Button size="small" variant={locked ? 'contained' : 'outlined'} disabled={Boolean(working) || !dirty} onClick={() => press()}>{working === 'save' ? 'Saving…' : 'Save changes'}</Button>
+            {!locked && <Button size="small" variant="contained" disabled={Boolean(working)} onClick={() => press(true)}>{working === 'publish' ? 'Publishing…' : 'Publish'}</Button>}
             <ActionMenu label="Draft tools" items={[
               !locked && { label: 'Import draft backup', onClick: () => importer.current?.click() },
               { label: 'Download draft backup', onClick: backup },
@@ -184,7 +187,7 @@ function Editor({ initial, onTitle }) {
           </Stack>
         </Stack>
         {error && <Alert severity="error" action={dirty && <Button color="inherit" size="small" onClick={backup}>Download backup</Button>}>{error}</Alert>}
-        {message && <Alert severity="success" onClose={() => setMessage('')}>{message}</Alert>}
+        {message && <Alert severity="info" onClose={() => setMessage('')}>{message}</Alert>}
       </Stack>
     </Box>
     <input ref={importer} hidden type="file" aria-label="Draft backup file" accept=".json,application/json" onChange={(e) => { restore(e.target.files?.[0]); e.target.value = '' }} />

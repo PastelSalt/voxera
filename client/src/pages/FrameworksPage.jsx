@@ -7,6 +7,7 @@ import PageControls from '../components/PageControls'
 import { EmptyState, FormDialog, Row, Rows, Section } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { jsonRequest } from '../services/api'
+import { useToast } from '../providers/useToast'
 
 export default function FrameworksPage() {
   const [page, setPage] = useState(1)
@@ -18,11 +19,12 @@ export default function FrameworksPage() {
   const [criteria, setCriteria] = useState('[]')
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
+  const notify = useToast()
   const save = async () => {
     try {
       await jsonRequest('/v1/frameworks' + (editing ? '/' + editing : ''), editing ? 'PATCH' : 'POST',
         { name, code, organization_id: org || null, criteria_json: JSON.parse(criteria) })
-      resource.reload(); setError(''); setOpen(false)
+      resource.reload(); setError(''); setOpen(false); notify('Framework saved.', 'success')
     }
     catch (err) { setError(err.message) }
   }

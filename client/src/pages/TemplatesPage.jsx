@@ -10,6 +10,7 @@ import { useAuth } from '../context/useAuth'
 import { useResource } from '../hooks/useResource'
 import { label } from '../services/labels'
 import { parseJson, templateService } from '../services/templateService'
+import { useToast } from '../providers/useToast'
 
 export default function TemplatesPage() {
   const [page, setPage] = useState(1)
@@ -21,10 +22,11 @@ export default function TemplatesPage() {
   const [organization, setOrganization] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const notify = useToast()
   const create = async (snapshot) => {
     setError('')
     try { const result = await templateService.create({ title: snapshot?.title || title, scope, organization_id: scope === 'organization' ? organization : null,
-      snapshot_json: snapshot || { schema_version: 1, sections: [] } }); navigate('/templates/' + result.id) }
+      snapshot_json: snapshot || { schema_version: 1, sections: [] } }); notify('Template created.', 'success'); navigate('/templates/' + result.id) }
     catch (err) { setError(err.message) }
   }
   const add = <Button variant="contained" onClick={() => { setError(''); setOpen(true) }}>New template</Button>
