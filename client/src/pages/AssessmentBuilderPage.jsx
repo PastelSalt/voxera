@@ -11,60 +11,52 @@ import { ActionMenu, EmptyState, SectionCard } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { assessmentService } from '../services/assessmentService'
 import { e2eeEnabled } from '../services/features'
-import { defaultConfig, questionTypes } from '../services/builderService'
+import { bankConfig, defaultConfig, questionTypes } from '../services/builderService'
+import { cleanSections, dropRulesFor, pruneRules, ruleChoices, ruleProblem, ruleTriggers, writingHints } from '../services/builderRules'
+import { AnswerSettings, ChoiceFields } from '../components/builder/QuestionFields'
+import RuleFields from '../components/builder/RuleFields'
+import ScoreFields from '../components/builder/ScoreFields'
 import { label } from '../services/labels'
 import { downloadBlob } from '../utils/download'
-
-const OPTION_TYPES = ['multiple_choice', 'multiple_select', 'dropdown', 'ranking', 'likert_scale']
 
 function localDate(value) {
   if (!value) return ''
   const d = new Date(value)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
-function JsonEditor({ label: name, value, onApply }) {
-  const [text, setText] = useState(() => JSON.stringify(value || {}, null, 2))
-  const [error, setError] = useState('')
-  return <Stack spacing={1}>
-    <TextField label={name} multiline size="small" value={text} onChange={(e) => setText(e.target.value)} InputProps={{ sx: { fontFamily: 'monospace', fontSize: '0.85rem' } }} />
-    <Button size="small" color="inherit" variant="outlined" sx={{ alignSelf: 'flex-start' }} onClick={() => {
-      try {
-        const parsed = JSON.parse(text)
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Enter a JSON object.')
-        onApply(parsed); setError('')
-      } catch (err) { setError(err.message) }
-    }}>Apply JSON</Button>
-    {error && <Alert severity="error">{error}</Alert>}
-  </Stack>
-}
-
-function Question({ question: q, number, locked, first, onChange, onMoveUp, onDelete }) {
-  const [advanced, setAdvanced] = useState(false)
-  const key = q.question_type === 'likert_scale' ? 'scale_points' : 'options'
+function Question({ question: q, number, sections, mode, scoring, locked, first, onChange, onRetype, onMoveUp, onDelete }) {
+  const [more, setMore] = useState(false)
+  const triggers = ruleTriggers(sections, q.id)
+  const rule = q.visibility_rule
+  const trigger = triggers.find((t) => t.id === rule?.question_id)
+  const shownFor = trigger && (ruleChoices(trigger)?.find((c) => c.value === rule.value)?.label ?? rule.value)
+  const settings = (fn) => onChange((x) => { x.config_json = { ...x.config_json }; fn(x.config_json) })
   return <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '16px', p: 2 }}>
     <Stack spacing={1.5}>
       <Typography variant="body2" fontWeight={700} color="text.secondary">Question {number}</Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
         <TextField label="Question" size="small" fullWidth disabled={locked} value={q.title} onChange={(e) => onChange((x) => { x.title = e.target.value })} />
         <TextField select label="Question type" size="small" disabled={locked} sx={{ minWidth: 190 }} value={q.question_type}
-          onChange={(e) => onChange((x) => { x.question_type = e.target.value; x.config_json = defaultConfig(e.target.value) })}>
+          onChange={(e) => onRetype(e.target.value)}>
           {questionTypes.map((t) => <MenuItem key={t} value={t}>{label(t)}</MenuItem>)}
         </TextField>
       </Stack>
-      {OPTION_TYPES.includes(q.question_type) && <TextField multiline size="small" label="Options, one per line" disabled={locked} value={(q.config_json?.[key] || []).join('\n')}
-        onChange={(e) => onChange((x) => { x.config_json ||= {}; x.config_json[x.question_type === 'likert_scale' ? 'scale_points' : 'options'] = e.target.value.split('\n') })} />}
+      {!locked && writingHints(q, mode).map((hint) => <Alert key={hint.id} severity="warning" variant="outlined" sx={{ py: 0 }}>{hint.text}</Alert>)}
+      <ChoiceFields type={q.question_type} config={q.config_json || {}} disabled={locked} onChange={settings} />
+      {trigger && <Typography variant="body2" color="text.secondary">Shown only when question {trigger.number} {rule.operator === 'not_equals' ? 'is not' : rule.operator === 'contains' ? 'includes' : 'is'} {shownFor === undefined || shownFor === '' ? '(choose an answer)' : String(shownFor)}.</Typography>}
       <Stack direction="row" flexWrap="wrap" alignItems="center" justifyContent="space-between" gap={1}>
         <FormControlLabel label="Required" control={<Switch checked={Boolean(q.required)} disabled={locked} onChange={(e) => onChange((x) => { x.required = e.target.checked })} />} />
         {!locked && <Stack direction="row" gap={0.5}>
-          <Button size="small" color="inherit" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>Advanced</Button>
+          <Button size="small" color="inherit" aria-expanded={more} onClick={() => setMore(!more)}>Settings</Button>
           <Button size="small" color="inherit" disabled={first} onClick={onMoveUp}>Move up</Button>
           <Button size="small" color="error" onClick={onDelete}>Delete</Button>
         </Stack>}
       </Stack>
-      {!locked && <Collapse in={advanced} unmountOnExit>
-        <Stack spacing={2}>
-          <JsonEditor key={q.question_type} label="Advanced configuration JSON" value={q.config_json} onApply={(v) => onChange((x) => { x.config_json = v })} />
-          <JsonEditor label="Visibility rule JSON" value={q.visibility_rule} onApply={(v) => onChange((x) => { x.visibility_rule = Object.keys(v).length ? v : null })} />
+      {!locked && <Collapse in={more} unmountOnExit>
+        <Stack spacing={2.5} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2 }}>
+          <AnswerSettings type={q.question_type} config={q.config_json || {}} onChange={settings} />
+          <RuleFields rule={rule} triggers={triggers} onChange={(next) => onChange((x) => { x.visibility_rule = next })} />
+          {scoring && <ScoreFields question={q} onChange={onChange} />}
         </Stack>
       </Collapse>}
     </Stack>
@@ -120,8 +112,25 @@ function Editor({ initial, onTitle }) {
   const number = (key, value) => config(key, value ? Number(value) : null)
   const question = (si, qi, fn) => change((v) => { fn(v.sections[si].questions[qi]); return v })
   const addQuestion = (si, extra) => change((v) => { v.sections[si].questions.push({ id: crypto.randomUUID(), title: '', question_type: 'multiple_choice', required: true, config_json: defaultConfig('multiple_choice'), ...extra }); return v })
+  // Moving or deleting a question can leave a rule pointing below itself.
+  const rearrange = (fn) => {
+    const next = fn(structuredClone(draft))
+    const { sections, removed } = pruneRules(next.sections)
+    change(() => ({ ...next, sections }))
+    if (removed) setMessage(removed === 1 ? 'A "show only when" rule was removed: its question is no longer above it.' : removed + ' "show only when" rules were removed: their questions are no longer above them.')
+  }
+  const retype = (id, type) => {
+    const next = structuredClone(draft)
+    for (const q of next.sections.flatMap((s) => s.questions)) if (q.id === id) Object.assign(q, { question_type: type, config_json: defaultConfig(type) })
+    const { sections, removed } = dropRulesFor(next.sections, id)
+    change(() => ({ ...next, sections }))
+    if (removed) setMessage((removed === 1 ? 'A "show only when" rule was removed' : removed + ' "show only when" rules were removed') + ': the question it waited on changed type.')
+  }
   const save = async (publish = false) => {
-    setBusy(true); setError(''); setMessage('')
+    setError(''); setMessage('')
+    const problem = !locked && ruleProblem(draft.sections)
+    if (problem) { setError(problem); return }
+    setBusy(true)
     let current = draft
     try {
       if (dirty) {
@@ -135,7 +144,7 @@ function Editor({ initial, onTitle }) {
         current = { ...current, version: updated.version }
         setDraft(current)
         if (!locked) {
-          const result = await assessmentService.sections(current.id, current.version, current.sections)
+          const result = await assessmentService.sections(current.id, current.version, cleanSections(current.sections))
           current = { ...current, version: result.version, sections: result.sections }
           setDraft(current)
         }
@@ -152,8 +161,10 @@ function Editor({ initial, onTitle }) {
     } finally { setBusy(false) }
   }
   const settings = draft.configuration
+  // A name that participants already saw stays as it was.
+  const savedName = initial.configuration?.controller_name
   const toggle = (key, text, disabled) => <FormControlLabel label={text} control={<Switch checked={Boolean(settings[key])} disabled={disabled} onChange={(e) => config(key, e.target.checked)} />} />
-  const numberField = (key, text, disabled, help) => <TextField type="number" size="small" label={text} disabled={disabled} helperText={help} value={settings[key] ?? ''} onChange={(e) => number(key, e.target.value)} />
+  const numberField = (key, text, disabled, help, min = 1) => <TextField type="number" size="small" label={text} disabled={disabled} helperText={help} inputProps={{ min }} value={settings[key] ?? ''} onChange={(e) => number(key, e.target.value)} />
   const dateField = (key, text, disabled) => <TextField type="datetime-local" size="small" label={text} disabled={disabled} value={draft[key]} onChange={(e) => set(key, e.target.value)} InputLabelProps={{ shrink: true }} />
 
   return <>
@@ -185,29 +196,34 @@ function Editor({ initial, onTitle }) {
     <input ref={importer} hidden type="file" aria-label="Draft backup file" accept=".json,application/json" onChange={(e) => { restore(e.target.files?.[0]); e.target.value = '' }} />
 
     {locked && <Alert severity="info">Questions are locked after publication.</Alert>}
-    {answered && <Alert severity="info">People have answered, so the consent notice, scoring, retention period and start time are fixed. The end time can only move later.</Alert>}
+    {answered && <Alert severity="info">People have answered, so who is asking, the consent notice, scoring, retention period and start time are fixed. The end time can only move later.</Alert>}
 
     <Box sx={{ display: 'grid', gap: 2.5, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 340px' } }}>
       <Stack spacing={2} sx={{ gridColumn: { lg: 2 }, gridRow: { lg: 1 } }}>
         <SectionCard title="Details">
           <TextField size="small" label="Title" value={draft.title} onChange={(e) => set('title', e.target.value)} />
           <TextField size="small" label="Description" multiline value={draft.description || ''} onChange={(e) => set('description', e.target.value)} />
+        </SectionCard>
+        <SectionCard title="What participants are told" description="Shown before anyone answers. All four are needed to publish.">
+          <TextField size="small" label="Who is asking" helperText="Your name or organisation." disabled={answered && Boolean(savedName)} inputProps={{ maxLength: 200 }} value={settings.controller_name || ''} onChange={(e) => config('controller_name', e.target.value)} />
+          <TextField size="small" label="Contact for participants" helperText="An email or phone number for questions about their answers." inputProps={{ maxLength: 200 }} value={settings.controller_contact || ''} onChange={(e) => config('controller_contact', e.target.value)} />
+          {numberField('retention_days', 'Days to keep answers', answered, 'Counted from when answering closes.')}
           <TextField size="small" label="Consent notice" disabled={answered} multiline minRows={2} helperText="People agree to this before they answer." value={settings.consent_notice || ''} onChange={(e) => config('consent_notice', e.target.value)} />
         </SectionCard>
         <Box>
           <Group title="Privacy" summary={label(draft.participation_mode) + ', minimum group ' + (settings.min_group_size ?? 'not set')}>
             <TextField select size="small" label="Privacy mode" disabled={locked} value={draft.participation_mode} onChange={(e) => set('participation_mode', e.target.value)}>{['fully_anonymous', 'anonymous_visible_membership'].map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
-            {numberField('min_group_size', 'Minimum group size', false, 'Results stay hidden until this many people answer.')}
+            {numberField('min_group_size', 'Minimum group size', false, 'Results stay hidden until this many people answer. At least 3.', 3)}
+            {numberField('comment_min_group_size', 'Minimum for written answers', false, 'Comments and uploads can identify people, so they wait for more answers. At least 3.', 3)}
           </Group>
           <Group title="Schedule" summary={draft.starts_at || draft.ends_at ? 'Dates set' : 'Open until you close it'}>
             {dateField('starts_at', 'Starts', answered)}
             {dateField('ends_at', 'Ends', false)}
             <Typography variant="caption" color="text.secondary">Times use your device timezone.</Typography>
           </Group>
-          <Group title="Limits and retention" summary={settings.retention_days ? 'Kept for ' + settings.retention_days + ' days' : 'No retention period set'}>
+          <Group title="Limits" summary={settings.response_capacity || settings.participant_capacity ? 'Capped' : 'No caps'}>
             {numberField('response_capacity', 'Most responses accepted', false)}
             {numberField('participant_capacity', 'Most invitations issued', false)}
-            {numberField('retention_days', 'Days to keep responses', answered)}
           </Group>
           <Group title="Options" summary={[settings.allow_email_receipt && 'Email receipts', settings.scoring_enabled && 'Scoring', settings.e2ee_enabled && 'Encryption'].filter(Boolean).join(', ') || 'All off'}>
             <Stack>
@@ -223,18 +239,18 @@ function Editor({ initial, onTitle }) {
         {draft.sections.map((section, si) => <SectionCard key={section.id}>
           <TextField size="small" label="Section title" disabled={locked} value={section.title} onChange={(e) => change((v) => { v.sections[si].title = e.target.value; return v })} />
           {section.questions.length === 0 && <EmptyState title="No questions in this section">Add one, or take one from your question bank.</EmptyState>}
-          {section.questions.map((q, qi) => <Question key={q.id} question={q} number={qi + 1} locked={locked} first={qi === 0}
+          {section.questions.map((q, qi) => <Question key={q.id} question={q} number={draft.sections.slice(0, si).reduce((n, s) => n + s.questions.length, qi + 1)}
+            sections={draft.sections} mode={draft.participation_mode} scoring={settings.scoring_enabled} locked={locked} first={qi === 0}
             onChange={(fn) => question(si, qi, fn)}
-            onMoveUp={() => change((v) => { const a = v.sections[si].questions; [a[qi - 1], a[qi]] = [a[qi], a[qi - 1]]; return v })}
-            onDelete={() => change((v) => { v.sections[si].questions.splice(qi, 1); return v })} />)}
+            onRetype={(type) => retype(q.id, type)}
+            onMoveUp={() => rearrange((v) => { const a = v.sections[si].questions; [a[qi - 1], a[qi]] = [a[qi], a[qi - 1]]; return v })}
+            onDelete={() => rearrange((v) => { v.sections[si].questions.splice(qi, 1); return v })} />)}
           {!locked && <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
             <Button variant="outlined" color="inherit" onClick={() => addQuestion(si)}>Add question</Button>
             <TextField select size="small" label="Add from question bank" value="" sx={{ minWidth: 240 }} onChange={(e) => {
               const source = bank.data?.data?.find((q) => q.id === e.target.value)
               if (!source) return
-              let choices = source.default_options_json || {}
-              if (typeof choices === 'string') choices = JSON.parse(choices)
-              addQuestion(si, { source_question_id: source.id, title: source.title, question_type: source.question_type, config_json: choices })
+              addQuestion(si, { source_question_id: source.id, title: source.title, question_type: source.question_type, config_json: bankConfig(source.question_type, source.default_options_json) })
             }}><MenuItem value="" disabled>Select question</MenuItem>{bank.data?.data?.map((q) => <MenuItem key={q.id} value={q.id}>{q.title}</MenuItem>)}</TextField>
             <PageControls data={bank.data} onPage={setBankPage} />
           </Stack>}

@@ -8,7 +8,13 @@ use Illuminate\Validation\ValidationException;
 
 class QuestionSchema
 {
-    public const TYPES = ['multiple_choice', 'multiple_select', 'short_answer', 'long_answer', 'true_false', 'yes_no_na', 'rating_scale', 'likert_scale', 'linear_scale', 'dropdown', 'checkbox', 'date', 'ranking', 'file_attachment'];
+    public const TYPES = ['multiple_choice', 'multiple_select', 'short_answer', 'long_answer', 'true_false', 'yes_no_na', 'rating_scale', 'likert_scale', 'linear_scale', 'dropdown', 'checkbox', 'date', 'ranking', 'file_attachment', 'number', 'time', 'matrix'];
+
+    /** The stored answer of someone who says they do not know, or prefer not to say. */
+    public const OPT_OUT = '__opt_out__';
+
+    /** `opt_out` on a question offers that answer under one of these labels. */
+    public const OPT_OUT_LABELS = ['dont_know' => "I don't know", 'prefer_not' => 'I prefer not to answer'];
 
     public function validateSections(array $sections): void
     {
@@ -58,8 +64,22 @@ class QuestionSchema
                     'date' => ['min_date' => ['sometimes', 'date_format:Y-m-d'], 'max_date' => ['sometimes', 'date_format:Y-m-d']],
                     'file_attachment' => ['max_mb' => ['sometimes', 'integer', 'min:1', 'max:'.intdiv(config('voxera.attachment_max_bytes'), 1048576)], 'max_files' => ['sometimes', 'integer', 'min:1', 'max:5'],
                         'mime_categories' => ['sometimes', 'array', 'min:1'], 'mime_categories.*' => [Rule::in(['image', 'pdf'])]],
+                    'number' => ['min' => ['sometimes', 'numeric'], 'max' => ['sometimes', 'numeric'], 'integer' => ['sometimes', 'boolean']],
+                    'matrix' => [
+                        'rows' => ['required', 'array', 'min:1', 'max:20'], 'rows.*' => ['required', 'string', 'max:200', 'distinct'],
+                        'columns' => ['required', 'array', 'min:2', 'max:10'], 'columns.*' => ['required', 'string', 'max:200', 'distinct'],
+                    ],
                     default => [],
                 };
+                $rules['opt_out'] = ['sometimes', Rule::in(array_keys(self::OPT_OUT_LABELS))];
+                if (isset($config['opt_out']) && in_array($question['question_type'], ['checkbox', 'file_attachment'], true)) {
+                    throw ValidationException::withMessages(["$path.config_json.opt_out" => 'This type of question cannot be declined.']);
+                }
+                foreach (['options', 'scale_points', 'columns'] as $choices) {
+                    if (in_array(self::OPT_OUT, (array) ($config[$choices] ?? []), true)) {
+                        throw ValidationException::withMessages(["$path.config_json.$choices" => 'That choice is reserved.']);
+                    }
+                }
                 if (Validator::make($config, $rules)->fails()) {
                     throw ValidationException::withMessages(["$path.config_json" => 'Invalid question configuration.']);
                 }
@@ -69,6 +89,9 @@ class QuestionSchema
                 }
                 if ($question['question_type'] === 'date' && isset($config['min_date'], $config['max_date']) && $config['min_date'] > $config['max_date']) {
                     throw ValidationException::withMessages(["$path.config_json" => 'Invalid date bounds.']);
+                }
+                if ($question['question_type'] === 'number' && isset($config['min'], $config['max']) && $config['min'] > $config['max']) {
+                    throw ValidationException::withMessages(["$path.config_json" => 'Invalid number bounds.']);
                 }
                 if ($question['question_type'] === 'linear_scale' && (($config['max'] ?? 10) <= ($config['min'] ?? 0) || ($config['max'] ?? 10) - ($config['min'] ?? 0) > 20)) {
                     throw ValidationException::withMessages(["$path.config_json" => 'Scale span must be between 1 and 20.']);

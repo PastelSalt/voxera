@@ -144,8 +144,9 @@ class LifecycleTest extends TestCase
         Queue::fake();
         Storage::fake('local');
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published();
         $this->submit($slug, $question)->assertCreated();
+        $this->crowd($id);
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         $report = $this->postJson("/api/v1/assessments/$id/exports", ['format' => 'csv'])->assertStatus(202)->json('report_id');
         $purged = false;

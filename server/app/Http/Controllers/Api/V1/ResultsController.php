@@ -39,16 +39,23 @@ class ResultsController extends Controller
             $section = $item->sections()->whereKey($data['section'])->firstOrFail();
             $questionIds = $section->questions()->pluck('id')->all();
         }
+        $hidden = $privacy->withheldQuestions($item);
+        // A ciphertext cannot be split, so encrypted answers wait as a whole.
+        abort_if($hidden && $item->configuration->e2ee_enabled, 423, 'comments_withheld');
         $rows = DB::table('encrypted_responses')->where('assessment_id', $id)
             ->select(['id', 'is_encrypted', 'encryption_key_version', 'payload_json'])->orderBy('id')->paginate($data['per_page'] ?? 50);
-        $rows->getCollection()->transform(function ($row) use ($questionIds) {
+        $rows->getCollection()->transform(function ($row) use ($questionIds, $hidden) {
             $payload = json_decode($row->payload_json, true);
+            if ($hidden) {
+                $payload = array_diff_key($payload ?? [], array_flip($hidden));
+            }
             $row->payload_json = $questionIds === null ? $payload : array_intersect_key($payload ?? [], array_flip($questionIds));
 
             return $row;
         });
 
-        return response()->json($rows->toArray() + ['attachments' => (object) $this->attachmentNames($item, $rows->getCollection())]);
+        return response()->json($rows->toArray() + ['attachments' => (object) $this->attachmentNames($item, $rows->getCollection()),
+            'comments_withheld' => $hidden !== [], 'comment_min_group_size' => $item->configuration->comment_min_group_size]);
     }
 
     /** @return array<string, string> file names for the uploads that the answers on this page point to */
@@ -120,7 +127,7 @@ class ResultsController extends Controller
     public function attachment(Request $request, string $id, string $attachment, ResultPrivacy $privacy)
     {
         $item = $this->owned($request, $id);
-        abort_if($privacy->suppressed($item) || $item->configuration->e2ee_enabled, 423);
+        abort_if($privacy->suppressed($item) || $item->configuration->e2ee_enabled || $privacy->withheldQuestions($item), 423);
         $file = DB::table('response_attachments')->where('id', $attachment)->where('assessment_id', $id)->whereNull('expires_at')->first();
         abort_unless($file && Storage::disk(config('voxera.disk'))->exists($file->storage_key), 404);
         $name = preg_replace('/[^A-Za-z0-9._ -]/', '_', $file->original_filename) ?: 'attachment';

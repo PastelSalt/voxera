@@ -78,7 +78,9 @@ All application routes are under `/api/v1`; `php artisan route:list --path=api` 
 - `POST /auth/register` answers 202 with no token, the same way for a new and a taken address. Verify the email, then sign in. Creator routes take the token as a Bearer token.
 - Create a draft with `/assessments`, update it using its current `version`, replace its sections with `PUT /assessments/{id}/sections`, then publish.
 - `POST /public/assessments/{slug}/submit` takes a UUID `Idempotency-Key` header and `answers` keyed by question ID. Invited participation first exchanges a code at `/verify` for a short-lived token, which uploads also need.
-- Anonymous results are released after answering ends and above the minimum group size.
+- Publishing needs `controller_name`, `controller_contact`, `retention_days`, `consent_notice` and at least one question.
+- Anonymous results are released after answering ends and above the minimum group size (3 or more, default 5). Written answers and uploads also wait for `comment_min_group_size` (3 or more, default 10).
+- A question with `config_json.opt_out` (`dont_know` or `prefer_not`) accepts `__opt_out__` as its answer.
 - `GET /organizations`, `GET /reports` and `GET /assessments?execution_mode=` back the client's pickers.
 - `GET /health?deep=1` also checks the database.
 - End-to-end encryption is built and switched off until an independent review. Encrypted assessments are decrypted and exported in the browser.

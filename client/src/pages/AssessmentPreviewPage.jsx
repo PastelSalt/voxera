@@ -20,7 +20,7 @@ export default function AssessmentPreviewPage() {
       {resource.data && <Stack spacing={2} sx={{ maxWidth: mobile ? 390 : 600, width: '100%', mx: 'auto' }}>
         <Alert severity="info">Preview only. Answers are not submitted.</Alert>
         <SectionCard title={resource.data.title}>
-          {resource.data.sections?.flatMap((s) => s.questions).map((q) => <Box key={q.id}><Typography fontWeight={700} mb={1}>{q.title}</Typography>
+          {resource.data.sections?.flatMap((s) => s.questions).map((q) => <Box key={q.id}><Typography fontWeight={700} mb={1}>{q.title}{!q.required && <Typography component="span" color="text.secondary"> (optional)</Typography>}</Typography>
             <QuestionRenderer question={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} /></Box>)}
         </SectionCard>
       </Stack>}

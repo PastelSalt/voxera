@@ -3,6 +3,10 @@ import OperatorContact from '../components/OperatorContact'
 import PublicContentPage from '../components/PublicContentPage'
 
 const sections = [
+  ['Who decides what happens to your answers', [
+    'The creator of an assessment decides what it asks and why. Before you answer, its first page names who is asking, how to contact them and how long answers are kept.',
+    'The operator of this installation stores the answers for them.',
+  ]],
   ['What is collected', [
     'Creators give a name, email address and password. The password is stored only as a hash.',
     'Participants give their answers and any files they upload. Where membership is tracked, the creator also enters an identifier for each invited person.',
@@ -16,14 +20,15 @@ const sections = [
     'What you write or upload can identify you, whatever the mode.',
   ]],
   ['When creators see results', [
-    'For anonymous assessments, totals and answers are shown only after the assessment or live session closes, and only when at least the minimum number of people answered. The creator sets the minimum; the default is five.',
+    'For anonymous assessments, totals and answers are shown only after the assessment or live session closes, and only when at least the minimum number of people answered. The creator sets the minimum: at least three, and five unless changed.',
+    'Written answers and uploads can identify people, so they wait for a second minimum: at least three, and ten unless changed.',
     'While it is open, the creator sees how many responses have arrived.',
   ]],
   ['Encryption', [
     'Connections to a hosted installation use HTTPS. End-to-end encryption of answers is switched off until it has had an independent security review, so the server can read what you submit.',
   ]],
   ['How long it is kept', [
-    'A creator can set answers to be deleted a chosen number of days after closing. Without that setting they are kept until the assessment is deleted.',
+    'A creator states, before publishing, how many days after closing the answers are deleted.',
     'A deleted assessment, with its answers and files, is removed permanently after 30 days.',
     'Submission tokens last 30 minutes, export files 15 minutes, unused uploads one day and duplicate-submission checks three days.',
     'Backups may keep removed data for longer, for as long as the operator keeps them.',
@@ -31,6 +36,10 @@ const sections = [
   ['Deleting your data', [
     'Creators can delete an assessment or their whole account. Deleting an account removes their name and email at once, closes their assessments and deletes them after 30 days. Activity records of account actions remain, without the name.',
     'Participants can ask the creator or operator to remove a response. Because anonymous answers are not linked to a person, a particular one may be impossible to find.',
+  ]],
+  ['Your rights', [
+    'Under the Data Privacy Act of 2012 (Republic Act 10173) you may ask what is held about you, have it corrected, object to its use, ask for it to be removed or blocked, receive a copy, and claim damages for misuse.',
+    'Ask the creator named on the first page, or the operator below. You may also complain to the National Privacy Commission at privacy.gov.ph.',
   ]],
   ['Sessions', [
     'Creators stay signed in with a token held in the browser tab. Unsent answers are kept in the tab too, so a reload does not lose them, and are removed once sent.',

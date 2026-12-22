@@ -46,6 +46,11 @@ class AnswerValidator
             }
             $c = $q->config_json ?? [];
             $options = $c['options'] ?? [];
+            if ($value === QuestionSchema::OPT_OUT && isset($c['opt_out'])) {
+                $clean[$id] = $value;
+
+                continue;
+            }
             $valid = match ($q->question_type) {
                 'multiple_choice', 'dropdown' => is_string($value) && in_array($value, $options, true),
                 'multiple_select' => is_array($value) && array_is_list($value) && count(array_filter($value, 'is_string')) === count($value) && count($value) === count(array_unique($value, SORT_REGULAR))
@@ -61,6 +66,9 @@ class AnswerValidator
                 'linear_scale' => is_int($value) && $value >= ($c['min'] ?? 0) && $value <= ($c['max'] ?? 10),
                 'date' => $this->validDate($value, $c),
                 'file_attachment' => $this->claimAttachments($assessment, $value, $c),
+                'number' => $this->validNumber($value, $c),
+                'time' => is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d\z/', $value) === 1,
+                'matrix' => $this->validGrid($value, $c, $q->required && ! $assessment->configuration->allow_incomplete_submission),
                 default => false,
             };
             if (! $valid) {
@@ -95,6 +103,37 @@ class AnswerValidator
         }
 
         return (! isset($config['min_date']) || $value >= $config['min_date']) && (! isset($config['max_date']) || $value <= $config['max_date']);
+    }
+
+    private function validNumber(mixed $value, array $config): bool
+    {
+        // Text that looks like a number is refused, so every stored answer can be added up.
+        if (! (is_int($value) || is_float($value)) || ! is_finite($value) || abs($value) > 1e15) {
+            return false;
+        }
+
+        return (! isset($config['min']) || $value >= $config['min']) && (! isset($config['max']) || $value <= $config['max'])
+            && (empty($config['integer']) || floor($value) == $value);
+    }
+
+    /** A grid answer is one chosen column for each answered row. */
+    private function validGrid(mixed $value, array $config, bool $everyRow): bool
+    {
+        if (! is_array($value)) {
+            return false;
+        }
+        $rows = $config['rows'] ?? [];
+        $columns = $config['columns'] ?? [];
+        if (isset($config['opt_out'])) {
+            $columns[] = QuestionSchema::OPT_OUT;
+        }
+        foreach ($value as $row => $column) {
+            if (! in_array((string) $row, $rows, true) || ! in_array($column, $columns, true)) {
+                return false;
+            }
+        }
+
+        return ! $everyRow || count($value) === count($rows);
     }
 
     private function claimAttachments(Assessment $assessment, mixed $value, array $config): bool

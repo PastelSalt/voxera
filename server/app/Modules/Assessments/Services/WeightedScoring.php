@@ -31,7 +31,7 @@ class WeightedScoring
         $sections = [];
         foreach ($prepared as [$id, $section, $type, $w, $config]) {
             $value = $answers[$id] ?? null;
-            if ($value === null || ! is_scalar($value)) {
+            if ($value === null || ! is_scalar($value) || $value === QuestionSchema::OPT_OUT) {
                 continue;
             }
             $label = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;

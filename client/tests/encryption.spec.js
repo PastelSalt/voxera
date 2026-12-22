@@ -24,7 +24,8 @@ test('encrypted responses remain decryptable after key rotation', async ({ page 
   const root = '/api/v1/assessments/' + item.id
   item = await (await page.request.get(root, { headers })).json()
   const update = await page.request.patch(root, { headers, data: { version: item.version, configuration: {
-    consent_notice: 'Your feedback will be encrypted.', e2ee_enabled: true, min_group_size: 1,
+    controller_name: 'Demo Research Team', controller_contact: 'research@example.test', retention_days: 90,
+    consent_notice: 'Your feedback will be encrypted.', e2ee_enabled: true, min_group_size: 3, comment_min_group_size: 3,
   } } })
   expect(update.ok()).toBeTruthy()
   item = await update.json()
@@ -32,13 +33,18 @@ test('encrypted responses remain decryptable after key rotation', async ({ page 
     { title: 'Feedback', questions: [{ id: 'q1', title: 'What did you learn?', question_type: 'short_answer', required: true }] },
   ] } })).ok()).toBeTruthy()
   expect((await page.request.post(root + '/publish', { headers })).ok()).toBeTruthy()
-  await page.goto('/a/' + item.slug)
-  await page.getByRole('checkbox', { name: /consent to participate/ }).check()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByRole('textbox', { name: 'What did you learn?' }).fill('Private answer')
-  await page.getByRole('button', { name: 'Review answers' }).click()
-  await page.getByRole('button', { name: 'Submit answers' }).click()
-  await expect(page.getByText(/Reference:/)).toBeVisible()
+  // Three people answer, each in a new tab, because that is the smallest group whose answers are shown.
+  for (let person = 0; person < 3; person += 1) {
+    const participant = await page.context().newPage()
+    await participant.goto('/a/' + item.slug)
+    await participant.getByRole('checkbox', { name: /consent to participate/ }).check()
+    await participant.getByRole('button', { name: 'Continue' }).click()
+    await participant.getByRole('textbox', { name: 'What did you learn?' }).fill('Private answer')
+    await participant.getByRole('button', { name: 'Review answers' }).click()
+    await participant.getByRole('button', { name: 'Submit answers' }).click()
+    await expect(participant.getByText(/Reference:/)).toBeVisible()
+    await participant.close()
+  }
   const rotated = await page.request.post('/api/v1/settings/keys', { headers, data: { ...await makeBackup(), current_password: 'VoxeraDemo123!' } })
   expect(rotated.ok()).toBeTruthy()
   // Results are released after closing.
@@ -52,5 +58,5 @@ test('encrypted responses remain decryptable after key rotation', async ({ page 
   await page.getByRole('button', { name: 'Unlock version ' + version }).click()
   await expect(page.getByLabel('Backup passphrase')).toHaveValue('')
   await page.getByRole('button', { name: 'Decrypt this page' }).click()
-  await expect(page.getByText(/Private answer/)).toBeVisible()
+  await expect(page.getByText(/Private answer/)).toHaveCount(3)
 })

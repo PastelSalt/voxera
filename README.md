@@ -85,6 +85,8 @@ See [GUIDE.md](GUIDE.md) for full setup instructions (including Windows PowerShe
 - [Frontend Master Plan (PLAN-F-00)](docs/plan/frontend/PLAN-F-00.md)
 - [Backend Master Plan (PLAN-B-00)](docs/plan/backend/PLAN-B-00.md)
 - [Production Plan](docs/plan/PLAN-PRODUCTION-00.md)
+- [Trust and Builder Plan](docs/plan/PLAN-TRUST-BUILDER-00.md)
+- [Product Standards Research](docs/research/PRODUCT-STANDARDS-2026-12-22.md)
 - [Requirement Check](docs/audits/REQUIREMENTS-2026-12-22-0901-PHT.md)
 - [Audit Re-check](docs/audits/RECHECK-2026-12-22-0922-PHT.md)
 - [Threat Model](docs/security/THREAT-MODEL.md)

@@ -91,7 +91,8 @@ class DemoDataSeeder extends Seeder
                     continue;
                 }
                 DB::table('assessment_configurations')->insert(['id' => $this->id('config-'.$key), 'assessment_id' => $assessment,
-                    'consent_notice' => 'Your feedback will be used to improve the session.', 'scoring_enabled' => true, 'min_group_size' => 5]);
+                    'consent_notice' => 'Your feedback will be used to improve the session.', 'scoring_enabled' => true, 'min_group_size' => 5,
+                    'controller_name' => 'Demo Research Team', 'controller_contact' => 'research@demo.voxera.test', 'retention_days' => 90]);
                 $section = $this->id('section-'.$key);
                 $question = $this->id('question-'.$key);
                 DB::table('assessment_sections')->insert(['id' => $section, 'assessment_id' => $assessment,

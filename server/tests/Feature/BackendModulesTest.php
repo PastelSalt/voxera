@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\BuildsAssessments;
 use Tests\TestCase;
 
 class BackendModulesTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsAssessments, RefreshDatabase;
 
     private function creator(): User
     {
@@ -31,7 +32,7 @@ class BackendModulesTest extends TestCase
     {
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Survey', 'participation_mode' => $mode, 'execution_mode' => $execution])
             ->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Consent']])->assertOk();
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => $this->about()])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [
             ['title' => 'Section', 'questions' => [['title' => 'Rating', 'question_type' => 'rating_scale', 'required' => true]]],
         ]])->assertOk();
@@ -110,7 +111,7 @@ class BackendModulesTest extends TestCase
         $this->postJson('/api/v1/settings/keys', ['public_key_b64' => base64_encode($key), 'fingerprint' => hash('sha256', $key),
             'current_password' => 'password'])->assertCreated();
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Encrypted', 'participation_mode' => 'fully_anonymous'])->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['e2ee_enabled' => true, 'consent_notice' => 'Consent']])->assertOk();
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['e2ee_enabled' => true] + $this->about()])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [
             ['title' => 'Section', 'questions' => [['title' => 'Feedback', 'question_type' => 'short_answer']]],
         ]])->assertOk();
@@ -152,7 +153,7 @@ class BackendModulesTest extends TestCase
         $this->creator();
         $bank = $this->postJson('/api/v1/questions', ['title' => 'Upload', 'question_type' => 'file_attachment'])->assertCreated()->json('id');
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Evidence', 'participation_mode' => 'anonymous_visible_membership'])->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Consent', 'min_group_size' => 1]])->assertOk();
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => $this->about()])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [['title' => 'Section',
             'questions' => [['title' => 'Upload', 'question_type' => 'file_attachment', 'source_question_id' => $bank, 'required' => true]]]]])->assertOk();
         $this->deleteJson("/api/v1/questions/$bank")->assertStatus(409);
@@ -168,6 +169,7 @@ class BackendModulesTest extends TestCase
         $question = DB::table('assessment_questions')->where('assessment_id', $id)->value('id');
         $this->postJson("$url/submit", ['answers' => [$question => [$attachment]]],
             ['Idempotency-Key' => (string) Str::uuid(), 'Authorization' => 'Bearer '.$token])->assertCreated();
+        $this->crowd($id);
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         $this->get("/api/v1/assessments/$id/attachments/$attachment")->assertOk();
     }

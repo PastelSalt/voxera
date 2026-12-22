@@ -54,6 +54,10 @@ test('creator pages have no serious accessibility problems at any width', async 
     await page.goto(path)
     await check(page, path.replace(/[0-9a-f-]{36}/, ':id'), problems)
   }
+  // The question menus are behind "Settings".
+  await page.goto('/assessments/' + draft + '/builder')
+  await page.getByRole('button', { name: 'Settings' }).first().click()
+  await check(page, '/assessments/:id/builder with settings open', problems)
   expect(problems).toEqual([])
 })
 

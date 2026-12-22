@@ -44,8 +44,9 @@ class PrivacyTest extends TestCase
     {
         Storage::fake('local');
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published();
         $this->submit($slug, $question)->assertCreated();
+        $this->crowd($id);
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
 
         $this->getJson("/api/v1/assessments/$id/responses")->assertOk()->assertJsonMissingPath('data.0.submitted_at');
@@ -58,19 +59,20 @@ class PrivacyTest extends TestCase
     {
         Storage::fake('local');
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 2]);
-        $this->submit($slug, $question)->assertCreated();
-        $this->submit($slug, $question)->assertCreated();
+        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 3]);
+        foreach (range(1, 3) as $ignored) {
+            $this->submit($slug, $question)->assertCreated();
+        }
 
         $this->getJson("/api/v1/assessments/$id/analytics")->assertOk()->assertJsonPath('suppressed', true)
-            ->assertJsonPath('withheld', 'open')->assertJsonPath('distributions', null)->assertJsonPath('accepted_responses_count', 2);
+            ->assertJsonPath('withheld', 'open')->assertJsonPath('distributions', null)->assertJsonPath('accepted_responses_count', 3);
         $this->getJson("/api/v1/assessments/$id/responses")->assertStatus(423);
         $this->postJson("/api/v1/assessments/$id/exports", ['format' => 'csv'])->assertStatus(423);
 
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
 
         $this->getJson("/api/v1/assessments/$id/analytics")->assertJsonPath('suppressed', false)->assertJsonPath('withheld', null)
-            ->assertJsonPath("distributions.$question.4", 2);
+            ->assertJsonPath("distributions.$question.4", 3);
         $this->getJson("/api/v1/assessments/$id/responses")->assertOk();
     }
 
@@ -88,10 +90,11 @@ class PrivacyTest extends TestCase
     public function test_an_end_date_in_the_past_releases_results(): void
     {
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published();
         $version = DB::table('assessments')->where('id', $id)->value('version');
         $this->patchJson("/api/v1/assessments/$id", ['version' => $version, 'ends_at' => now()->addHour()->toIso8601String()])->assertOk();
         $this->submit($slug, $question)->assertCreated();
+        $this->crowd($id);
         $this->getJson("/api/v1/assessments/$id/analytics")->assertJsonPath('suppressed', true);
 
         $this->travel(2)->hours();
@@ -103,7 +106,7 @@ class PrivacyTest extends TestCase
     {
         Queue::fake();
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 1], execution: 'live');
+        [$id, $slug, $question] = $this->published(execution: 'live');
         $session = (string) Str::uuid();
         DB::table('live_sessions')->insert(['id' => $session, 'assessment_id' => $id, 'title' => 'Talk', 'code' => 'ABC234',
             'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
@@ -112,6 +115,7 @@ class PrivacyTest extends TestCase
 
         $this->getJson("/api/v1/sessions/$session/state")->assertJsonPath('results.suppressed', true)
             ->assertJsonPath('results.accepted_responses_count', 1);
+        $this->crowd($id);
         DB::table('live_sessions')->where('id', $session)->update(['status' => 'closed']);
         $this->getJson("/api/v1/sessions/$session/state")->assertJsonPath('results.suppressed', false);
     }
@@ -194,7 +198,7 @@ class PrivacyTest extends TestCase
     public function test_a_closed_assessment_cannot_be_reopened_after_release(): void
     {
         $this->creator();
-        [$id, $slug, $question] = $this->published(configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published();
         $this->submit($slug, $question)->assertCreated();
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
         $version = DB::table('assessments')->where('id', $id)->value('version');

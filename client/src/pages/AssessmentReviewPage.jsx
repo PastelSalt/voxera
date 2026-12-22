@@ -5,7 +5,7 @@ import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import { useResource } from '../hooks/useResource'
 import { answerText } from '../services/resultsView'
-import { missingRequired, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
+import { answerProblem, participation, publicAssessmentService, visibleQuestions } from '../services/publicAssessmentService'
 export default function AssessmentReviewPage() {
   const { slug } = useParams()
   const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
@@ -18,8 +18,8 @@ export default function AssessmentReviewPage() {
     setBusy(true); setError('')
     try {
       if (!session.payload) {
-        const missing = missingRequired(resource.data, session.answers)
-        if (missing) throw new Error('Answer the required question: ' + missing.title)
+        const problem = answerProblem(resource.data, session.answers)
+        if (problem) throw new Error(problem)
         if (resource.data.status !== 'open') throw new Error('This assessment is no longer open.')
         if (resource.data.requires_credential && !session.token) throw new Error('Verify your invitation first.')
       }

@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, Link, Stack, Typography } from '@mui/material'
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
+import AboutYourData from '../components/participant/AboutYourData'
 import { useResource } from '../hooks/useResource'
 import { e2eeEnabled } from '../services/features'
 import { label } from '../services/labels'
@@ -21,7 +22,8 @@ export default function AssessmentIntroPage() {
         <Typography variant="body2" fontWeight={700} component="h2">Before you start</Typography>
         <Typography>{a.consent_notice}</Typography>
       </Box>
-      <Typography variant="body2" color="text.secondary">Participation mode: {label(a.participation_mode).toLowerCase()}. Free text can identify you. Small groups and operational metadata can limit anonymity.</Typography>
+      <AboutYourData assessment={a} />
+      <Typography variant="body2" color="text.secondary">Participation mode: {label(a.participation_mode).toLowerCase()}. Operational metadata can limit anonymity.</Typography>
       <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label="I understand and consent to participate" />
       <Button variant="contained" disabled={!consent} onClick={() => { const session = participation(slug); session.consent = true; saveParticipation(session); navigate('/a/' + slug + (a.requires_credential ? '/verify' : '/take')) }}>Continue</Button>
     </>}

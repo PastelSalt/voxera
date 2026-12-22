@@ -14,11 +14,19 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AssessmentController extends Controller
 {
     // `identified` is not offered until attribution is implemented end to end.
     private const MODES = ['anonymous_visible_membership', 'fully_anonymous'];
+
+    private const BEFORE_PUBLISHING = [
+        'controller_name' => 'Say who is asking before publishing.',
+        'controller_contact' => 'Give a contact address before publishing.',
+        'retention_days' => 'Set how many days answers are kept before publishing.',
+        'consent_notice' => 'Write a consent notice before publishing.',
+    ];
 
     private function owned(Request $request, string $id): Assessment
     {
@@ -114,8 +122,10 @@ class AssessmentController extends Controller
             'execution_mode' => ['sometimes', Rule::in(['structured', 'live'])], 'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'], 'configuration' => ['sometimes', 'array'],
             'configuration.response_capacity' => ['nullable', 'integer', 'min:1'], 'configuration.participant_capacity' => ['nullable', 'integer', 'min:1'],
-            'configuration.min_group_size' => ['sometimes', 'integer', 'min:1'], 'configuration.consent_notice' => ['nullable', 'string', 'max:10000'],
+            'configuration.min_group_size' => ['sometimes', 'integer', 'min:3'], 'configuration.comment_min_group_size' => ['sometimes', 'integer', 'min:3'],
+            'configuration.consent_notice' => ['nullable', 'string', 'max:10000'],
             'configuration.retention_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
+            'configuration.controller_name' => ['nullable', 'string', 'max:200'], 'configuration.controller_contact' => ['nullable', 'string', 'max:200'],
             'configuration.e2ee_enabled' => ['sometimes', 'boolean'], 'configuration.scoring_enabled' => ['sometimes', 'boolean'],
             'configuration.allow_email_receipt' => ['sometimes', 'boolean']]);
 
@@ -133,8 +143,15 @@ class AssessmentController extends Controller
             $start = array_key_exists('starts_at', $data) ? $data['starts_at'] : $item->starts_at;
             $end = array_key_exists('ends_at', $data) ? $data['ends_at'] : $item->ends_at;
             abort_if($start && $end && Carbon::parse($end)->lte(Carbon::parse($start)), 422);
-            $config = Arr::only($data['configuration'] ?? [], ['response_capacity', 'participant_capacity', 'min_group_size', 'consent_notice', 'e2ee_enabled', 'scoring_enabled', 'retention_days', 'allow_email_receipt']);
-            abort_if($item->status !== 'draft' && isset($config['min_group_size']) && $config['min_group_size'] < $item->configuration->min_group_size, 409);
+            $config = Arr::only($data['configuration'] ?? [], ['response_capacity', 'participant_capacity', 'min_group_size', 'comment_min_group_size', 'consent_notice', 'e2ee_enabled', 'scoring_enabled', 'retention_days', 'allow_email_receipt', 'controller_name', 'controller_contact']);
+            // Participants were told these, so a published assessment cannot go without them.
+            foreach (['controller_name', 'controller_contact', 'retention_days'] as $field) {
+                abort_if($item->status !== 'draft' && array_key_exists($field, $config) && blank($config[$field]) && filled($item->configuration->$field), 422,
+                    'Who is asking, their contact and the retention period cannot be removed after publishing.');
+            }
+            foreach (['min_group_size', 'comment_min_group_size'] as $field) {
+                abort_if($item->status !== 'draft' && isset($config[$field]) && $config[$field] < $item->configuration->$field, 409);
+            }
             abort_if(isset($config['response_capacity']) && $config['response_capacity'] < $item->accepted_responses_count, 422);
             abort_if(isset($config['participant_capacity']) && $config['participant_capacity'] < $item->issued_credentials_count, 422);
             $this->keepAgreedTerms($item, $data, $config);
@@ -162,6 +179,9 @@ class AssessmentController extends Controller
         }
         abort_if($changed('starts_at'), 409);
         abort_if($changed('ends_at') && ! empty($data['ends_at']) && (! $item->ends_at || $data['ends_at']->lt($item->ends_at)), 409);
+        // The contact may still be corrected, so people can reach someone.
+        abort_if(array_key_exists('controller_name', $config) && filled($item->configuration->controller_name)
+            && $config['controller_name'] !== $item->configuration->controller_name, 409);
         foreach (['consent_notice', 'scoring_enabled', 'retention_days'] as $term) {
             abort_if(array_key_exists($term, $config) && $config[$term] != $item->configuration->$term, 409);
         }
@@ -175,7 +195,16 @@ class AssessmentController extends Controller
             abort_if($item->status !== 'draft', 409);
             abort_unless(in_array($item->participation_mode, self::MODES, true), 422);
             $config = $item->configuration;
-            abort_unless($item->questions()->exists() && filled($config->consent_notice), 422);
+            abort_unless($item->questions()->exists(), 422, 'Add at least one question before publishing.');
+            $missing = [];
+            foreach (self::BEFORE_PUBLISHING as $field => $message) {
+                if (blank($config->$field)) {
+                    $missing["configuration.$field"] = $message;
+                }
+            }
+            if ($missing) {
+                throw ValidationException::withMessages($missing);
+            }
             if ($config->e2ee_enabled) {
                 abort_if($item->questions()->where('question_type', 'file_attachment')->exists(), 422, 'Encrypted attachment uploads are unavailable.');
                 $key = DB::table('user_encryption_keys')->where('user_id', $item->creator_id)->where('is_active', true)->first();
@@ -220,7 +249,7 @@ class AssessmentController extends Controller
             $copy = Assessment::create(['creator_id' => $source->creator_id, 'template_version_id' => $source->template_version_id, 'title' => Str::limit($source->title.' (copy)', 200, ''),
                 'slug' => Str::lower(Str::random(24)), 'description' => $source->description, 'execution_mode' => $source->execution_mode,
                 'participation_mode' => $source->participation_mode, 'status' => 'draft']);
-            $copy->configuration()->create($source->configuration->only(['response_capacity', 'participant_capacity', 'max_attempts', 'timer_seconds', 'allow_incomplete_submission', 'allow_email_receipt', 'e2ee_enabled', 'min_group_size', 'consent_notice', 'scoring_enabled', 'settings_json', 'retention_days']));
+            $copy->configuration()->create($source->configuration->only(['response_capacity', 'participant_capacity', 'max_attempts', 'timer_seconds', 'allow_incomplete_submission', 'allow_email_receipt', 'e2ee_enabled', 'min_group_size', 'comment_min_group_size', 'consent_notice', 'scoring_enabled', 'settings_json', 'retention_days', 'controller_name', 'controller_contact']));
             $ids = [];
             foreach ($source->sections as $section) {
                 $new = $copy->sections()->create($section->only(['title', 'description', 'display_order']));

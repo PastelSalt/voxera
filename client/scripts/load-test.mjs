@@ -31,7 +31,7 @@ let item = expectOk(await call('POST', '/assessments', { title: 'Load test ' + r
 const root = '/assessments/' + item.id
 // The create response does not carry every column, so read the record back for its version.
 item = expectOk(await call('GET', root, undefined, auth), 'Read')
-item = expectOk(await call('PATCH', root, { version: item.version, configuration: { consent_notice: 'Load test.', min_group_size: 5 } }, auth), 'Configure')
+item = expectOk(await call('PATCH', root, { version: item.version, configuration: { consent_notice: 'Load test.', controller_name: 'Load test', controller_contact: 'research@example.test', retention_days: 30, min_group_size: 5 } }, auth), 'Configure')
 item = expectOk(await call('PUT', root + '/sections', { version: item.version, sections: [{ title: 'Feedback', questions: [
   { id: 'rating', title: 'Rate the session', question_type: 'rating_scale', required: true },
   { id: 'comment', title: 'Comment', question_type: 'short_answer', required: false },

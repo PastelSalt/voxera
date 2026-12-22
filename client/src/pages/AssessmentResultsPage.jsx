@@ -10,7 +10,8 @@ import { EmptyState, SectionCard, Stats, StatTile, Toolbar } from '../components
 import { useResource } from '../hooks/useResource'
 import { decryptAnswers, keyVault, unlockBackup } from '../services/cryptoService'
 import { apiRequest } from '../services/api'
-import { answerText, chartFor } from '../services/resultsView'
+import { optOutLabel } from '../services/answers'
+import { answerText, chartFor, gridCharts } from '../services/resultsView'
 import { downloadBlob } from '../utils/download'
 
 export default function AssessmentResultsPage() {
@@ -71,13 +72,25 @@ export default function AssessmentResultsPage() {
         : 'Results stay hidden because fewer than ' + data.min_group_size + ' people answered.'}</Alert> : <>
         {data.e2ee_locked && <Alert severity="info">Encrypted answers can only be decrypted in this browser with the matching key.</Alert>}
         <ResourceState resource={assessment}>
-          {Object.entries(data.distributions || {}).map(([qid, counts]) => {
-            const question = questions.find((q) => q.id === qid)
-            return <QuestionChartCard key={qid} title={question?.title || qid} chart={chartFor(question, counts, data.accepted_responses_count)} />
+          {/* In the order the questions were asked. */}
+          {questions.map((question) => {
+            const qid = question.id
+            const counts = data.distributions?.[qid]
+            if (counts) return <QuestionChartCard key={qid} title={question.title} chart={chartFor(question, counts, data.accepted_responses_count)} />
+            const number = data.numbers?.[qid]
+            if (number) return <SectionCard key={qid} title={question.title}>
+              <Typography>{number.count ? 'Average ' + number.average + ' from ' + number.count + (number.count === 1 ? ' answer' : ' answers') : 'No numbers given'}</Typography>
+              {number.opted_out > 0 && <Typography variant="body2" color="text.secondary">{number.opted_out} answered "{optOutLabel(question.config_json)}".</Typography>}
+            </SectionCard>
+            if (!data.matrices?.[qid]) return null
+            return gridCharts(question, data.matrices[qid]).map((row) => <QuestionChartCard key={qid + row.title} title={question.title + ' (' + row.title + ')'} chart={row.chart} />)
           })}
         </ResourceState>
+        {data.comments_withheld && data.accepted_responses_count > 0 && <Alert severity="info">{data.e2ee_locked
+          ? 'Encrypted responses stay closed until ' + data.comment_min_group_size + ' people answer, because their written answers cannot be separated.'
+          : 'Written answers and uploads stay hidden until ' + data.comment_min_group_size + ' people answer.'}</Alert>}
         {data.accepted_responses_count === 0 ? <EmptyState title="No responses">This assessment closed without any answers.</EmptyState> :
-          <Box><Button variant="outlined" color="inherit" onClick={() => { setShow(!show); setDecoded([]); setPage(1) }}>{show ? 'Hide responses' : 'View responses'}</Button></Box>}
+          !(data.comments_withheld && data.e2ee_locked) && <Box><Button variant="outlined" color="inherit" onClick={() => { setShow(!show); setDecoded([]); setPage(1) }}>{show ? 'Hide responses' : 'View responses'}</Button></Box>}
         {show && <ResourceState resource={rows}>{rows.data && <>
           {data.e2ee_locked && <SectionCard title="Decrypt responses">
             <TextField type="password" label="Backup passphrase" value={pass} onChange={(e) => setPass(e.target.value)} />

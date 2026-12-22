@@ -8,6 +8,25 @@
 
 ## Changelog Entries
 
+### 2026-12-22 12:44 PHT — Trust fixes and builder, Phases A and B (local, not pushed)
+
+- Built `docs/plan/PLAN-TRUST-BUILDER-00.md` on `feat/trust/phase-a-b`.
+- **Breaking:** publishing now needs who is asking, a contact, a retention period, a consent notice and at least one question. Minimum group size is at least 3 (lower stored values are raised). Written answers and uploads are withheld until `comment_min_group_size` (default 10). Three migrations.
+- Participants see "About your data" before answering; the privacy notice covers roles, rights under RA 10173 and the National Privacy Commission. Fixed question-bank Likert choices being lost.
+- Added number, time and grid questions, "I don't know" / "prefer not to answer", menus for branching, answer settings and scoring in place of the JSON boxes, wording hints, and "(optional)" in place of the asterisk.
+- Checks: PHP 121 passed and 4 skipped on SQLite, 124 passed and 1 skipped on PostgreSQL 17 (the concurrency tests needed the new publishing fields); migrate and rollback, Pint, client lint, unit tests 22/22, build, first-load script 149.8 kB gzip (budget 160), layout checks pass. Playwright Chromium and Firefox: 33 of 36 passed in the full run; the 3 Firefox failures (two sign-in waits and one 240 s timeout) passed when rerun. Accessibility and builder journeys were rerun after the last changes; the whole suite was not.
+- The local demo database was migrated and holds two "Workshop feedback" assessments made while checking the screens.
+- Not checked: a real phone, WebKit, the live-session participant screen by eye, and the load test (updated for the new publishing fields, not run).
+
+---
+
+### 2026-12-22 11:37 PHT — Research: product standards
+
+- Added `docs/research/PRODUCT-STANDARDS-2026-12-22.md`: what participants must be told, anonymity rules, expected features, what to leave out, guidelines, and a proposed order of work.
+- Documentation only. No code changed, so lint, build and tests were not rerun.
+
+---
+
 ### 2026-12-22 10:31 PHT — Visual refresh, direction B (local, not pushed)
 
 - Built `docs/plan/PLAN-VISUAL-00.md` on `feat/client/visual-refresh`: shared layout components, grouped navigation, words instead of stored values, one primary action per screen, rebuilt creator screens and participant flow, lighter landing page on phones. Backend unchanged.

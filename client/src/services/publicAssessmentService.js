@@ -1,6 +1,7 @@
 import { apiRequest, jsonRequest } from './api'
 import { e2eeEnabled } from './features'
 import { encryptAnswers } from './cryptoService'
+import { problemWith } from './answers'
 const path = (slug) => '/v1/public/assessments/' + encodeURIComponent(slug)
 const sessions = new Map()
 const storageKey = (slug) => 'voxera:participation:' + slug
@@ -69,9 +70,10 @@ export function visibleQuestions(assessment, answers) {
     return value === rule.value
   })
 }
-export function missingRequired(assessment, answers) {
-  return visibleQuestions(assessment, answers).find((q) =>
-    q.required && (answers[q.id] == null || answers[q.id] === '' ||
-      (Array.isArray(answers[q.id]) && !answers[q.id].length) ||
-      (q.question_type === 'checkbox' && !answers[q.id])))
+export function answerProblem(assessment, answers) {
+  for (const question of visibleQuestions(assessment, answers)) {
+    const problem = problemWith(question, answers[question.id])
+    if (problem) return problem
+  }
+  return null
 }

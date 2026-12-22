@@ -6,11 +6,12 @@ import PageControls from '../components/PageControls'
 import ConfirmActionDialog from '../components/ConfirmActionDialog'
 import { ActionMenu, EmptyState, FormDialog, Row, Rows, SectionCard, Toolbar } from '../components/ui'
 import { useResource } from '../hooks/useResource'
-import { questionTypes } from '../services/builderService'
+import { bankConfig, defaultConfig, questionTypes } from '../services/builderService'
+import { cleanConfig } from '../services/builderRules'
+import { AnswerSettings, ChoiceFields } from '../components/builder/QuestionFields'
 import { label } from '../services/labels'
 import { jsonRequest } from '../services/api'
 
-const OPTION_TYPES = ['multiple_choice', 'multiple_select', 'dropdown', 'ranking', 'likert_scale']
 const tagList = (tags) => typeof tags === 'string' ? JSON.parse(tags) : tags || []
 
 export default function QuestionBankPage() {
@@ -19,29 +20,28 @@ export default function QuestionBankPage() {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [type, setType] = useState(questionTypes[0])
-  const [options, setOptions] = useState('')
+  const [config, setConfig] = useState({})
   const [tags, setTags] = useState('')
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
   const [error, setError] = useState('')
   const resource = useResource('/v1/questions?q=' + encodeURIComponent(query) + '&page=' + page)
+  const change = (fn) => setConfig((current) => { const next = { ...current }; fn(next); return next })
   const run = async (path, method, data) => {
     try { await jsonRequest(path, method, data); resource.reload(); setError('') } catch (err) { setError(err.message) }
   }
   const save = async () => {
     try {
       await jsonRequest('/v1/questions' + (editing ? '/' + editing : ''), editing ? 'PATCH' : 'POST', {
-        title, question_type: type, default_options_json: { options: options.split('\n').filter(Boolean) },
+        title, question_type: type, default_options_json: cleanConfig(config),
         tags: tags.split(',').map((v) => v.trim()).filter(Boolean),
       })
       resource.reload(); setOpen(false); setError('')
     } catch (err) { setError(err.message) }
   }
-  const add = () => { setEditing(null); setTitle(''); setType(questionTypes[0]); setOptions(''); setTags(''); setError(''); setOpen(true) }
+  const add = () => { setEditing(null); setTitle(''); setType(questionTypes[0]); setConfig(defaultConfig(questionTypes[0])); setTags(''); setError(''); setOpen(true) }
   const edit = (q) => {
-    let config = q.default_options_json || {}
-    if (typeof config === 'string') config = JSON.parse(config)
-    setEditing(q.id); setTitle(q.title); setType(q.question_type); setOptions((config.options || []).join('\n')); setTags(tagList(q.tags).join(', ')); setError(''); setOpen(true)
+    setEditing(q.id); setTitle(q.title); setType(q.question_type); setConfig(bankConfig(q.question_type, q.default_options_json)); setTags(tagList(q.tags).join(', ')); setError(''); setOpen(true)
   }
   const addButton = <Button variant="contained" onClick={add}>New question</Button>
   return <CreatorShell title="Question bank" subtitle="Questions you can add to any assessment">
@@ -66,8 +66,9 @@ export default function QuestionBankPage() {
     <FormDialog open={open} title={editing ? 'Edit question' : 'New question'} submitLabel={editing ? 'Update definition' : 'Save definition'} disabled={!title.trim()} onClose={() => setOpen(false)} onSubmit={save}>
       {error && <Alert severity="error">{error}</Alert>}
       <TextField autoFocus label="Question wording" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <TextField select label="Question type" value={type} onChange={(e) => setType(e.target.value)}>{questionTypes.map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
-      {OPTION_TYPES.includes(type) && <TextField label="Options, one per line" multiline minRows={3} value={options} onChange={(e) => setOptions(e.target.value)} />}
+      <TextField select label="Question type" value={type} onChange={(e) => { setType(e.target.value); setConfig(defaultConfig(e.target.value)) }}>{questionTypes.map((v) => <MenuItem key={v} value={v}>{label(v)}</MenuItem>)}</TextField>
+      <ChoiceFields type={type} config={config} onChange={change} />
+      <AnswerSettings type={type} config={config} onChange={change} />
       <TextField label="Tags, comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />
     </FormDialog>
     <ConfirmActionDialog open={Boolean(removing)} title="Delete this question?" confirmLabel="Delete question" variant="destructive"

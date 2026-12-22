@@ -8,11 +8,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\BuildsAssessments;
 use Tests\TestCase;
 
 class QuestionTypeAuditTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsAssessments, RefreshDatabase;
 
     public static function questionTypes(): array
     {
@@ -39,7 +40,7 @@ class QuestionTypeAuditTest extends TestCase
         Sanctum::actingAs(User::factory()->create(['email_verified_at' => now()]));
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Type audit', 'participation_mode' => 'fully_anonymous'])
             ->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Consent']])->assertOk();
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => $this->about()])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [
             ['title' => 'Section', 'questions' => [['title' => 'Question', 'question_type' => $type, 'config_json' => $config, 'required' => true]]],
         ]])->assertOk();

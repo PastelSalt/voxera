@@ -2,6 +2,7 @@
 const NAMES = {
   anonymous_visible_membership: 'Anonymous, visible membership',
   yes_no_na: 'Yes, no or N/A',
+  matrix: 'Grid',
   true_false: 'True or false',
   na: 'N/A',
   csv: 'CSV',

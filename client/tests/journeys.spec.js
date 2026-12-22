@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+const about = { controller_name: 'Demo Research Team', controller_contact: 'research@example.test', retention_days: 90 }
 const login = async (page, email = 'creator@demo.voxera.test') => {
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
@@ -24,6 +26,9 @@ test('create, publish and submit an accountless assessment', async ({ page, cont
   await page.getByRole('button', { name: 'Create draft' }).click()
   await expect(page.getByText('Assessment Builder')).toBeVisible()
   await page.getByLabel('Consent notice').fill('I consent to this feedback being collected.')
+  await page.getByLabel('Who is asking').fill(about.controller_name)
+  await page.getByLabel('Contact for participants').fill(about.controller_contact)
+  await page.getByLabel('Days to keep answers').fill(String(about.retention_days))
   await page.getByRole('button', { name: 'Add question' }).click()
   await page.getByRole('textbox', { name: 'Question', exact: true }).fill('How clear was it?')
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
@@ -34,6 +39,8 @@ test('create, publish and submit an accountless assessment', async ({ page, cont
   const assessment = await response.json()
   const participant = await context.newPage()
   await participant.goto('/a/' + assessment.slug)
+  await expect(participant.getByRole('heading', { name: 'About your data' })).toBeVisible()
+  await expect(participant.getByText(about.controller_contact)).toBeVisible()
   await participant.getByLabel('I understand and consent to participate').check()
   await participant.getByRole('button', { name: 'Continue' }).click()
   await participant.getByLabel('Option 1').check()
@@ -70,7 +77,7 @@ test('restricted submission retries without creating a duplicate', async ({ page
   let item = await create.json()
   const root = '/api/v1/assessments/' + item.id
   item = await (await page.request.get(root, { headers })).json()
-  const update = await page.request.patch(root, { headers, data: { version: item.version, configuration: { consent_notice: 'Feedback is collected.' } } })
+  const update = await page.request.patch(root, { headers, data: { version: item.version, configuration: { ...about, consent_notice: 'Feedback is collected.' } } })
   expect(update.ok()).toBeTruthy()
   item = await update.json()
   const sections = await page.request.put(root + '/sections', { headers, data: { version: item.version, sections: [
@@ -114,7 +121,7 @@ test('unsent answers survive a reload and a replaced invitation code', async ({ 
     title: 'Kept answers ' + Date.now(), participation_mode: 'anonymous_visible_membership',
   } })).json()
   const root = '/api/v1/assessments/' + item.id
-  item = await (await page.request.patch(root, { headers, data: { version: 1, configuration: { consent_notice: 'Feedback is collected.' } } })).json()
+  item = await (await page.request.patch(root, { headers, data: { version: 1, configuration: { ...about, consent_notice: 'Feedback is collected.' } } })).json()
   await page.request.put(root + '/sections', { headers, data: { version: item.version, sections: [
     { title: 'Feedback', questions: [{ id: 'q1', title: 'Comment', question_type: 'short_answer', required: true }] },
   ] } })
@@ -221,29 +228,32 @@ test('an uploaded file can be downloaded after closing, and lists replace typed 
   const title = 'Evidence ' + Date.now()
   let item = await (await page.request.post('/api/v1/assessments', { headers, data: { title, participation_mode: 'fully_anonymous' } })).json()
   const root = '/api/v1/assessments/' + item.id
-  item = await (await page.request.patch(root, { headers, data: { version: 1, configuration: { consent_notice: 'Files are collected.', min_group_size: 1 } } })).json()
+  item = await (await page.request.patch(root, { headers, data: { version: 1, configuration: { ...about, consent_notice: 'Files are collected.', min_group_size: 3, comment_min_group_size: 3 } } })).json()
   await page.request.put(root + '/sections', { headers, data: { version: item.version, sections: [
     { title: 'Evidence', questions: [{ id: 'q1', title: 'Attach a photo', question_type: 'file_attachment', required: true }] },
   ] } })
   item = await (await page.request.post(root + '/publish', { headers })).json()
 
-  const participant = await context.newPage()
-  await participant.goto('/a/' + item.slug)
-  await participant.getByRole('checkbox', { name: /consent to participate/ }).check()
-  await participant.getByRole('button', { name: 'Continue' }).click()
-  await participant.getByLabel('Attach a photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64') })
-  await expect(participant.getByRole('button', { name: 'Remove file 1' })).toBeVisible()
-  await participant.getByRole('button', { name: 'Review answers' }).click()
-  await participant.getByRole('button', { name: 'Submit answers' }).click()
-  await expect(participant.getByText(/Reference:/)).toBeVisible()
-  await participant.close()
+  // Uploads open once three people have answered, each in a new tab.
+  for (let person = 0; person < 3; person += 1) {
+    const participant = await context.newPage()
+    await participant.goto('/a/' + item.slug)
+    await participant.getByRole('checkbox', { name: /consent to participate/ }).check()
+    await participant.getByRole('button', { name: 'Continue' }).click()
+    await participant.getByLabel('Attach a photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64') })
+    await expect(participant.getByRole('button', { name: 'Remove file 1' })).toBeVisible()
+    await participant.getByRole('button', { name: 'Review answers' }).click()
+    await participant.getByRole('button', { name: 'Submit answers' }).click()
+    await expect(participant.getByText(/Reference:/)).toBeVisible()
+    await participant.close()
+  }
   expect((await page.request.post(root + '/close', { headers })).ok()).toBeTruthy()
 
   await page.goto('/assessments/' + item.id + '/results')
   await page.getByRole('button', { name: 'View responses' }).click()
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: /^Download file-.*\.png$/ }).click()
+  await page.getByRole('button', { name: /^Download file-.*\.png$/ }).first().click()
   expect((await downloading).suggestedFilename()).toMatch(/\.png$/)
 
   await page.goto('/reports')
@@ -260,3 +270,93 @@ test('an uploaded file can be downloaded after closing, and lists replace typed 
   await expect(page.getByRole('combobox', { name: /Your organizations/ })).toContainText(name)
 })
 
+
+test('builder menus make a grid, a declinable number and a follow-up that participants can answer', async ({ page, context }) => {
+  await login(page)
+  await page.goto('/assessments/new')
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Menu assessment ' + Date.now())
+  await page.getByRole('button', { name: 'Create draft' }).click()
+  await page.getByLabel('Consent notice').fill('Feedback is collected.')
+  await page.getByLabel('Who is asking').fill(about.controller_name)
+  await page.getByLabel('Contact for participants').fill(about.controller_contact)
+  await page.getByLabel('Days to keep answers').fill(String(about.retention_days))
+  await page.getByRole('button', { name: /^Privacy/ }).click()
+  await page.getByLabel('Minimum group size').fill('3')
+  const add = async (index, type, title) => {
+    await page.getByRole('button', { name: 'Add question' }).click()
+    await page.getByRole('combobox', { name: 'Question type' }).nth(index).click()
+    await page.getByRole('option', { name: type, exact: true }).click()
+    await page.getByRole('textbox', { name: 'Question', exact: true }).nth(index).fill(title)
+  }
+  const choose = async (label, option) => {
+    // A select is named by its label followed by what it shows.
+    await page.getByRole('combobox', { name: new RegExp('^' + label + '(?! format)') }).click()
+    await page.getByRole('option', { name: option }).click()
+  }
+  const settings = (index) => page.getByRole('button', { name: 'Settings' }).nth(index).click()
+
+  await add(0, 'Yes, no or N/A', 'Did you attend?')
+  await add(1, 'Number', 'How many sessions did you join?')
+  await settings(1)
+  await page.getByLabel('Lowest allowed').fill('0')
+  await page.getByLabel('Whole numbers only').check()
+  await choose('Let people decline', 'Offer "I prefer not to answer"')
+  await settings(1)
+  await add(2, 'Grid', 'Rate the day')
+  await page.getByRole('textbox', { name: 'Rows, one per line' }).fill('Pace\nRoom')
+  await add(3, 'Short answer', 'Why not?')
+  await page.getByLabel('Required').nth(3).uncheck()
+  await settings(3)
+  await choose('Show this question', /Only when 1\. Did you attend\?/)
+  await choose('Answer', 'No')
+  await expect(page.getByText('Shown only when question 1 is No.')).toBeVisible()
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(page.getByText('Assessment published or scheduled.')).toBeVisible()
+
+  const id = new URL(page.url()).pathname.split('/')[2]
+  const headers = { Authorization: 'Bearer ' + await page.evaluate(() => sessionStorage.getItem('voxera.access-token')), Accept: 'application/json' }
+  const assessment = await (await context.request.get('/api/v1/assessments/' + id, { headers })).json()
+  const participant = await context.newPage()
+  await participant.goto('/a/' + assessment.slug)
+  await participant.getByLabel('I understand and consent to participate').check()
+  await participant.getByRole('button', { name: 'Continue' }).click()
+  const attended = participant.getByRole('radiogroup', { name: 'Did you attend?' })
+  const followUp = participant.getByRole('textbox', { name: 'Why not?' })
+  await attended.getByLabel('Yes').check()
+  await expect(followUp).toHaveCount(0)
+  await attended.getByLabel('No', { exact: true }).check()
+  await expect(followUp).toBeVisible()
+  await expect(participant.getByText('(optional)')).toBeVisible()
+  const { violations } = await new AxeBuilder({ page: participant }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact))).toEqual([])
+  const sessions = participant.getByRole('textbox', { name: 'How many sessions did you join?' })
+  await sessions.fill('2.5')
+  await participant.getByRole('radiogroup', { name: 'Rate the day: Pace' }).getByLabel('Good').check()
+  await participant.getByRole('button', { name: 'Review answers' }).click()
+  await expect(participant.getByRole('alert')).toHaveText('How many sessions did you join?: enter a whole number.')
+  await participant.getByLabel('I prefer not to answer').check()
+  await expect(sessions).toBeDisabled()
+  await participant.getByRole('button', { name: 'Review answers' }).click()
+  await expect(participant.getByRole('alert')).toHaveText('Answer the required question: Rate the day')
+  await participant.getByRole('radiogroup', { name: 'Rate the day: Room' }).getByLabel('Poor').check()
+  await participant.getByRole('button', { name: 'Review answers' }).click()
+  await expect(participant.getByText('Pace: Good; Room: Poor')).toBeVisible()
+  await expect(participant.getByText('I prefer not to answer')).toBeVisible()
+  await participant.getByRole('button', { name: 'Submit answers' }).click()
+  await expect(participant.getByText(/Reference:/)).toBeVisible()
+  await participant.close()
+
+  const [attendedId, sessionsId, gridId] = assessment.sections[0].questions.map((q) => q.id)
+  for (const count of [3, 5]) {
+    const sent = await context.request.post('/api/v1/public/assessments/' + assessment.slug + '/submit', {
+      headers: { Accept: 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      data: { answers: { [attendedId]: 'yes', [sessionsId]: count, [gridId]: { Pace: 'Good', Room: 'Fair' } } },
+    })
+    expect(sent.status()).toBe(201)
+  }
+  expect((await context.request.post('/api/v1/assessments/' + id + '/close', { headers })).ok()).toBeTruthy()
+  await page.goto('/assessments/' + id + '/results')
+  await expect(page.getByText('Average 4 from 2 answers')).toBeVisible()
+  await expect(page.getByText('1 answered "I prefer not to answer".')).toBeVisible()
+  await expect(page.getByText('Rate the day (Pace)')).toBeVisible()
+})

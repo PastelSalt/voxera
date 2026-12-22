@@ -80,12 +80,13 @@ class PerformanceAndFilesTest extends TestCase
         config(['voxera.disk' => 's3']);
         $this->prepareS3();
         $this->creator();
-        [$id, $slug, $question] = $this->published(type: 'file_attachment', configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published(type: 'file_attachment');
         $upload = $this->post("/api/v1/public/assessments/$slug/attachments",
             ['file' => UploadedFile::fake()->image('photo.jpg', 40, 20)], ['Accept' => 'application/json'])->assertCreated()->json('attachment_id');
         $path = DB::table('response_attachments')->where('id', $upload)->value('storage_key');
         Storage::disk('s3')->assertExists($path);
         $this->postJson("/api/v1/public/assessments/$slug/submit", ['answers' => [$question => [$upload]]], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+        $this->crowd($id);
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
 
         $this->get("/api/v1/assessments/$id/attachments/$upload")->assertOk();

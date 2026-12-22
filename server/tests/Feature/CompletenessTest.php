@@ -27,7 +27,7 @@ class CompletenessTest extends TestCase
     {
         Storage::fake('local');
         $this->creator();
-        [$other] = $this->published(configuration: ['min_group_size' => 1]);
+        [$other] = $this->published();
         $this->postJson("/api/v1/assessments/$other/close")->assertOk();
         $this->postJson("/api/v1/assessments/$other/exports", ['format' => 'csv'])->assertStatus(202);
         $this->creator();
@@ -62,11 +62,12 @@ class CompletenessTest extends TestCase
     {
         Storage::fake('local');
         $this->creator();
-        [$id, $slug, $question] = $this->published(type: 'file_attachment', configuration: ['min_group_size' => 1]);
+        [$id, $slug, $question] = $this->published(type: 'file_attachment');
         $file = $this->post("/api/v1/public/assessments/$slug/attachments",
             ['file' => UploadedFile::fake()->image('me.png', 8, 8)], ['Accept' => 'application/json'])->assertCreated()->json();
         $this->postJson("/api/v1/public/assessments/$slug/submit", ['answers' => [$question => [$file['attachment_id']]]],
             ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+        $this->crowd($id);
         $this->postJson("/api/v1/assessments/$id/close")->assertOk();
 
         $this->getJson("/api/v1/assessments/$id/responses")->assertOk()

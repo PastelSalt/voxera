@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 class ResultPrivacy
 {
+    /** Answers written or uploaded in someone's own words. */
+    private const WRITTEN = ['short_answer', 'long_answer', 'file_attachment'];
+
     public function suppressed(Assessment $assessment): bool
     {
         return $this->withheld($assessment) !== null;
@@ -31,6 +34,18 @@ class ResultPrivacy
         return $count > 0 && $count < $assessment->configuration->min_group_size ? 'small_group' : null;
     }
 
+    /** @return list<string> ids of the written questions while too few people answered to show them */
+    public function withheldQuestions(Assessment $assessment): array
+    {
+        $config = $assessment->configuration;
+        if ($assessment->participation_mode === 'identified'
+            || $assessment->accepted_responses_count >= max($config->min_group_size, $config->comment_min_group_size)) {
+            return [];
+        }
+
+        return $assessment->questions()->whereIn('question_type', self::WRITTEN)->pluck('id')->all();
+    }
+
     public function answeringEnded(Assessment $assessment): bool
     {
         if (in_array($assessment->status, ['closed', 'archived'], true) || $assessment->ends_at?->isPast()) {
@@ -46,10 +61,12 @@ class ResultPrivacy
     {
         $base = ['accepted_responses_count' => $assessment->accepted_responses_count,
             'min_group_size' => $assessment->configuration->min_group_size,
+            'comment_min_group_size' => $assessment->configuration->comment_min_group_size,
+            'comments_withheld' => $this->withheldQuestions($assessment) !== [],
             'suppressed' => $this->suppressed($assessment),
             'withheld' => $this->withheld($assessment),
             'e2ee_locked' => $assessment->configuration->e2ee_enabled, 'distributions' => null,
-            'weighted_score_avg' => null, 'section_scores' => null];
+            'numbers' => null, 'matrices' => null, 'weighted_score_avg' => null, 'section_scores' => null];
         if ($base['suppressed'] || $base['e2ee_locked']) {
             return $base;
         }
@@ -76,6 +93,15 @@ class ResultPrivacy
         }
         $sectionScores = [];
         $choices = [];
+        $numbers = [];
+        $matrices = [];
+        foreach ($questions as $id => $question) {
+            if ($question->question_type === 'number') {
+                $numbers[$id] = ['count' => 0, 'sum' => 0, 'opted_out' => 0];
+            } elseif ($question->question_type === 'matrix') {
+                $matrices[$id] = [];
+            }
+        }
         foreach ($distributions as $id => $_) {
             $choices[$id] = [$questions[$id]->question_type, $this->definedChoices($questions[$id])];
         }
@@ -90,6 +116,24 @@ class ResultPrivacy
                     $sectionScores[$section] ??= ['sum' => 0, 'count' => 0];
                     $sectionScores[$section]['sum'] += $score;
                     $sectionScores[$section]['count']++;
+                }
+            }
+            foreach ($numbers as $id => $_) {
+                $value = $answers[$id] ?? null;
+                if (is_int($value) || is_float($value)) {
+                    $numbers[$id]['count']++;
+                    $numbers[$id]['sum'] += $value;
+                } elseif ($value === QuestionSchema::OPT_OUT) {
+                    $numbers[$id]['opted_out']++;
+                }
+            }
+            foreach ($matrices as $id => $_) {
+                $config = $questions[$id]->config_json ?? [];
+                foreach (is_array($answers[$id] ?? null) ? $answers[$id] : [] as $rowName => $column) {
+                    if (in_array((string) $rowName, $config['rows'] ?? [], true)
+                        && (in_array($column, $config['columns'] ?? [], true) || $column === QuestionSchema::OPT_OUT)) {
+                        $matrices[$id][$rowName][$column] = ($matrices[$id][$rowName][$column] ?? 0) + 1;
+                    }
                 }
             }
             foreach ($choices as $id => [$type, $defined]) {
@@ -109,6 +153,10 @@ class ResultPrivacy
             }
         }
         $totals['distributions'] = $distributions;
+        // No minimum or maximum: either would be one person's own answer.
+        $totals['numbers'] = array_map(fn ($n) => ['count' => $n['count'], 'average' => $n['count'] ? round($n['sum'] / $n['count'], 2) : null,
+            'opted_out' => $n['opted_out']], $numbers);
+        $totals['matrices'] = $matrices;
         if ($assessment->configuration->scoring_enabled) {
             $totals['section_scores'] = array_map(fn ($s) => round($s['sum'] / $s['count'], 2), $sectionScores);
         }
@@ -127,6 +175,9 @@ class ResultPrivacy
             'likert_scale' => array_map('strval', array_filter($config['scale_points'] ?? [], 'is_scalar')),
             default => [],
         };
+        if (isset($config['opt_out'])) {
+            $fixed[] = QuestionSchema::OPT_OUT;
+        }
 
         return array_fill_keys([...$options, ...$fixed], true);
     }

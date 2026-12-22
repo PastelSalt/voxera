@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Symfony\Component\Process\Process;
+use Tests\Support\BuildsAssessments;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,8 @@ use Tests\TestCase;
  */
 class SubmissionConcurrencyTest extends TestCase
 {
+    use BuildsAssessments;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -93,7 +96,7 @@ class SubmissionConcurrencyTest extends TestCase
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Race', 'participation_mode' => 'fully_anonymous'])
             ->assertCreated()->json('id');
         $this->patchJson("/api/v1/assessments/$id", ['version' => 1,
-            'configuration' => ['consent_notice' => 'Consent'] + $configuration])->assertOk();
+            'configuration' => $configuration + $this->about()])->assertOk();
         $this->putJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [
             ['title' => 'Section', 'questions' => [['title' => 'Rating', 'question_type' => 'rating_scale', 'required' => true]]],
         ]])->assertOk();

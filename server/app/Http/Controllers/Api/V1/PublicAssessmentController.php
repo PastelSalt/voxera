@@ -47,6 +47,8 @@ class PublicAssessmentController extends Controller
         return response()->json(['slug' => $item->slug, 'title' => $item->title, 'description' => $item->description,
             'status' => $status === 'published' ? 'open' : $status, 'participation_mode' => $item->participation_mode, 'starts_at' => $item->starts_at, 'ends_at' => $item->ends_at,
             'consent_notice' => $config->consent_notice, 'e2ee_enabled' => $config->e2ee_enabled,
+            'about' => ['controller_name' => $config->controller_name, 'controller_contact' => $config->controller_contact,
+                'retention_days' => $config->retention_days, 'min_group_size' => $config->min_group_size],
             'encryption_public_key' => $config->encryption_public_key, 'key_version' => $config->encryption_key_version,
             'requires_credential' => $item->requiresCredential(),
             'sections' => $sections]);

@@ -8,11 +8,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\BuildsAssessments;
 use Tests\TestCase;
 
 class BackendFoundationTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsAssessments, RefreshDatabase;
 
     public function test_authentication_and_error_envelope(): void
     {
@@ -32,7 +33,7 @@ class BackendFoundationTest extends TestCase
         Sanctum::actingAs($user);
         $id = $this->postJson('/api/v1/assessments', ['title' => 'Feedback', 'participation_mode' => 'fully_anonymous'])
             ->assertCreated()->json('id');
-        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Please consent.', 'response_capacity' => 2]])
+        $this->patchJson("/api/v1/assessments/$id", ['version' => 1, 'configuration' => ['consent_notice' => 'Please consent.', 'response_capacity' => 2] + $this->about()])
             ->assertOk();
         $this->postJson("/api/v1/assessments/$id/sections", ['version' => 2, 'sections' => [['title' => 'Section',
             'questions' => [['title' => 'Feedback', 'question_type' => 'short_answer', 'required' => true]]]]])->assertOk();

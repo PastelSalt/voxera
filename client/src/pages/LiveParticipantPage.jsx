@@ -4,8 +4,9 @@ import { Alert, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, Te
 import MinimalParticipantShell from '../components/MinimalParticipantShell'
 import ResourceState from '../components/ResourceState'
 import QuestionRenderer from '../components/participant/QuestionRenderer'
+import AboutYourData from '../components/participant/AboutYourData'
 import { useResource } from '../hooks/useResource'
-import { clearParticipation, participation, publicAssessmentService, saveParticipation, visibleQuestions } from '../services/publicAssessmentService'
+import { answerProblem, clearParticipation, participation, publicAssessmentService, saveParticipation, visibleQuestions } from '../services/publicAssessmentService'
 import { e2eeEnabled } from '../services/features'
 function Session({ code, assessment }) {
   const session = participation('live:' + code)
@@ -18,19 +19,19 @@ function Session({ code, assessment }) {
   }
   const act = async (fn) => { setBusy(true); setError(''); try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) } }
   const submit = () => act(async () => {
-    const missing = visibleQuestions(assessment, session.answers).find((q) => q.required && (session.answers[q.id] == null || session.answers[q.id] === '' || (Array.isArray(session.answers[q.id]) && !session.answers[q.id].length)))
-    if (missing) throw new Error('Answer the required question: ' + missing.title)
+    const problem = answerProblem(assessment, session.answers)
+    if (problem) throw new Error(problem)
     await publicAssessmentService.submit(assessment.slug, assessment, session, code); redraw((n) => n + 1)
   })
   return <Stack spacing={2}><Typography variant="h5" component="h1">{assessment.title}</Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {session.result ? <Alert severity="success">Submitted. Reference {session.result.reference_code}</Alert> : !session.consent ?
-      <><Alert severity="info">{assessment.consent_notice}</Alert><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; saveParticipation(session); redraw((n) => n + 1) }} /></> :
+      <><Alert severity="info">{assessment.consent_notice}</Alert><AboutYourData assessment={assessment} /><FormControlLabel control={<Checkbox />} label="I consent to participate" onChange={(_, checked) => { session.consent = checked; saveParticipation(session); redraw((n) => n + 1) }} /></> :
       assessment.requires_credential && !session.token ? <>
         <TextField label="Invitation code" value={invitation} onChange={(e) => setInvitation(e.target.value)} />
         <Button variant="contained" disabled={busy} onClick={() => act(async () => { session.token = (await publicAssessmentService.verify(assessment.slug, invitation)).submission_token; saveParticipation(session); redraw((n) => n + 1) })}>Verify</Button>
       </> : <>
-        {visibleQuestions(assessment, session.answers).map((q) => <Stack key={q.id}><Typography fontWeight={700}>{q.title}</Typography>
+        {visibleQuestions(assessment, session.answers).map((q) => <Stack key={q.id}><Typography fontWeight={700}>{q.title}{!q.required && <Typography component="span" color="text.secondary"> (optional)</Typography>}</Typography>
           <QuestionRenderer question={q} value={session.answers[q.id]} disabled={Boolean(session.payload)}
             onUpload={!assessment.e2ee_enabled ? (file) => publicAssessmentService.upload(assessment.slug, file, session.token) : undefined}
             onChange={(v) => { session.answers[q.id] = v; const ids = new Set(visibleQuestions(assessment, session.answers).map((x) => x.id)); Object.keys(session.answers).forEach((id) => { if (!ids.has(id)) delete session.answers[id] }); saveParticipation(session); redraw((n) => n + 1) }} />
