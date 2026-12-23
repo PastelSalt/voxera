@@ -23,7 +23,7 @@ export default function LoginPage() {
     try {
       const result = await authService.login({ email, password, remember })
       auth.login(result)
-      navigate((result.user || result).email_verified_at ? target : '/verify-email', { replace: true })
+      navigate((result.user || result).needs_email_verification ? '/verify-email' : target, { replace: true })
     } catch (err) {
       setError(err.status === 401 ? 'Email or password is incorrect.' : err.status === 423 ? 'This account is temporarily locked. Please try again later.'
         : err.status === 429 ? `Too many attempts. Try again in ${err.retryAfter || 'a little while'}.` : err.message)

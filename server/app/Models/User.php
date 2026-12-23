@@ -39,4 +39,10 @@ class User extends Authenticatable
     {
         $this->notify(new QueuedResetPassword($token));
     }
+
+    /** Whether this account still has to verify its email before it can create surveys. */
+    public function needsEmailVerification(): bool
+    {
+        return config('voxera.require_email_verification') && ! $this->email_verified_at;
+    }
 }

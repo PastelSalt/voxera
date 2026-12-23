@@ -34,11 +34,16 @@ class SettingsController extends Controller
         $user->forceFill($changes)->save();
         if ($emailChanged) {
             $user->tokens()->delete();
-            $auth->sendVerification($user);
+            if ($user->needsEmailVerification()) {
+                $auth->sendVerification($user);
+            }
             Audit::record($user->id, 'user.email_changed', (string) $user->id);
         }
 
-        return response()->json(['user' => $user->fresh()->only(['id', 'name', 'email', 'email_verified_at'])]);
+        $user = $user->fresh();
+
+        return response()->json(['user' => $user->only(['id', 'name', 'email', 'email_verified_at'])
+            + ['needs_email_verification' => $user->needsEmailVerification()]]);
     }
 
     public function deleteProfile(Request $request)
@@ -99,7 +104,7 @@ class SettingsController extends Controller
 
     public function rotateKey(Request $request)
     {
-        abort_unless($request->user()->email_verified_at, 403);
+        abort_if($request->user()->needsEmailVerification(), 403);
         // A stolen session must not be able to redirect future answers to another key.
         abort_unless(Hash::check((string) $request->input('current_password'), $request->user()->password), 403);
         $data = $request->validate(['public_key_b64' => ['required', 'string', 'max:256'],

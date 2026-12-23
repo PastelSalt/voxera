@@ -5,12 +5,15 @@ import MinimalParticipantShell, { Foot } from '../components/MinimalParticipantS
 import { Stamp } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { clearParticipation, participation, publicAssessmentService } from '../services/publicAssessmentService'
+import { useFeatures } from '../hooks/useFeatures'
+import EmailNotice from '../components/EmailNotice'
 export default function AssessmentDonePage() {
   const { slug } = useParams()
   const resource = useResource('/v1/public/assessments/' + encodeURIComponent(slug))
   const result = participation(slug).result
   const [email, setEmail] = useState('')
   const [notice, setNotice] = useState('')
+  const unsendable = useFeatures()?.sends_email === false
   const receipt = async (e) => {
     e.preventDefault()
     try { await publicAssessmentService.receipt(slug, result.reference_code, email); setNotice('Receipt request queued.'); setEmail('') }
@@ -23,7 +26,8 @@ export default function AssessmentDonePage() {
       <Box sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 1, p: 2 }}>
         <Typography sx={{ overflowWrap: 'anywhere' }}>Reference: <b>{result.reference_code}</b></Typography>
       </Box>
-      {result.receipt_available && <Stack component="form" onSubmit={receipt} spacing={1.5}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit" variant="outlined">Request receipt</Button></Stack>}
+      {result.receipt_available && unsendable && <EmailNotice>Email receipts are not available at this time. Please keep your reference code for your records.</EmailNotice>}
+      {result.receipt_available && !unsendable && <Stack component="form" onSubmit={receipt} spacing={1.5}><TextField label="Optional email receipt" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Button type="submit" variant="outlined">Request receipt</Button></Stack>}
       {notice && <Alert severity="info">{notice}</Alert>}
     </> : <Alert severity="warning">No submission receipt is available in this session.</Alert>}
     <Foot><Button variant="contained" size="large" component={RouterLink} to="/participate" onClick={() => clearParticipation(slug)}>Finish</Button></Foot>

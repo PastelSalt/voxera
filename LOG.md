@@ -8,6 +8,34 @@
 
 ## Changelog Entries
 
+### 2026-12-23 06:50 PHT — Email verification can be switched off
+
+- `VOXERA_REQUIRE_EMAIL_VERIFICATION=false` lets an account create surveys and replace its key without verifying its email. It is on by default. The owner chose to switch it off on the live site, which sends no email, and accepts that accounts are unproven.
+- Switched off: no verification email is sent, the sign-up screen says to sign in, and `email_verified_at` stays empty, so switching it back on asks those accounts to verify.
+- What that allows: anyone can register an address that is not theirs. Organisations add members by email, so such an account could be added in the real owner's place and see its shared templates and frameworks. A forgotten password still cannot be reset without email.
+- Noticed, not changed: signing in with an unverified account lands on the dashboard, not the verification screen, because the signed-out-only route redirects first.
+- Where the app would expect to send email, it now says why it does not: a note on sign-up, in place of the password-reset form, and in place of the receipt form after submitting. The client asks `GET /api/v1/features`.
+- The PHP suite ran out of memory at 128 MB; `phpunit.xml` now allows 512 MB.
+- Checks: PHP 139 passed and 4 skipped on SQLite, Pint passed; client unit tests 64/64, lint clean, bundle 151.3 kB; all 38 Chromium browser tests before the notices, then the 4 new notice tests, the sign-up test, the public accessibility check and the journeys. Firefox and PostgreSQL were not run here.
+- Deployed. On the live site `/api/v1/features` reports verification off and no email, the deep health check returns 200, and the sign-up and forgot-password pages show the notices. No account was created there.
+
+---
+
+### 2026-12-23 06:34 PHT — Production database connected
+
+- The owner ran `scripts/connect-database.ps1`: `APP_KEY` and both database strings are set on Vercel, and every migration ran on the Neon database (35 tables).
+- Redeployed. Checked on the live site: the deep health check returns 200, a missing survey returns 404, a wrong sign-in 401 and a request without a token 401. `maintain`, run once by hand, succeeded in 0.4 seconds. No errors in the last 15 minutes of logs.
+- Not checked: registration, publishing, answering and exporting on the live site.
+
+---
+
+### 2026-12-23 06:24 PHT — Address changed to voxera-survey.vercel.app
+
+- The site is at <https://voxera-survey.vercel.app>; `voxera.vercel.app` belongs to someone else. The first address, `voxera-gilt.vercel.app`, still answers.
+- `APP_URL` and `FRONTEND_URL` on Vercel point to the new address. They apply from the next deployment.
+
+---
+
 ### 2026-12-23 06:20 PHT — First Vercel deployment, Neon database created
 
 - Created the Neon project `voxera` (Singapore, PostgreSQL 17) and the Vercel project `voxera` (Hobby plan), deployed to <https://voxera-gilt.vercel.app> from this computer. It is public. A first deployment goes to production, though a preview was intended.

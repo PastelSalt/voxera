@@ -27,6 +27,12 @@ Route::post('/broadcasting/auth', fn (Request $request) => Broadcast::auth($requ
 
 Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class);
+    // What the client needs to know to tell people the truth about this server.
+    Route::get('/features', fn () => response()->json([
+        'email_verification' => (bool) config('voxera.require_email_verification'),
+        // The log and array mailers keep the message instead of delivering it.
+        'sends_email' => ! in_array(config('mail.default'), ['log', 'array'], true),
+    ]))->middleware('throttle:public-read');
 
     Route::prefix('auth')->group(function () {
         Route::middleware('throttle:auth')->group(function () {

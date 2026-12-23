@@ -76,6 +76,6 @@ Root [`vercel.json`](vercel.json) deploys two services to one project, in Singap
 - **`server/`:** the API, built from [`server/Dockerfile`](server/Dockerfile). Requests to `/api/` go to it, on the same origin as the client.
 - **Schedule:** `php artisan voxera:maintain` every 15 minutes.
 
-Variables on Vercel: `VITE_API_BASE_URL=/api` (the build fails without it), `PORT=8080`, `APP_URL` and `FRONTEND_URL` set to the site's address, and the Laravel settings. Set `VITE_OPERATOR_CONTACT` for the privacy and terms pages.
+Variables on Vercel: `VITE_API_BASE_URL=/api` (the build fails without it), `PORT=8080`, `APP_URL` and `FRONTEND_URL` set to the site's address, and the Laravel settings. Set `VITE_OPERATOR_CONTACT` for the privacy and terms pages. `VOXERA_REQUIRE_EMAIL_VERIFICATION=false` lets accounts work without email.
 
 To connect the database, run `pwsh -File scripts\connect-database.ps1`, then `vercel deploy --prod`. A push to GitHub does not deploy. What still does not work is listed in the [deployment checklist](docs/operations/DEPLOYMENT-CHECKLIST.md).

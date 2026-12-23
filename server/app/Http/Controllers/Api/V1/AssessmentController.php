@@ -69,7 +69,7 @@ class AssessmentController extends Controller
 
     public function store(Request $request, QuestionSchema $schema)
     {
-        abort_unless($request->user()->email_verified_at, 403);
+        abort_if($request->user()->needsEmailVerification(), 403);
         $data = $request->validate(['title' => ['required', 'string', 'max:200'], 'description' => ['nullable', 'string', 'max:10000'],
             'execution_mode' => ['sometimes', Rule::in(['structured', 'live'])],
             'participation_mode' => ['required', Rule::in(self::MODES)],

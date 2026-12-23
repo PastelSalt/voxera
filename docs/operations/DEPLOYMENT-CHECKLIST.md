@@ -1,6 +1,6 @@
 # Before real use
 
-<https://voxera-gilt.vercel.app> is deployed (2026-12-23) and public, but **not ready for use**: the database is not connected yet, and accounts cannot be verified without email. `server/Dockerfile` has been built and run by Vercel; `render.yaml` has not been tried.
+<https://voxera-survey.vercel.app> is deployed (2026-12-23) and public, but **not ready for real use**: no email is sent and files do not last. `server/Dockerfile` has been built and run by Vercel; `render.yaml` has not been tried.
 
 ## Decisions for the owner
 
@@ -17,9 +17,10 @@
 
 - [x] Neon project `voxera`, Singapore.
 - [x] Vercel project `voxera`: client and API as two services (`vercel.json`).
-- [ ] Connect the database and create the tables: `pwsh -File scripts\connect-database.ps1`, then `vercel deploy --prod`.
+- [x] Connect the database and create the tables (owner, 2026-12-23): `scripts\connect-database.ps1`. Run it again for later migrations.
 - [ ] Connect the GitHub repository to Vercel, if pushes to `main` should deploy.
 - **Scheduled maintenance:** every 15 minutes on Hobby, up to 15 minutes late. Scheduled openings, closings and live timers wait for it.
+- **Email verification:** off (`VOXERA_REQUIRE_EMAIL_VERIFICATION=false`, owner, 2026-12-23). Switch it on once email works. Until then an account may hold an address that is not its owner's, and a forgotten password cannot be reset.
 - **Queue:** `QUEUE_CONNECTION=sync`, so exports and receipts run inside the request. A worker needs Vercel Daemons.
 - **Live updates:** Reverb is not deployed. The client polls every 15 seconds.
 - **Uploads:** a Vercel Function takes 4.5 MB per request and the app allows 10 MB files. Upload straight to storage, or lower the limit.

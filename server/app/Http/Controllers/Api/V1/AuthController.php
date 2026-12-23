@@ -20,7 +20,8 @@ class AuthController extends Controller
     private function userData(User $user): array
     {
         return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email,
-            'email_verified_at' => $user->email_verified_at, 'roles' => [$user->role],
+            'email_verified_at' => $user->email_verified_at, 'needs_email_verification' => $user->needsEmailVerification(),
+            'roles' => [$user->role],
             'has_public_key' => DB::table('user_encryption_keys')->where('user_id', $user->id)->where('is_active', true)->exists()];
     }
 
@@ -52,13 +53,19 @@ class AuthController extends Controller
             $this->sendAlreadyRegistered($data['email']);
         } else {
             try {
-                $this->sendVerification(User::create($data)->refresh());
+                $user = User::create($data)->refresh();
+                if ($user->needsEmailVerification()) {
+                    $this->sendVerification($user);
+                }
             } catch (UniqueConstraintViolationException) {
                 $this->sendAlreadyRegistered($data['email']);
             }
         }
 
-        return response()->json(['message' => 'Check your email to continue.'], 202);
+        $verify = (bool) config('voxera.require_email_verification');
+
+        return response()->json(['message' => $verify ? 'Check your email to continue.' : 'Sign in to continue.',
+            'verification_required' => $verify], 202);
     }
 
     private function sendAlreadyRegistered(string $email): void
