@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in Voxera does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not report privacy or security problems here. Use the security policy instead. Never paste passwords, invitation codes or real survey answers.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you saw and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The hosted site
+        - A copy on my own computer
+        - A copy I host
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device

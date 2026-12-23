@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Privacy or security problem
+    url: https://github.com/PastelSalt/voxera/security/policy
+    about: Please report it privately, not in a public issue.

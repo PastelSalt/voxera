@@ -2,7 +2,7 @@
   "name": "voxera",
   "version": "0.1.0",
   "private": true,
-  "description": "Voxera — Privacy-focused assessment, evaluation, and surveying platform (React + MUI + Laravel + Neon PostgreSQL)",
+  "description": "Open-source anonymous survey and feedback platform (Laravel + React)",
   "scripts": {
     "install:client": "npm install --prefix client",
     "dev:client": "npm run dev --prefix client",

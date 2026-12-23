@@ -8,6 +8,14 @@
 
 ## Changelog Entries
 
+### 2026-12-23 09:30 PHT — Made the public repository easier to find and join
+
+- Rewrote `README.md` around the demo link, features and a quick start. Added contributing notes, a code of conduct and issue and pull request templates.
+- CI now also runs on pull requests to `main`.
+- On GitHub, set a new description, topics and website. End-to-end encryption was removed from the description and topics, because it is switched off.
+
+---
+
 ### 2026-12-23 09:01 PHT — Maintenance mode
 
 - The owner put Voxera into maintenance mode: fixes and security updates only. `README.md` says so and a new root `CLAUDE.md` records the rules.

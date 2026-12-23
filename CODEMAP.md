@@ -25,6 +25,7 @@
 - [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Direction A ("Ballot") is built.
 - [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): phases M0, M1, M2 and M4 are built.
 - [Notes for coding assistants](CLAUDE.md), including the maintenance-mode rules.
+- [Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and the [issue and pull request templates](.github).
 - [Security policy](SECURITY.md), [MIT licence](LICENSE) and the [README pictures](docs/images).
 
 ### Browser tests
