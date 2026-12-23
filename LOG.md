@@ -12,6 +12,8 @@
 
 - Rewrote `README.md` around the demo link, features and a quick start. Added contributing notes, a code of conduct and issue and pull request templates.
 - CI now also runs on pull requests to `main`.
+- Rebuilt `README.md` on the pattern of the Kotoha fan site's: a product picture, badges, features by audience, how anonymity works, checks, and project details. New pictures were taken from a local run with demo data.
+- The README now names two privacy modes: identified surveys are not available yet.
 - On GitHub, set a new description, topics and website. End-to-end encryption was removed from the description and topics, because it is switched off.
 
 ---
