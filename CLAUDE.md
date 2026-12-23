@@ -7,6 +7,7 @@ Read `README.md`, `CODEMAP.md` and `GUIDE.md` before changing anything; `server/
 
 A prototype run by one developer at no cost. Fix bugs and security issues and keep dependencies patched.
 Add features only when asked.
+Work is paused for now: read `PAUSED.md` first.
 
 ## Live site
 

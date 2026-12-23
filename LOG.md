@@ -18,6 +18,13 @@
 
 ---
 
+### 2026-12-23 09:03 PHT — Work paused
+
+- The owner paused work for now. `PAUSED.md` records what is still running, what to do on return and the known limits.
+- The local app was stopped. The live site was left running.
+
+---
+
 ### 2026-12-23 09:01 PHT — Maintenance mode
 
 - The owner put Voxera into maintenance mode: fixes and security updates only. `README.md` says so and a new root `CLAUDE.md` records the rules.

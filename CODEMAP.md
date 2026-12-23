@@ -26,6 +26,7 @@
 - [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): phases M0, M1, M2 and M4 are built.
 - [Notes for coding assistants](CLAUDE.md), including the maintenance-mode rules.
 - [Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and the [issue and pull request templates](.github).
+- [Pause notes](PAUSED.md): what is still running and what to do on return.
 - [Security policy](SECURITY.md), [MIT licence](LICENSE) and the [README pictures](docs/images).
 
 ### Browser tests
