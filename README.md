@@ -4,6 +4,8 @@
 
 Made by [Moeko Works](https://moekoworks.vercel.app).
 
+**Status: maintenance mode.** Voxera is a prototype that now receives fixes and security updates only. The hosted copy at [voxera-survey.vercel.app](https://voxera-survey.vercel.app) sends no email, and uploaded files and reports there can be lost.
+
 <a href="https://moekoworks.vercel.app"><img src="docs/images/moekoworks-logo.png" alt="Moeko Works" width="220"></a>
 
 Voxera is a privacy-focused, modular assessment, evaluation, and surveying platform designed so creators can build and manage questionnaires while participants respond without creating accounts—and anonymous responses remain architecturally separated from participant eligibility records.

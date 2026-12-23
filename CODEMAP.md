@@ -24,6 +24,7 @@
 - [Product standards research](docs/research/PRODUCT-STANDARDS-2026-12-22.md) lists what the product should and should not contain, with sources. The [trust and builder plan](docs/plan/PLAN-TRUST-BUILDER-00.md) covers its first two phases.
 - [Interface research](docs/research/UI-DESIGN-RESEARCH-2026-12-22.md) and the [redesign plan](docs/plan/PLAN-UI-REDESIGN-00.md), with static mockups in [`docs/design`](docs/design). Direction A ("Ballot") is built.
 - [Showcase research](docs/research/PRODUCTION-SHOWCASE-RESEARCH-2026-12-22.md) and the [showcase plan](docs/plan/PLAN-SHOWCASE-00.md): phases M0, M1, M2 and M4 are built.
+- [Notes for coding assistants](CLAUDE.md), including the maintenance-mode rules.
 - [Security policy](SECURITY.md), [MIT licence](LICENSE) and the [README pictures](docs/images).
 
 ### Browser tests

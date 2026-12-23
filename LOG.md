@@ -8,6 +8,14 @@
 
 ## Changelog Entries
 
+### 2026-12-23 09:01 PHT — Maintenance mode
+
+- The owner put Voxera into maintenance mode: fixes and security updates only. `README.md` says so and a new root `CLAUDE.md` records the rules.
+- `composer audit` and `npm audit` reported no known advisories.
+- Still open: no way to send email, no lasting file storage, and no operator contact on the legal pages (`VITE_OPERATOR_CONTACT` is unset).
+
+---
+
 ### 2026-12-23 06:50 PHT — Email verification can be switched off
 
 - `VOXERA_REQUIRE_EMAIL_VERIFICATION=false` lets an account create surveys and replace its key without verifying its email. It is on by default. The owner chose to switch it off on the live site, which sends no email, and accepts that accounts are unproven.
